@@ -11,7 +11,15 @@ export const ECONOMY_STATES = ['recessão', 'declínio', 'estável', 'progressiv
 // ECONOMIA
 // ═══════════════════════════════════════════════════════
 export function getEconomyMult(estado) {
-  return { recessão: 0.8, declínio: 0.9, estável: 1.0, progressiva: 1.1, aquecida: 1.2 }[estado] ?? 1.0;
+  return {
+    recessão: 0.8,
+    declínio: 0.9,
+    declinio: 0.9,
+    estável: 1.0,
+    estavel: 1.0,
+    progressiva: 1.1,
+    aquecida: 1.2,
+  }[estado] ?? 1.0;
 }
 
 export function simulatePrice(produtoId, econGlobal, econSetor) {
@@ -167,7 +175,7 @@ export function calcularLucroRevenda({ qtd, precoCompra, precoVendaSimulado }) {
 export function compararComprarVsProduzir(produtoId, qtd, economiaSetores) {
   const comprar = {
     custo: qtd * currentPrice(produtoId, economiaSetores),
-    tempoDias: 0,
+    tempoDias: 10,
   };
 
   const producers = getProducers(produtoId);

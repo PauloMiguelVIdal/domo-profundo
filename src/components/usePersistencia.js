@@ -1,6 +1,8 @@
+import { DEFAULT_NEW_GAME_CONFIG, INITIAL_COMPANY_TIER_LIMITS } from "../config/newGameConfig";
+
 const estadoInicialEconomy={
     
-    saldo: 100000000000,
+    saldo: DEFAULT_NEW_GAME_CONFIG.initialBalance,
     fimGame: false,
     economiaGlobal: "estável",
     valorImpostoAnual: 0,
@@ -18,15 +20,7 @@ const estadoInicialEconomy={
       proximoPagamento: "30",
     },
     centralEdificios: {
-      classificacaoPorteEmpresa: "Mega Holding",
-      quantidadeUnicoMax: 3,
-      quantidadeSetoresMax: 2,
-      quantidadeDiversosEdificiosMax: 5,
-      quantidadeEdificiosMax: 7,
-      quantidadeUnicoAtual: 0,
-      quantidadeSetoresAtual: 0,
-      quantidadeDiversosEdificiosAtual: 0,
-      quantidadeEdificiosAtual: 0,
+      ...INITIAL_COMPANY_TIER_LIMITS,
     },
     porteEmpresa: [
       {
@@ -262,194 +256,10 @@ const estadoInicialEconomy={
 
 
 
-export const EDIFICIOS_BASE_DINAMICOS = {
-    terrenos: {
-        achievements: { 5: false, 10: false, 20: false, 50: false, 100: false, 200: false, 500: false, 1000: false },
-        arrayFatu: [], somaArrayFatu: "",
-        quantidade: 0, preçoConstrução: 40000,
-        faturamentoUnitário: 130, faturamentoUnitárioPadrão: 130,
-        faturamentoTotal: 0, faturamentoMensal: 0,
-        impostoFixo: 1500, valorImpostoFixoTotal: 0,
-        impostoSobreFaturamento: 0.02, valorImpostoSobreFaturamento: 0,
-        valorImpostoMensal: 0,
-    },
-    lojasP: {
-        achievements: { 5: false, 10: false, 20: false, 50: false, 100: false, 200: false, 500: false, 1000: false },
-        arrayFatu: [], somaArrayFatu: 0,
-        quantidade: 0, preçoConstrução: 50000,
-        faturamentoUnitário: 850, faturamentoUnitárioPadrão: 850,
-        faturamentoTotal: 0, faturamentoMensal: 0, despesas: 0,
-        impostoFixo: 6000, valorImpostoFixoTotal: 0,
-        impostoSobreFaturamento: 0.05, valorImpostoSobreFaturamento: 0,
-    },
-    lojasM: {
-        achievements: { 5: false, 10: false, 20: false, 50: false, 100: false, 200: false, 500: false, 1000: false },
-        arrayFatu: [], somaArrayFatu: "",
-        quantidade: 0, preçoConstrução: 100000,
-        faturamentoUnitário: 2000, faturamentoUnitárioPadrão: 2000,
-        faturamentoTotal: 0, faturamentoMensal: 0, despesas: 0,
-        impostoFixo: 10000, valorImpostoFixoTotal: 0,
-        impostoSobreFaturamento: 0.07, valorImpostoSobreFaturamento: 0,
-    },
-    lojasG: {
-        achievements: { 5: false, 10: false, 20: false, 50: false, 100: false, 200: false, 500: false, 1000: false },
-        arrayFatu: [], somaArrayFatu: "",
-        quantidade: 0, preçoConstrução: 240000,
-        faturamentoUnitário: 5000, faturamentoUnitárioPadrão: 5000,
-        faturamentoTotal: 0, faturamentoMensal: 0, despesas: 0,
-        impostoFixo: 15000, valorImpostoFixoTotal: 0,
-        impostoSobreFaturamento: 0.1, valorImpostoSobreFaturamento: 0,
-    },
-}
-
-export const LICENCAS_DINAMICAS_GLOBAIS = {
-    agricultura: { licençaGlobal: { comprado: true } },
-    tecnologia: { licençaGlobal: { comprado: true } },
-    industria: { licençaGlobal: { comprado: true } },
-    comercio: { licençaGlobal: { comprado: true } },
-    imobiliario: { licençaGlobal: { comprado: true } },
-    energia: { licençaGlobal: { comprado: true } },
-    grafico: { licençaGlobal: { comprado: true } },
-    carteira: { licençaGlobal: { comprado: true } },
-    gerenciamento: { licençaGlobal: { comprado: true } },
-    ecossistema: { licençaGlobal: { comprado: true } },
-    mercado: { licençaGlobal: { comprado: true } },
-}
-
-export const EDIFICIOS_FINAIS_DINAMICOS_INICIAL = {
-    agricultura: {
-        edificios: [
-            { licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } },
-            { licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } },
-            { licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } },
-            { licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } },
-            { licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } },
-            { licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } },
-            { licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } },
-            { licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } },
-            { licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } },
-            { licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } },
-            { licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } },
-            { licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } },
-            { licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } },
-            { licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } },
-            { licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } },
-            { licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } },
-            { licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } },
-            { licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } },
-            { licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } },
-            { licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } },
-        ]
-    },
-    tecnologia: {
-        edificios: Array(27).fill(null).map(() => ({ licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } }))
-    },
-    industria: {
-        edificios: Array(42).fill(null).map(() => ({ licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } }))
-    },
-    comercio: {
-        edificios: Array(30).fill(null).map(() => ({ licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } }))
-    },
-    imobiliario: {
-        edificios: Array(21).fill(null).map(() => ({ licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } }))
-    },
-    energia: {
-        edificios: Array(20).fill(null).map(() => ({ licençaLiberado: { liberado: false }, quantidade: 0, powerUp: { redCustoAtual: 0, aumFatuAtual: 0 } }))
-    }
-}
-
-export const LICENCAS_STATUS_INICIAL = {
-    agricultura: Array(7).fill(null).map(() => ({ status: false })),
-    tecnologia: Array(9).fill(null).map(() => ({ status: false })),
-    industria: Array(13).fill(null).map(() => ({ status: false })),
-    comercio: Array(10).fill(null).map(() => ({ status: false })),
-    imobiliario: Array(7).fill(null).map(() => ({ status: false })),
-    energia: Array(7).fill(null).map(() => ({ status: false })),
-    grafico: [],
-    carteira: [],
-    gerenciamento: [],
-    ecossistema: [],
-    mercado: [],
-};
-
-
-const estadoInicial = {
-    inicioGame: { estadoModal: true, nomeEmpresa: "" },
-    nomeEmpresa: "",
-    setorAtivo: "agricultura",
-    fimGame: false,
-    dia: 1,
-    animarCicloDia: null,
-    chanceNovoEvento: 0,
-    economiaGlobal: "estável",
-    botãoOfertas: "btnNormal",
-    proximaEconomia: "",
-    proximaOferta: "",
-    ofertas: [],
-    itensSorteados: [],
-
-    modal: { estadoModal: false, head: "", content: "" },
-    modalEditável: { estadoModal: false, head: "", content: "" },
-    modalAlert: { estadoModal: false, head: "", content: "" },
-    modalAjuda: { estadoModal: false, head: "", content: "" },
-    modalObjetivos: { estadoModal: false, head: "", content: "" },
-    modalDespesas: { estadoModal: false, head: "", content: "" },
-    modalEconomiaGlobal: { estadoModal: false, head: "", content: "" },
-    modalOfertas: { estadoModal: false },
-    modalAchievements: { estadoModal: false, lojaConquistada: "", conquista: 0 },
-    modalPerson: { estadoModal: false, texto: "", tipo: "pensamento" },
-
-    modalInicio: { estadoModal: false },
-    modalCompraTerrenos: { estadoModal: false },
-    modalContinuarDias: { estadoModal: false },
-
-    modalExcesso: {
-        estadoModal: false, confirmarAvanco: false,
-        head: "Armazenamento insuficiente", content: "",
-        quantidadeExcesso: 0, ofertaExcesso: 0,
-    },
-    despesas: {
-        diaPagarDespesas: false,
-        despesasPagas: true,
-        proximoPagamento: "",
-    },
-
-    eventoAtual: {
-        eventoAtivo: false, title: "", lojaSelecionada: "",
-        situacaoSelecionada: "", porcentagemSelecionada: "",
-        periodoSelecionado: "", diaInicial: "", diaFinal: "",
-        departamento: "", julgamento: "",
-    },
-
-    faturamento: { faturamentoDiário: 0, faturamentoMensal: 0, arrayFatuDiário: [] },
-    relatóriosFaturamento: {},
-    imposto: { impostoFixoMensal: 0, impostoDiário: 0, impostoMensal: 0, impostoSobreFaturamentoDiário: 0 },
-    valoresDespesas: { terrenos: 0, lojasP: 0, lojasM: 0, lojasG: 0, impostos: 0, funcionários: 0, despesasTotais: 0 },
-
-    edificiosBase: EDIFICIOS_BASE_DINAMICOS,
-    edificiosFinais: EDIFICIOS_FINAIS_DINAMICOS_INICIAL,
-
-    licençasStatus: LICENCAS_STATUS_INICIAL,
-    licençasGlobais: {
-        agricultura: false,
-        tecnologia: false,
-        industria: false,
-        comercio: false,
-        imobiliario: false,
-        energia: false,
-    },
-    economiaSetores: {
-        agricultura: { estadoAtual: "estável" },
-    },
-
-    vision: { visionAtual: "dashboard" },
-}
-
 const KEYS = {
-    game:     "econoGame_gameState",
-    central:  "central: econoGame_central_old",
-    economy:  "econoGame_economy",
-    pipelines:"econoGame_pipelines",
+    game:      "econoGame_gameState",
+    economy:   "econoGame_economy",
+    pipelines: "econoGame_pipelines",
 };
 
 // ─── Flag de reset em andamento (defesa em 2 níveis: módulo + window) ──
@@ -565,8 +375,11 @@ export function carregarSalvo() {
 }
 
 export function temSaveExistente() {
-    const raw = safeGet(KEYS.game);
-    return raw != null && raw !== "undefined" && raw !== "null" && raw !== "";
+    const rawEco = safeGet(KEYS.economy);
+    const rawCentral = safeGet("central-dados");
+    const isValid = (raw) =>
+      raw != null && raw !== "undefined" && raw !== "null" && raw !== "";
+    return isValid(rawEco) || isValid(rawCentral);
 }
 
 /**

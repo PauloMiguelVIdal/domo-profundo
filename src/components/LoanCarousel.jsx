@@ -1,14 +1,8 @@
 import React, { useState, useContext } from 'react';
 import { ChevronLeft, ChevronRight, DollarSign, Calendar, CreditCard, AlertCircle } from 'lucide-react';
-// import { CentraldeDadosContext } from "../centralDeDadosContext";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
-import { useCentralStore, EDIFICIOS_BASE_DINAMICOS, EDIFICIOS_FINAIS_DINAMICOS_INICIAL,LICENCAS_DINAMICAS_GLOBAIS } from "../stores/useCentralStore";
-import {
-  EDIFICIOS_FINAIS_ESTATICOS,
-  LICENCAS_ESTATICAS,
-  EDIFICIOS_BASE_ESTATICOS,
-  LICENCAS_ESTATICAS_GLOBAIS,
-} from "../stores/dadosEstáticos";
+import { DEFAULT_NEW_GAME_CONFIG } from "../config/newGameConfig";
+import { useCentralStore } from "../stores/useCentralStore";
 
 
 const LoanCarousel = () => {
@@ -17,7 +11,7 @@ const LoanCarousel = () => {
   
   const [currentIndex, setCurrentIndex] = useState(0);
   const dia              = useCentralStore((s) => s.dia);
-  const diaAtualJogo = dia || 1000;
+  const diaAtualJogo = dia || DEFAULT_NEW_GAME_CONFIG.initialDay;
   const saldoAtual = economiaSetores?.saldo ?? 0;
   const contratosBancos = economiaSetores?.contratosBancos || [];
   const activeLoans = economiaSetores?.activeLoans || {};
@@ -74,11 +68,12 @@ const LoanCarousel = () => {
       delete novosLoans[contratoIndex];
       atualizarEco("activeLoans", novosLoans);
 
-      // Restaura o limite disponível
+      // Restaura o limite disponível respeitando atualizações de limite do contrato
+      const limiteContrato = contratosBancos[contratoIndex]?.limiteEmprestimo;
       const availableLoan = availableLoans[contratoIndex] ?? 0;
       atualizarEco("availableLoans", {
         ...availableLoans,
-        [contratoIndex]: availableLoan + activeLoan.valorOriginal,
+        [contratoIndex]: limiteContrato ?? (availableLoan + activeLoan.valorOriginal),
       });
     } else {
       // Atualiza para próxima parcela

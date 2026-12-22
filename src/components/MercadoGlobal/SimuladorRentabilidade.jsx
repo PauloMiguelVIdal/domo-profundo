@@ -209,7 +209,7 @@ function ComparacaoProducao({ comparacao, qtd, setQtd }) {
           </div>
           <Info label="Custo total" value={`R$ ${comprar.custo.toLocaleString('pt-BR')}`} cor="#7ac8ff" />
           <div style={{ fontSize: 9, color: 'rgba(255,255,255,.4)', marginTop: 4 }}>
-            Imediato
+            Entrega em {comprar.tempoDias} dias
           </div>
         </div>
 

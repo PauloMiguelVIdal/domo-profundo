@@ -8,7 +8,6 @@ export default defineConfig({
       output: {
         manualChunks: {
           'react-vendor': ['react', 'react-dom'],
-          'mui-vendor': ['@mui/material'],
           'howler-vendor': ['howler'],
         },
       },

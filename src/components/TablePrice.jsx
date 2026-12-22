@@ -1,5 +1,3 @@
-import React, { useContext } from "react";
-import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 /* =====================================================
    📦 CATÁLOGO DE PRODUTOS (fonte única da verdade)
 ===================================================== */
@@ -546,7 +544,10 @@ export const marketPrices = {
   portaCarro: 400,
   softwareSimples: 400,
   relogioLuxo: 400,
-resíduosMetálicos:400
+  resíduosMetálicos: 400,
+  oleoAntimicrobiano: 15000,
+  minérioNeodímio: 25000,
+  combustivelCarro: 8000,
 };
 
 
@@ -560,8 +561,10 @@ function getEconomyMultiplier(estado) {
     case "recessão":
       return 0.8;
     case "declínio":
+    case "declinio":
       return 0.9;
     case "estável":
+    case "estavel":
       return 1;
     case "progressiva":
       return 1.1;
@@ -596,59 +599,3 @@ export function getMarketPrice(produtoId, economiaSetores) {
 
   return Math.round(basePrice * globalMultiplier * sectorMultiplier);
 }
-/* =====================================================
-   🏪 COMPONENTE DE VENDA DE PRODUTO
-===================================================== */
-
-function VendaProduto({ nome, icon, preco, unidade }) {
-  return (
-    <div className="flex justify-between items-center p-3 border rounded">
-      <div className="flex items-center gap-2">
-        <span>{icon}</span>
-        <strong>{nome}</strong>
-      </div>
-      <span>
-        R$ {preco} / {unidade}
-      </span>
-    </div>
-  );
-}
-
-/* =====================================================
-   🧾 MERCADO GLOBAL (interface única)
-===================================================== */
-
-export function MercadoGlobal() {
-  const { economiaSetores } = useContext(DadosEconomyGlobalContext);
-
-  return (
-    <div className="space-y-3">
-      <h2 className="text-xl font-bold">🌍 Mercado Global</h2>
-
-      {Object.keys(productsCatalog).map((id) => {
-        const produto = productsCatalog[id];
-        const preco = getMarketPrice(id, economiaSetores);
-
-        return (
-          <VendaProduto
-            key={id}
-            nome={produto.nome}
-            icon={produto.icon}
-            preco={preco}
-            unidade={produto.unidade}
-          />
-        );
-      })}
-    </div>
-  );
-}
-
-
-/* =====================================================
-   🚀 USO FINAL
-===================================================== */
-
-// Envolver o app:
-// <DadosEconomyProvider>
-//    <MercadoGlobal />
-// </DadosEconomyProvider>

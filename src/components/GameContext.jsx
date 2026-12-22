@@ -877,7 +877,7 @@ export function GameProvider({ children }) {
  const outputsPendentesRef = useRef([]);
     // Dentro do GameProvider, adicione:
     // const { dados } = useContext(CentraldeDadosContext);
-    const { economiaSetores, setEconomiaSetores, atualizarEco } = useContext(
+    const { economiaSetores, setEconomiaSetores, atualizarEco, atualizarEcoCallback } = useContext(
         DadosEconomyGlobalContext
     );
 
@@ -1002,6 +1002,8 @@ export function GameProvider({ children }) {
     });
 
     const [marketTransactions, setMarketTransactions] = useState([]);
+    const marketTransactionsRef = useRef(marketTransactions);
+    marketTransactionsRef.current = marketTransactions;
 
    
 
@@ -1136,27 +1138,37 @@ const storageQuantities = useMemo(() => {
 
 
     function processarTransacoesMercado() {
-        setMarketTransactions(prev =>
-            prev.flatMap(t => {
-                if (t.diasRestantes > 1) {
-                    return [{ ...t, diasRestantes: t.diasRestantes - 1 }];
-                }
+        const atual = marketTransactionsRef.current || [];
+        const entreguesCompra = [];
+        let creditoVendaTotal = 0;
+        const restantes = [];
 
-                // liquidação
-                if (t.tipo === "buy") {
-                    setStock(s => ({
-                        ...s,
-                        [t.produtoId]: (s[t.produtoId] || 0) + t.quantidade,
-                    }));
-                }
+        for (const t of atual) {
+            if (t.diasRestantes > 1) {
+                restantes.push({ ...t, diasRestantes: t.diasRestantes - 1 });
+            } else if (t.tipo === "buy") {
+                entreguesCompra.push(t);
+            } else if (t.tipo === "sell") {
+                creditoVendaTotal += t.valorTotal || 0;
+            }
+        }
 
-                if (t.tipo === "sell") {
-                    atualizarEco("saldo", economiaSetores.saldo + t.valorTotal);
-                }
+        marketTransactionsRef.current = restantes;
+        setMarketTransactions(restantes);
 
-                return [];
-            })
-        );
+        if (entreguesCompra.length > 0) {
+            setStock((s) => {
+                const next = { ...s };
+                for (const t of entreguesCompra) {
+                    next[t.produtoId] = (next[t.produtoId] || 0) + t.quantidade;
+                }
+                return next;
+            });
+        }
+
+        if (creditoVendaTotal > 0) {
+            atualizarEcoCallback("saldo", (s) => (s ?? 0) + creditoVendaTotal);
+        }
     }
 
     const potentialCapacityByCategory = useMemo(() => {
@@ -1299,43 +1311,83 @@ const storageQuantities = useMemo(() => {
         return used;
     }, [usedSpaceByCategory, dedicatedCapacityByCategory]);
 
+function getSlotsEmTransitoPorCategoria(categoria) {
+  let slots = 0;
+  for (const t of marketTransactionsRef.current || []) {
+    if (t.tipo !== "buy") continue;
+    const p = productsCatalog[t.produtoId];
+    if (p && p.categoriaFisica === categoria) {
+      slots += (t.quantidade || 0) * (p.slotSize || 0);
+    }
+  }
+  return slots;
+}
+
 function registrarCompraMercado(produtoId, quantidade, valorTotal) {
-  if (economiaSetores.saldo < valorTotal) return false;
+  const produto = productsCatalog[produtoId];
+  if (!produto) return false;
 
-  // 1) Debita saldo imediatamente (aqui usa atualizarEcoCallback para evitar stale)
-  atualizarEco("saldo", economiaSetores.saldo - valorTotal);
+  const qtdInteira = Math.floor(Number(quantidade));
+  if (!Number.isInteger(qtdInteira) || qtdInteira <= 0) return false;
+  if (!Number.isFinite(valorTotal) || valorTotal <= 0) return false;
+  if ((economiaSetores.saldo ?? 0) < valorTotal) return false;
 
-  // 2) Empurra para fila de entrega
-  setMarketTransactions(prev => [
-    ...prev,
-    {
-      id: crypto.randomUUID(),
-      tipo: "buy",
-      produtoId,
-      quantidade,
-      valorTotal,
-      diasRestantes: 10,
-    },
-  ]);
+  // Valida capacidade considerando espaço atual + compras já em trânsito
+  const espacoLivre = Math.max(
+    0,
+    getAvailableCapacity(produto.categoriaFisica) -
+      getSlotsEmTransitoPorCategoria(produto.categoriaFisica)
+  );
+  const slotsNecessarios = qtdInteira * (produto.slotSize || 0);
+  if (slotsNecessarios > espacoLivre + 1e-9) return false;
+
+  // 1) Debita saldo imediatamente (atualização funcional evita stale closure)
+  atualizarEcoCallback("saldo", (s) => (s ?? 0) - valorTotal);
+
+  // 2) Enfileira entrega em 10 dias (regra oficial)
+  const novaOrdem = {
+    id: crypto.randomUUID(),
+    tipo: "buy",
+    produtoId,
+    quantidade: qtdInteira,
+    valorTotal,
+    diasRestantes: 10,
+  };
+  marketTransactionsRef.current = [...(marketTransactionsRef.current || []), novaOrdem];
+  setMarketTransactions(prev => [...prev, novaOrdem]);
 
   return true;
 }
 
 /**
- * Venda no mercado: remove estoque + credita saldo na hora (instantânea).
- * NÃO entra em marketTransactions (venda é instantânea).
+ * Venda no mercado (regra oficial): remove estoque imediatamente
+ * e liquida o crédito em saldo após 10 dias via marketTransactions.
  */
 function registrarVendaMercado(produtoId, quantidade, valorTotal) {
+  if (!productsCatalog[produtoId]) return false;
+
+  const qtdInteira = Math.floor(Number(quantidade));
+  if (!Number.isInteger(qtdInteira) || qtdInteira <= 0) return false;
+  if (!Number.isFinite(valorTotal) || valorTotal <= 0) return false;
+
   const atual = stock[produtoId] || 0;
-  if (atual < quantidade) return false;
+  if (atual < qtdInteira) return false;
 
   setStock(prev => ({
     ...prev,
-    [produtoId]: (prev[produtoId] || 0) - quantidade,
+    [produtoId]: (prev[produtoId] || 0) - qtdInteira,
   }));
 
-  // atualizarEcoCallback garante saldo fresco mesmo sob batching
-  atualizarEcoCallback("saldo", (s) => (s ?? 0) + valorTotal);
+  const novaOrdem = {
+    id: crypto.randomUUID(),
+    tipo: "sell",
+    produtoId,
+    quantidade: qtdInteira,
+    valorTotal,
+    diasRestantes: 10,
+  };
+  marketTransactionsRef.current = [...(marketTransactionsRef.current || []), novaOrdem];
+  setMarketTransactions(prev => [...prev, novaOrdem]);
 
   return true;
 }

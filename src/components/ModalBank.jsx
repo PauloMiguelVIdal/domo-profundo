@@ -2,6 +2,7 @@ import React, { useContext, useState } from "react";
 // import { CentraldeDadosContext } from "../centralDeDadosContext";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import { useCentralStore } from "../stores/useCentralStore";
+import { CREDIT_LIMIT_MULTIPLIERS, calcularLimiteCredito } from "../config/bankingRules";
 export const ModalBank = ({ banco }) => {
   // const { dados, atualizarDados } = useContext(CentraldeDadosContext);
   const { economiaSetores, atualizarEco } = useContext(
@@ -62,9 +63,9 @@ export const ModalBank = ({ banco }) => {
       alto: 4,
     },
     emprestimos: {
-      baixo: { mult: 0.1 },
-      medio: { mult: 0.2 },
-      alto: { mult: 0.3 },
+      baixo: { mult: CREDIT_LIMIT_MULTIPLIERS.baixo },
+      medio: { mult: CREDIT_LIMIT_MULTIPLIERS.medio },
+      alto: { mult: CREDIT_LIMIT_MULTIPLIERS.alto },
     },
     investimentos: {
       pos: {
@@ -91,15 +92,6 @@ export const ModalBank = ({ banco }) => {
       },
     },
   };
-
-  const calcularLimiteEmprestimo = (contrato) => {
-    if (!contrato) return 0;
-    const multiplicador = config.emprestimos[contrato.emprestimo]?.mult || 1;
-    console.log(config.emprestimos[contrato.emprestimo].mult * patrimonio);
-    return patrimonio * multiplicador;
-  };
-
-  //   const limiteEmprestimo = config.emprestimos[cartao.emprestimo].mult * patrimonio;
 
   const salvarContrato = (novoContrato) => {
     const contratosAtuais = economiaSetores.contratosBancos || [];
@@ -162,8 +154,10 @@ export const ModalBank = ({ banco }) => {
       juros: cartaoSelecionado.juros,
       emprestimo: cartaoSelecionado.emprestimo,
       investimento: cartaoSelecionado.investimento,
-      limiteEmprestimo:
-        config.emprestimos[cartaoSelecionado.emprestimo].mult * patrimonio,
+      limiteEmprestimo: calcularLimiteCredito(
+        patrimonio,
+        cartaoSelecionado.emprestimo
+      ),
       cashback: {
         tipo: cartaoSelecionado.cashback,
         setor: cartaoSelecionado.setorCashback || null,
@@ -178,7 +172,7 @@ export const ModalBank = ({ banco }) => {
 
   const IndicadorSlotsDetalhado = () => {
     const porteAtual =
-      economiaSetores.porteEmpresa?.find((p) => p.status)?.nome ||
+      economiaSetores.centralEdificios?.classificacaoPorteEmpresa ||
       "Empreendimento Individual";
 
     return (
@@ -884,9 +878,9 @@ export const ModalBank = ({ banco }) => {
                         <div className="flex items-center gap-2">
                           <div className="text-base font-semibold text-white">
                             R${" "}
-                            {(
-                              config.emprestimos[cartao.emprestimo].mult *
-                              patrimonio
+                            {calcularLimiteCredito(
+                              patrimonio,
+                              cartao.emprestimo
                             ).toLocaleString("pt-BR", {
                               minimumFractionDigits: 2,
                               maximumFractionDigits: 2,
@@ -1024,8 +1018,6 @@ export const ModalBank = ({ banco }) => {
               <button
                 onClick={() => {
                   handleConfirmarSelecao();
-                  setSelectedCard(selectedCard);
-                  setShowConfirmModal(true);
                 }}
                 className="flex-1 py-3 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-xl font-bold transition-all"
               >

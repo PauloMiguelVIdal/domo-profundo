@@ -8,6 +8,7 @@ import backButton from "../../public/outrasImagens/back-button.png";
 import closeAudio from "../../public/sounds/closeAudio.mp3";
 import useSound from "use-sound";
 import { useCentralStore } from "../stores/useCentralStore";
+import { CREDIT_LIMIT_MULTIPLIERS } from "../config/bankingRules";
 
 const BankSelection = () => {
   const { economiaSetores } = useContext(DadosEconomyGlobalContext);
@@ -166,9 +167,9 @@ const ListaContratosAtivos = () => {
       alto: 4,
     },
     emprestimos: {
-      baixo: { mult: 1 },
-      medio: { mult: 2 },
-      alto: { mult: 3 },
+      baixo: { mult: CREDIT_LIMIT_MULTIPLIERS.baixo },
+      medio: { mult: CREDIT_LIMIT_MULTIPLIERS.medio },
+      alto: { mult: CREDIT_LIMIT_MULTIPLIERS.alto },
     },
     investimentos: {
       pos: {

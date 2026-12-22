@@ -6,11 +6,11 @@
 import React, { useState, useMemo, useContext, useEffect, useRef, useCallback } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { ContactShadows, OrbitControls, Html } from '@react-three/drei'
-import { defineHex, Grid, spiral } from 'honeycomb-grid'
 import * as THREE from 'three'
+import { INITIAL_COMPANY_TIER_LIMITS } from '../config/newGameConfig'
 import { DadosEconomyGlobalContext } from '../dadosEconomyGlobal'
-import { BuildingModel } from './BuildingModel'
-import { resolverModeloSede, MODELOS, EDIFICIO_PARA_MODELO } from './buildingModels'
+import { BuildingModel } from './Buildingmodel'
+import { resolverModeloSede, MODELOS, EDIFICIO_PARA_MODELO } from './Buildingmodels'
 import { useCentralStore, EDIFICIOS_BASE_DINAMICOS, EDIFICIOS_FINAIS_DINAMICOS_INICIAL, LICENCAS_DINAMICAS_GLOBAIS } from "../stores/useCentralStore";
 import {
   EDIFICIOS_FINAIS_ESTATICOS,
@@ -1211,7 +1211,7 @@ export default function MapWorld() {
   const SETORES = ['agricultura', 'tecnologia', 'comercio', 'industria', 'imobiliario', 'energia']
 
   const nomeEmpresa = useCentralStore((s) => s.inicioGame.nomeEmpresa);
-  const porte       = economiaSetores?.centralEdificios?.classificacaoPorteEmpresa || 'Micro Empresa'
+  const porte       = economiaSetores?.centralEdificios?.classificacaoPorteEmpresa || INITIAL_COMPANY_TIER_LIMITS.classificacaoPorteEmpresa
 
   // ── Ações globais do store ──────────────────────────────────
   const setEdificioGerenciamento = useCentralStore((s) => s.setEdificioGerenciamento);
@@ -1256,8 +1256,25 @@ export default function MapWorld() {
   }, [snapshotKey]);
 
   const hexGrid = useMemo(() => {
-    const Tile = defineHex({ dimensions: HEX_SIZE, orientation: 'pointy' })
-    return Array.from(new Grid(Tile, spiral({ center: [0, 0], radius: 9 })))
+    const radius = 9
+    const tiles = [{ q: 0, r: 0 }]
+    const dirs = [
+      [1, 0], [1, -1], [0, -1],
+      [-1, 0], [-1, 1], [0, 1],
+    ]
+    for (let ring = 1; ring <= radius; ring++) {
+      let q = -ring
+      let r = ring
+      for (let side = 0; side < 6; side++) {
+        const [dq, dr] = dirs[side]
+        for (let step = 0; step < ring; step++) {
+          tiles.push({ q, r })
+          q += dq
+          r += dr
+        }
+      }
+    }
+    return tiles
   }, [])
 
   // ── Posições fixas: agora ESTADO (para poder mover Mercado/Ecossistema) ──

@@ -8,10 +8,8 @@ import porcem from "../../public/outrasImagens/simbolo-de-porcentagem.png";
 import mais from "../../public/outrasImagens/botao-de-simbolo-de-mais.png";
 import menos from "../../public/outrasImagens/simbolo-de-menos.png";
 import { Statistic } from "./statistic";
-import { Box, Grid, IconButton, Paper, Typography } from "@mui/material";
 import SidebarCard from "./SidebarCards";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
-import { styled } from "@mui/material/styles";
 import { Tooltip } from "react-tooltip";
 import "react-tooltip/dist/react-tooltip.css";
 import useSound from "use-sound";
@@ -22,13 +20,11 @@ import qtdAudio from "../../public/sounds/qtdAudio.mp3";
 import { useHotkeys } from "react-hotkeys-hook";
 import martelo from "../../public/outrasImagens/martelo.png";
 import LoanCarousel from "./LoanCarousel";
-import SidebarStorage from './SidebarStorage';
 import { SideInformations } from "./SideInformations";
 import { EDIFICIOS_BASE_ESTATICOS } from "../stores/dadosEstáticos";
-import { useCentralStore, EDIFICIOS_BASE_DINAMICOS, EDIFICIOS_FINAIS_DINAMICOS_INICIAL,LICENCAS_DINAMICAS_GLOBAIS } from "../stores/useCentralStore";
+import { useCentralStore, EDIFICIOS_BASE_DINAMICOS } from "../stores/useCentralStore";
 
 // ─── Dados estáticos dos imóveis base — nunca mudam ──────────────────────────
-// quantidadeNecTerreno e preçoConstrução ficam aqui, não no slice dinâmico.
 const T_PRECO  = EDIFICIOS_BASE_DINAMICOS.terrenos.preçoConstrução; // 40000
 const P_PRECO  = EDIFICIOS_BASE_DINAMICOS.lojasP.preçoConstrução;   // 50000
 const M_PRECO  = EDIFICIOS_BASE_DINAMICOS.lojasM.preçoConstrução;   // 100000
@@ -36,18 +32,6 @@ const G_PRECO  = EDIFICIOS_BASE_DINAMICOS.lojasG.preçoConstrução;   // 240000
 const P_NEC_T  = EDIFICIOS_BASE_ESTATICOS.lojasP.quantidadeNecTerreno; // 1
 const M_NEC_T  = EDIFICIOS_BASE_ESTATICOS.lojasM.quantidadeNecTerreno; // 2
 const G_NEC_T  = EDIFICIOS_BASE_ESTATICOS.lojasG.quantidadeNecTerreno; // 3
-
-console.log(T_PRECO)
-console.log(P_PRECO)
-console.log(M_PRECO)
-console.log(G_PRECO)
-
-// ─── GradientBox — fora do componente para não gerar nova classe por render ───
-const GradientBox = styled(Box)({
-  background: "linear-gradient(to left, #F27405, #F27405)",
-  borderRadius: 5,
-  padding: 8,
-});
 
 const tooltipStyle = {
   backgroundColor: "#FFFFFF",
@@ -84,34 +68,277 @@ export function getBotaoCompraStyle({ podeComprar }) {
   };
 }
 
+function SeletorQuantidade({ quantidade, onDiminuir, onAumentar, prefixoTooltip }) {
+  return (
+    <div className="flex items-center mt-1">
+      <div
+        data-tooltip-id={prefixoTooltip ? `${prefixoTooltip}-diminuir` : undefined}
+        data-tooltip-html={prefixoTooltip ? "Diminuir quantidade" : undefined}
+      >
+        <button
+          type="button"
+          onClick={onDiminuir}
+          className="bg-[#6411D9] hover:bg-[#834EDB] w-6 h-6 sm:w-7 sm:h-7 rounded sm:rounded-[5px] flex items-center justify-center cursor-pointer transition-colors"
+        >
+          <img src={menos} width={12} height={12} alt="-" />
+        </button>
+      </div>
+      <div
+        data-tooltip-id={prefixoTooltip ? `${prefixoTooltip}-quantidade` : undefined}
+        data-tooltip-html={prefixoTooltip ? "Quantidade selecionada" : undefined}
+        className="mx-2 bg-[#350973] w-6 h-6 sm:w-7 sm:h-7 rounded sm:rounded-[5px] flex items-center justify-center"
+      >
+        <span className="text-white font-bold text-xs sm:text-sm">{quantidade}</span>
+      </div>
+      <div
+        data-tooltip-id={prefixoTooltip ? `${prefixoTooltip}-aumentar` : undefined}
+        data-tooltip-html={prefixoTooltip ? "Aumentar quantidade" : undefined}
+      >
+        <button
+          type="button"
+          onClick={onAumentar}
+          className="bg-[#6411D9] hover:bg-[#834EDB] w-6 h-6 sm:w-7 sm:h-7 rounded sm:rounded-[5px] flex items-center justify-center cursor-pointer transition-colors"
+        >
+          <img src={mais} width={12} height={12} alt="+" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function CardImovelCompacto({
+  titulo,
+  posse,
+  iconePreco,
+  precoExibido,
+  quantidade,
+  onDiminuir,
+  onAumentar,
+  onComprar,
+  podeComprar,
+  imagem,
+  altImagem,
+  tooltipPrefix,
+  tooltipPosse,
+  tooltipPreco,
+  tooltipComprar,
+  incluirTooltipsQtd = false,
+}) {
+  return (
+    <div className="flex flex-col p-4 bg-[#290064] rounded-[20px] mb-4 max-w-[400px] max-h-[350px] relative w-[90vw] sm:w-[60vw] md:w-[30vw] lg:w-[20vw] shadow-xl">
+      <div className="flex-1 flex flex-row">
+        <div className="flex-1 mr-4 flex flex-col justify-between">
+          <div className="flex justify-between">
+            <div className="w-[70%] bg-[#F27405] rounded-[5px] p-2">
+              <span className="text-white font-bold text-base pl-[5px] block">{titulo}</span>
+            </div>
+            <div
+              className="w-[25%] bg-[#6411D9] rounded-[10px] border-2 border-[#F27405] flex justify-center items-center"
+              data-tooltip-id={`${tooltipPrefix}-posse`}
+              data-tooltip-html={tooltipPosse}
+            >
+              <span className="text-white font-bold text-base text-center">{posse}</span>
+            </div>
+          </div>
+
+          <div className="flex justify-between mt-1">
+            <div
+              className="w-[50%] mt-1 bg-[#6411D9] rounded-[2px] flex justify-between items-center px-2 py-0.5"
+              data-tooltip-id={`${tooltipPrefix}-preco`}
+              data-tooltip-html={tooltipPreco}
+            >
+              <img className="w-4" src={iconePreco} alt="" />
+              <span className="text-white font-bold text-base">{formatarNumero(precoExibido)}</span>
+            </div>
+            <SeletorQuantidade
+              quantidade={quantidade}
+              onDiminuir={onDiminuir}
+              onAumentar={onAumentar}
+              prefixoTooltip={incluirTooltipsQtd ? tooltipPrefix : undefined}
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-col justify-around">
+          <div data-tooltip-id={`${tooltipPrefix}-comprar`} data-tooltip-html={tooltipComprar}>
+            <div
+              style={getBotaoCompraStyle({ podeComprar })}
+              className="flex-1 aspect-square rounded-[10px] flex justify-center items-center"
+            >
+              <button
+                type="button"
+                onClick={onComprar}
+                className="w-[60px] h-[60px] sm:w-[80px] sm:h-[80px] rounded-[10px] flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
+              >
+                <img src={imagem} alt={altImagem} className="w-[60%] h-[60%] object-contain" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <TooltipPadrao id={`${tooltipPrefix}-preco`} />
+      <TooltipPadrao id={`${tooltipPrefix}-comprar`} />
+      <TooltipPadrao id={`${tooltipPrefix}-posse`} />
+      {incluirTooltipsQtd && (
+        <>
+          <TooltipPadrao id={`${tooltipPrefix}-diminuir`} />
+          <TooltipPadrao id={`${tooltipPrefix}-quantidade`} />
+          <TooltipPadrao id={`${tooltipPrefix}-aumentar`} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function CardImovelPre270({
+  titulo,
+  labelPreco,
+  precoUnitario,
+  quantidade,
+  posse,
+  faturamento,
+  rentabilidade,
+  onDiminuir,
+  onAumentar,
+  onComprar,
+  podeComprar,
+  imagem,
+  altImagem,
+  tooltipPrefix,
+  tooltipPreco,
+  tooltipTotal,
+  tooltipComprar,
+  incluirTooltipsExtras = false,
+}) {
+  return (
+    <div className="flex flex-col p-4 bg-[#290064] rounded-[20px] mb-4 min-h-[20vh] max-w-[400px] relative w-[90vw] sm:w-[60vw] md:w-[30vw] lg:w-[20vw] shadow-xl">
+      <div className="flex-1 flex flex-row">
+        <div className="flex-1 mr-4 flex flex-col justify-between">
+          <div className="bg-[#F27405] rounded-[5px] p-2">
+            <span className="text-white font-bold text-base block">{titulo}</span>
+          </div>
+          <div
+            className="mt-1 ml-5"
+            data-tooltip-id={`${tooltipPrefix}-preco`}
+            data-tooltip-html={tooltipPreco}
+          >
+            <div className="bg-[#6411D9] rounded-[2px] flex justify-between items-center px-2 py-0.5">
+              <span className="text-white font-bold text-base">{labelPreco}</span>
+              <span className="text-white font-bold text-base">{formatarNumero(precoUnitario)}</span>
+            </div>
+          </div>
+          <div
+            className="mt-1 ml-5"
+            data-tooltip-id={`${tooltipPrefix}-total`}
+            data-tooltip-html={tooltipTotal}
+          >
+            <div className="bg-[#350973] rounded-[5px] h-6 sm:h-7 flex justify-between items-center px-2">
+              <span className="text-white font-bold text-xs sm:text-sm">Valor total</span>
+              <span className="text-white font-bold text-xs sm:text-sm">
+                {formatarNumero(precoUnitario * quantidade)}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-col justify-around">
+          <div data-tooltip-id={`${tooltipPrefix}-comprar`} data-tooltip-html={tooltipComprar}>
+            <div
+              style={getBotaoCompraStyle({ podeComprar })}
+              className="flex-1 aspect-square rounded-[10px] flex justify-center items-center"
+            >
+              <button
+                type="button"
+                onClick={onComprar}
+                className="w-[60px] h-[60px] sm:w-[80px] sm:h-[80px] rounded-[10px] flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
+              >
+                <img src={imagem} alt={altImagem} className="w-[60%] h-[60%] object-contain" />
+              </button>
+            </div>
+          </div>
+          <SeletorQuantidade
+            quantidade={quantidade}
+            onDiminuir={onDiminuir}
+            onAumentar={onAumentar}
+            prefixoTooltip={incluirTooltipsExtras ? tooltipPrefix : undefined}
+          />
+        </div>
+      </div>
+
+      <div className="bg-[#F27405] rounded-[20px] flex justify-between items-center px-4 py-2 mt-2 min-h-[40px]">
+        <div
+          data-tooltip-id={incluirTooltipsExtras ? `${tooltipPrefix}-faturamento` : undefined}
+          data-tooltip-html={incluirTooltipsExtras ? "Valor faturado no dia anterior" : undefined}
+          className="flex items-center"
+        >
+          <img src={DolarImg} width={16} height={16} alt="" />
+          <span className="text-white font-bold text-base ml-2">
+            {(faturamento || 0).toLocaleString("pt-BR")}
+          </span>
+        </div>
+        <div
+          data-tooltip-id={incluirTooltipsExtras ? `${tooltipPrefix}-rentabilidade` : undefined}
+          data-tooltip-html={incluirTooltipsExtras ? "Rentabilidade atual" : undefined}
+          className="flex items-center"
+        >
+          <span className="text-white font-bold text-base mr-2">
+            {(rentabilidade || 0).toFixed(2)}
+          </span>
+          <img src={porcem} width={14} height={14} alt="%" />
+        </div>
+      </div>
+
+      <div
+        data-tooltip-id={incluirTooltipsExtras ? `${tooltipPrefix}-posse` : undefined}
+        data-tooltip-html={incluirTooltipsExtras ? "Quantidade que você possui" : undefined}
+        className="bg-[#6411D9] w-10 h-10 sm:w-12 sm:h-12 rounded-[10px] border-2 border-[#F27405] absolute -left-5 sm:-left-6 top-1/2 -translate-y-1/2 flex justify-center items-center"
+      >
+        <span className="text-white font-bold text-xs sm:text-base">{posse}</span>
+      </div>
+
+      <TooltipPadrao id={`${tooltipPrefix}-preco`} />
+      <TooltipPadrao id={`${tooltipPrefix}-total`} />
+      <TooltipPadrao id={`${tooltipPrefix}-comprar`} />
+      {incluirTooltipsExtras && (
+        <>
+          <TooltipPadrao id={`${tooltipPrefix}-diminuir`} />
+          <TooltipPadrao id={`${tooltipPrefix}-quantidade`} />
+          <TooltipPadrao id={`${tooltipPrefix}-aumentar`} />
+          <TooltipPadrao id={`${tooltipPrefix}-faturamento`} />
+          <TooltipPadrao id={`${tooltipPrefix}-rentabilidade`} />
+          <TooltipPadrao id={`${tooltipPrefix}-posse`} />
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function Buy() {
   const [isNKeyDown, setIsNKeyDown] = useState(false);
 
   // ── Zustand — seletores granulares (só o dinâmico) ────────────────────────
-  const vision     = useCentralStore((s) => s.vision?.visionAtual ?? "dashboard");
   const dia        = useCentralStore((s) => s.dia);
   const setorAtivo = useCentralStore((s) => s.setorAtivo);
   const algumModalAberto = useCentralStore((s) => s.algumModalAberto);
   const atualizarDados   = useCentralStore((s) => s.atualizarDados);
   const atualizarLote    = useCentralStore((s) => s.atualizarLote);
 
-  // Quantidades dinâmicas — único dado que muda em runtime
+  // Quantidades dinâmicas
   const qtdTerrenos = useCentralStore((s) => s.edificiosBase.terrenos.quantidade);
   const qtdLojasP   = useCentralStore((s) => s.edificiosBase.lojasP.quantidade);
   const qtdLojasM   = useCentralStore((s) => s.edificiosBase.lojasM.quantidade);
   const qtdLojasG   = useCentralStore((s) => s.edificiosBase.lojasG.quantidade);
 
-  // Faturamentos (para exibição no rodapé dos cards)
+  // Faturamentos (exibição no rodapé dos cards pré-270)
   const fatuTerrenos = useCentralStore((s) => s.edificiosBase.terrenos.faturamentoTotal ?? 0);
   const fatuLojasP   = useCentralStore((s) => s.edificiosBase.lojasP.faturamentoTotal ?? 0);
   const fatuLojasM   = useCentralStore((s) => s.edificiosBase.lojasM.faturamentoTotal ?? 0);
   const fatuLojasG   = useCentralStore((s) => s.edificiosBase.lojasG.faturamentoTotal ?? 0);
 
   // ── Economy Context ───────────────────────────────────────────────────────
-  const { economiaSetores, setEconomiaSetores, atualizarEco } = useContext(DadosEconomyGlobalContext);
+  const { economiaSetores, atualizarEco } = useContext(DadosEconomyGlobalContext);
   const saldo = economiaSetores.saldo;
-
-  const activeLoan = economiaSetores.activeLoan || null;
 
   const [buttonConstructAudio] = useSound(constructorAudio);
   const [buttonAlertAudio]     = useSound(alertAudio);
@@ -135,7 +362,7 @@ export default function Buy() {
   const AumentarQuantidadeLojasG    = useCallback(() => { buttonQtdAudio(); setQuantidadeLojasG(q => q + 1); }, [buttonQtdAudio]);
   const DiminuirQuantidadeLojasG    = useCallback(() => { buttonQtdAudio(); setQuantidadeLojasG(q => Math.max(1, q - 1)); }, [buttonQtdAudio]);
 
-  // ── Flags de compra — usam constantes estáticas, não o slice dinâmico ────
+  // ── Flags de compra ───────────────────────────────────────────────────────
   const podeComprarTerreno = useMemo(
     () => saldo >= T_PRECO * quantidadeTerrenos,
     [saldo, quantidadeTerrenos]
@@ -169,7 +396,7 @@ export default function Buy() {
       [["edificiosBase", "terrenos", "quantidade"], qtdTerrenos + quantidadeTerrenos],
     ]);
     atualizarEco("saldo", saldo - custo);
-  }, [qtdTerrenos, quantidadeTerrenos, saldo]);
+  }, [qtdTerrenos, quantidadeTerrenos, saldo, buttonAlertAudio, buttonPayTerrain, atualizarDados, atualizarLote, atualizarEco]);
 
   const ComprarLojaP = useCallback(() => {
     const custo      = P_PRECO * quantidadeLojasP;
@@ -190,7 +417,7 @@ export default function Buy() {
       [["edificiosBase", "terrenos", "quantidade"], qtdTerrenos - terrenosNec],
     ]);
     atualizarEco("saldo", saldo - custo);
-  }, [qtdTerrenos, qtdLojasP, quantidadeLojasP, saldo]);
+  }, [qtdTerrenos, qtdLojasP, quantidadeLojasP, saldo, buttonAlertAudio, buttonConstructAudio, atualizarDados, atualizarLote, atualizarEco]);
 
   const ComprarLojaM = useCallback(() => {
     const custo      = M_PRECO * quantidadeLojasM;
@@ -211,7 +438,7 @@ export default function Buy() {
       [["edificiosBase", "terrenos", "quantidade"], qtdTerrenos - terrenosNec],
     ]);
     atualizarEco("saldo", saldo - custo);
-  }, [qtdTerrenos, qtdLojasM, quantidadeLojasM, saldo]);
+  }, [qtdTerrenos, qtdLojasM, quantidadeLojasM, saldo, buttonAlertAudio, buttonConstructAudio, atualizarDados, atualizarLote, atualizarEco]);
 
   const ComprarLojaG = useCallback(() => {
     const custo      = G_PRECO * quantidadeLojasG;
@@ -232,7 +459,7 @@ export default function Buy() {
       [["edificiosBase", "terrenos", "quantidade"], qtdTerrenos - terrenosNec],
     ]);
     atualizarEco("saldo", saldo - custo);
-  }, [qtdTerrenos, qtdLojasG, quantidadeLojasG, saldo]);
+  }, [qtdTerrenos, qtdLojasG, quantidadeLojasG, saldo, buttonAlertAudio, buttonConstructAudio, atualizarDados, atualizarLote, atualizarEco]);
 
   // ── Hotkeys ───────────────────────────────────────────────────────────────
   const hotkeyGuard = dia <= 1 || algumModalAberto?.();
@@ -249,189 +476,80 @@ export default function Buy() {
   // ── Roteamento pós dia 269 ────────────────────────────────────────────────
   if (dia > 269) {
     if (setorAtivo === "carteira") return <SidebarCard />;
-    if (["mercado","estoque","gerenciamento","ecossistema"].includes(setorAtivo)) return <SideInformations />;
+    if (["mercado", "estoque", "gerenciamento", "ecossistema"].includes(setorAtivo)) return <SideInformations />;
 
     return (
       <div className="flex justify-between h-full pt-10 pb-10 flex-col w-full">
         <div className="flex justify-around flex-col w-full">
-
-          {/* ── TERRENOS ── */}
-          <Paper elevation={6} sx={{ display:"flex",flexDirection:"column",p:2,bgcolor:"#290064",borderRadius:"20px",mb:2,maxWidth:400,maxHeight:350,position:"relative",width:{xs:"90vw",sm:"60vw",md:"30vw",lg:"20vw"} }}>
-            <Box sx={{ flexGrow:1,display:"flex",flexDirection:"row" }}>
-              <Box sx={{ flexGrow:1,mr:2,display:"flex",flexDirection:"column",justifyContent:"space-between" }}>
-                <Box className="flex justify-between">
-                  <GradientBox className="w-[70%]">
-                    <Typography variant="subtitle1" color="white" fontWeight="bold" className="pl-[5px]">Terreno</Typography>
-                  </GradientBox>
-                  <Box className="w-[25%] bg-[#6411D9]" data-tooltip-id="tooltip-terreno-posse" data-tooltip-html="Quantidade total que você já possui desse imóvel" sx={{ bgcolor:"#6411D9",borderRadius:"10px",border:"2px solid #F27405",display:"flex",justifyContent:"center",alignItems:"center" }}>
-                    <Typography variant="subtitle1" color="white" fontWeight="bold" className="text-center">{qtdTerrenos}</Typography>
-                  </Box>
-                </Box>
-                <Box className="flex justify-between" sx={{ mt:0.5 }}>
-                  <Box className="w-[50%]" data-tooltip-id="tooltip-terreno-preco" data-tooltip-html="Custo para comprar um terreno" mt={0.5} sx={{ bgcolor:"#6411D9",borderRadius:"2px",display:"flex",justifyContent:"space-between",alignItems:"center",px:1,py:0.25 }}>
-                    <img className="w-4" src={DolarImg} alt="" />
-                    <Typography variant="subtitle1" color="white" fontWeight="bold">{formatarNumero(T_PRECO)}</Typography>
-                  </Box>
-                  <Box display="flex" alignItems="center" mt={0.5}>
-                    <Box data-tooltip-id="tooltip-terreno-diminuir" data-tooltip-html="Diminuir quantidade">
-                      <IconButton onClick={DiminuirQuantidadeTerrenos} sx={{ bgcolor:"#6411D9",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},"&:hover":{bgcolor:"#834EDB"} }}>
-                        <img src={menos} width={12} height={12} />
-                      </IconButton>
-                    </Box>
-                    <Box data-tooltip-id="tooltip-terreno-quantidade" data-tooltip-html="Quantidade selecionada" sx={{ mx:1,bgcolor:"#350973",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},display:"flex",justifyContent:"center",alignItems:"center" }}>
-                      <Typography color="white" fontWeight="bold" fontSize={{xs:12,sm:14}}>{quantidadeTerrenos}</Typography>
-                    </Box>
-                    <Box data-tooltip-id="tooltip-terreno-aumentar" data-tooltip-html="Aumentar quantidade">
-                      <IconButton onClick={AumentarQuantidadeTerrenos} sx={{ bgcolor:"#6411D9",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},"&:hover":{bgcolor:"#834EDB"} }}>
-                        <img src={mais} width={12} height={12} />
-                      </IconButton>
-                    </Box>
-                  </Box>
-                </Box>
-              </Box>
-              <Box sx={{ display:"flex",flexDirection:"column",justifyContent:"space-around" }}>
-                <Box data-tooltip-id="tooltip-terreno-comprar" data-tooltip-html="Comprar terreno (Q)">
-                  <Box style={getBotaoCompraStyle({ podeComprar: podeComprarTerreno })} sx={{ flexGrow:1,aspectRatio:"1",borderRadius:"10px",display:"flex",justifyContent:"center",alignItems:"center" }}>
-                    <IconButton onClick={ComprarTerreno} sx={{ width:{xs:60,sm:80},height:{xs:60,sm:80},borderRadius:"10px","&:hover":{transform:"scale(1.05)"},"&:active":{transform:"scale(0.95)"} }}>
-                      <img src={terrenoImg} alt="terreno" style={{ width:"60%",height:"60%" }} />
-                    </IconButton>
-                  </Box>
-                </Box>
-              </Box>
-            </Box>
-            <TooltipPadrao id="tooltip-terreno-preco" /><TooltipPadrao id="tooltip-terreno-comprar" />
-            <TooltipPadrao id="tooltip-terreno-diminuir" /><TooltipPadrao id="tooltip-terreno-quantidade" />
-            <TooltipPadrao id="tooltip-terreno-aumentar" /><TooltipPadrao id="tooltip-terreno-posse" />
-          </Paper>
-
-          {/* ── LOJAS PEQUENAS ── */}
-          <Paper elevation={6} sx={{ display:"flex",flexDirection:"column",p:2,bgcolor:"#290064",borderRadius:"20px",mb:2,maxWidth:400,position:"relative",width:{xs:"90vw",sm:"60vw",md:"30vw",lg:"20vw"} }}>
-            <Box sx={{ flexGrow:1,display:"flex",flexDirection:"row" }}>
-              <Box sx={{ flexGrow:1,mr:2,display:"flex",flexDirection:"column",justifyContent:"space-between" }}>
-                <Box className="flex justify-between">
-                  <GradientBox className="w-[70%]">
-                    <Typography variant="subtitle1" color="white" fontWeight="bold" className="pl-[5px]">Imóvel Pequeno</Typography>
-                  </GradientBox>
-                  <Box className="w-[25%] bg-[#6411D9]" data-tooltip-id="tooltip-lojap-posse" data-tooltip-html="Quantidade total que você já possui" sx={{ bgcolor:"#6411D9",borderRadius:"10px",border:"2px solid #F27405",display:"flex",justifyContent:"center",alignItems:"center" }}>
-                    <Typography variant="subtitle1" color="white" fontWeight="bold" className="text-center">{qtdLojasP}</Typography>
-                  </Box>
-                </Box>
-                <Box className="flex justify-between" sx={{ mt:0.5 }}>
-                  <Box className="w-[50%]" data-tooltip-id="tooltip-lojap-preco" data-tooltip-html={`Custo de construção. Requer ${P_NEC_T} terreno(s)`} mt={0.5} sx={{ bgcolor:"#6411D9",borderRadius:"2px",display:"flex",justifyContent:"space-between",alignItems:"center",px:1,py:0.25 }}>
-                    <img className="w-4" src={martelo} alt="" />
-                    <Typography variant="subtitle1" color="white" fontWeight="bold">{formatarNumero(P_PRECO * quantidadeLojasP)}</Typography>
-                  </Box>
-                  <Box display="flex" alignItems="center" mt={0.5}>
-                    <IconButton onClick={DiminuirQuantidadeLojasP} sx={{ bgcolor:"#6411D9",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},"&:hover":{bgcolor:"#834EDB"} }}>
-                      <img src={menos} width={12} height={12} />
-                    </IconButton>
-                    <Box sx={{ mx:1,bgcolor:"#350973",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},display:"flex",justifyContent:"center",alignItems:"center" }}>
-                      <Typography color="white" fontWeight="bold" fontSize={{xs:12,sm:14}}>{quantidadeLojasP}</Typography>
-                    </Box>
-                    <IconButton onClick={AumentarQuantidadeLojasP} sx={{ bgcolor:"#6411D9",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},"&:hover":{bgcolor:"#834EDB"} }}>
-                      <img src={mais} width={12} height={12} />
-                    </IconButton>
-                  </Box>
-                </Box>
-              </Box>
-              <Box sx={{ display:"flex",flexDirection:"column",justifyContent:"space-around" }}>
-                <Box data-tooltip-id="tooltip-lojap-comprar" data-tooltip-html={`<div><p>Comprar imóvel pequeno (W)</p><p>Precisa de ${P_NEC_T} terreno(s).</p></div>`}>
-                  <Box style={getBotaoCompraStyle({ podeComprar: podeComprarLojaP })} sx={{ flexGrow:1,aspectRatio:"1",borderRadius:"10px",display:"flex",justifyContent:"center",alignItems:"center" }}>
-                    <IconButton onClick={ComprarLojaP} sx={{ width:{xs:60,sm:80},height:{xs:60,sm:80},borderRadius:"10px","&:hover":{transform:"scale(1.05)"},"&:active":{transform:"scale(0.95)"} }}>
-                      <img src={LojaPImg} alt="loja pequena" style={{ width:"60%",height:"60%" }} />
-                    </IconButton>
-                  </Box>
-                </Box>
-              </Box>
-            </Box>
-            <TooltipPadrao id="tooltip-lojap-preco" /><TooltipPadrao id="tooltip-lojap-comprar" /><TooltipPadrao id="tooltip-lojap-posse" />
-          </Paper>
-
-          {/* ── LOJAS MÉDIAS ── */}
-          <Paper elevation={6} sx={{ display:"flex",flexDirection:"column",p:2,bgcolor:"#290064",borderRadius:"20px",mb:2,maxWidth:400,position:"relative",width:{xs:"90vw",sm:"60vw",md:"30vw",lg:"20vw"} }}>
-            <Box sx={{ flexGrow:1,display:"flex",flexDirection:"row" }}>
-              <Box sx={{ flexGrow:1,mr:2,display:"flex",flexDirection:"column",justifyContent:"space-between" }}>
-                <Box className="flex justify-between">
-                  <GradientBox className="w-[70%]">
-                    <Typography variant="subtitle1" color="white" fontWeight="bold" className="pl-[5px]">Imóvel Médio</Typography>
-                  </GradientBox>
-                  <Box className="w-[25%] bg-[#6411D9]" data-tooltip-id="tooltip-lojam-posse" data-tooltip-html="Quantidade total que você já possui" sx={{ bgcolor:"#6411D9",borderRadius:"10px",border:"2px solid #F27405",display:"flex",justifyContent:"center",alignItems:"center" }}>
-                    <Typography variant="subtitle1" color="white" fontWeight="bold" className="text-center">{qtdLojasM}</Typography>
-                  </Box>
-                </Box>
-                <Box className="flex justify-between" sx={{ mt:0.5 }}>
-                  <Box className="w-[50%]" data-tooltip-id="tooltip-lojam-preco" data-tooltip-html={`Custo de construção. Requer ${M_NEC_T} terrenos`} mt={0.5} sx={{ bgcolor:"#6411D9",borderRadius:"2px",display:"flex",justifyContent:"space-between",alignItems:"center",px:1,py:0.25 }}>
-                    <img className="w-4" src={martelo} alt="" />
-                    <Typography variant="subtitle1" color="white" fontWeight="bold">{formatarNumero(M_PRECO * quantidadeLojasM)}</Typography>
-                  </Box>
-                  <Box display="flex" alignItems="center" mt={0.5}>
-                    <IconButton onClick={DiminuirQuantidadeLojasM} sx={{ bgcolor:"#6411D9",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},"&:hover":{bgcolor:"#834EDB"} }}>
-                      <img src={menos} width={12} height={12} />
-                    </IconButton>
-                    <Box sx={{ mx:1,bgcolor:"#350973",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},display:"flex",justifyContent:"center",alignItems:"center" }}>
-                      <Typography color="white" fontWeight="bold" fontSize={{xs:12,sm:14}}>{quantidadeLojasM}</Typography>
-                    </Box>
-                    <IconButton onClick={AumentarQuantidadeLojasM} sx={{ bgcolor:"#6411D9",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},"&:hover":{bgcolor:"#834EDB"} }}>
-                      <img src={mais} width={12} height={12} />
-                    </IconButton>
-                  </Box>
-                </Box>
-              </Box>
-              <Box sx={{ display:"flex",flexDirection:"column",justifyContent:"space-around" }}>
-                <Box data-tooltip-id="tooltip-lojam-comprar" data-tooltip-html={`<div><p>Comprar imóvel médio (E)</p><p>Precisa de ${M_NEC_T} terrenos.</p></div>`}>
-                  <Box style={getBotaoCompraStyle({ podeComprar: podeComprarLojaM })} sx={{ flexGrow:1,aspectRatio:"1",borderRadius:"10px",display:"flex",justifyContent:"center",alignItems:"center" }}>
-                    <IconButton onClick={ComprarLojaM} sx={{ width:{xs:60,sm:80},height:{xs:60,sm:80},borderRadius:"10px","&:hover":{transform:"scale(1.05)"},"&:active":{transform:"scale(0.95)"} }}>
-                      <img src={LojaMImg} alt="loja média" style={{ width:"60%",height:"60%" }} />
-                    </IconButton>
-                  </Box>
-                </Box>
-              </Box>
-            </Box>
-            <TooltipPadrao id="tooltip-lojam-preco" /><TooltipPadrao id="tooltip-lojam-comprar" /><TooltipPadrao id="tooltip-lojam-posse" />
-          </Paper>
-
-          {/* ── LOJAS GRANDES ── */}
-          <Paper elevation={6} sx={{ display:"flex",flexDirection:"column",p:2,bgcolor:"#290064",borderRadius:"20px",mb:2,maxWidth:400,position:"relative",width:{xs:"90vw",sm:"60vw",md:"30vw",lg:"20vw"} }}>
-            <Box sx={{ flexGrow:1,display:"flex",flexDirection:"row" }}>
-              <Box sx={{ flexGrow:1,mr:2,display:"flex",flexDirection:"column",justifyContent:"space-between" }}>
-                <Box className="flex justify-between">
-                  <GradientBox className="w-[70%]">
-                    <Typography variant="subtitle1" color="white" fontWeight="bold" className="pl-[5px]">Imóvel Grande</Typography>
-                  </GradientBox>
-                  <Box className="w-[25%] bg-[#6411D9]" data-tooltip-id="tooltip-lojag-posse" data-tooltip-html="Quantidade total que você já possui" sx={{ bgcolor:"#6411D9",borderRadius:"10px",border:"2px solid #F27405",display:"flex",justifyContent:"center",alignItems:"center" }}>
-                    <Typography variant="subtitle1" color="white" fontWeight="bold" className="text-center">{qtdLojasG}</Typography>
-                  </Box>
-                </Box>
-                <Box className="flex justify-between" sx={{ mt:0.5 }}>
-                  <Box className="w-[50%]" data-tooltip-id="tooltip-lojag-preco" data-tooltip-html={`Custo de construção. Requer ${G_NEC_T} terrenos`} mt={0.5} sx={{ bgcolor:"#6411D9",borderRadius:"2px",display:"flex",justifyContent:"space-between",alignItems:"center",px:1,py:0.25 }}>
-                    <img className="w-4" src={martelo} alt="" />
-                    <Typography variant="subtitle1" color="white" fontWeight="bold">{formatarNumero(G_PRECO * quantidadeLojasG)}</Typography>
-                  </Box>
-                  <Box display="flex" alignItems="center" mt={0.5}>
-                    <IconButton onClick={DiminuirQuantidadeLojasG} sx={{ bgcolor:"#6411D9",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},"&:hover":{bgcolor:"#834EDB"} }}>
-                      <img src={menos} width={12} height={12} />
-                    </IconButton>
-                    <Box sx={{ mx:1,bgcolor:"#350973",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},display:"flex",justifyContent:"center",alignItems:"center" }}>
-                      <Typography color="white" fontWeight="bold" fontSize={{xs:12,sm:14}}>{quantidadeLojasG}</Typography>
-                    </Box>
-                    <IconButton onClick={AumentarQuantidadeLojasG} sx={{ bgcolor:"#6411D9",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},"&:hover":{bgcolor:"#834EDB"} }}>
-                      <img src={mais} width={12} height={12} />
-                    </IconButton>
-                  </Box>
-                </Box>
-              </Box>
-              <Box sx={{ display:"flex",flexDirection:"column",justifyContent:"space-around" }}>
-                <Box data-tooltip-id="tooltip-lojag-comprar" data-tooltip-html={`<div><p>Comprar imóvel grande (R)</p><p>Precisa de ${G_NEC_T} terrenos.</p></div>`}>
-                  <Box style={getBotaoCompraStyle({ podeComprar: podeComprarLojaG })} sx={{ flexGrow:1,aspectRatio:"1",borderRadius:"10px",display:"flex",justifyContent:"center",alignItems:"center" }}>
-                    <IconButton onClick={ComprarLojaG} sx={{ width:{xs:60,sm:80},height:{xs:60,sm:80},borderRadius:"10px","&:hover":{transform:"scale(1.05)"},"&:active":{transform:"scale(0.95)"} }}>
-                      <img src={LojaGImg} alt="loja grande" style={{ width:"60%",height:"60%" }} />
-                    </IconButton>
-                  </Box>
-                </Box>
-              </Box>
-            </Box>
-            <TooltipPadrao id="tooltip-lojag-preco" /><TooltipPadrao id="tooltip-lojag-comprar" /><TooltipPadrao id="tooltip-lojag-posse" />
-          </Paper>
+          <CardImovelCompacto
+            titulo="Terreno"
+            posse={qtdTerrenos}
+            iconePreco={DolarImg}
+            precoExibido={T_PRECO}
+            quantidade={quantidadeTerrenos}
+            onDiminuir={DiminuirQuantidadeTerrenos}
+            onAumentar={AumentarQuantidadeTerrenos}
+            onComprar={ComprarTerreno}
+            podeComprar={podeComprarTerreno}
+            imagem={terrenoImg}
+            altImagem="terreno"
+            tooltipPrefix="tooltip-terreno"
+            tooltipPosse="Quantidade total que você já possui desse imóvel"
+            tooltipPreco="Custo para comprar um terreno"
+            tooltipComprar="Comprar terreno (Q)"
+            incluirTooltipsQtd
+          />
+          <CardImovelCompacto
+            titulo="Imóvel Pequeno"
+            posse={qtdLojasP}
+            iconePreco={martelo}
+            precoExibido={P_PRECO * quantidadeLojasP}
+            quantidade={quantidadeLojasP}
+            onDiminuir={DiminuirQuantidadeLojasP}
+            onAumentar={AumentarQuantidadeLojasP}
+            onComprar={ComprarLojaP}
+            podeComprar={podeComprarLojaP}
+            imagem={LojaPImg}
+            altImagem="loja pequena"
+            tooltipPrefix="tooltip-lojap"
+            tooltipPosse="Quantidade total que você já possui"
+            tooltipPreco={`Custo de construção. Requer ${P_NEC_T} terreno(s)`}
+            tooltipComprar={`<div><p>Comprar imóvel pequeno (W)</p><p>Precisa de ${P_NEC_T} terreno(s).</p></div>`}
+          />
+          <CardImovelCompacto
+            titulo="Imóvel Médio"
+            posse={qtdLojasM}
+            iconePreco={martelo}
+            precoExibido={M_PRECO * quantidadeLojasM}
+            quantidade={quantidadeLojasM}
+            onDiminuir={DiminuirQuantidadeLojasM}
+            onAumentar={AumentarQuantidadeLojasM}
+            onComprar={ComprarLojaM}
+            podeComprar={podeComprarLojaM}
+            imagem={LojaMImg}
+            altImagem="loja média"
+            tooltipPrefix="tooltip-lojam"
+            tooltipPosse="Quantidade total que você já possui"
+            tooltipPreco={`Custo de construção. Requer ${M_NEC_T} terrenos`}
+            tooltipComprar={`<div><p>Comprar imóvel médio (E)</p><p>Precisa de ${M_NEC_T} terrenos.</p></div>`}
+          />
+          <CardImovelCompacto
+            titulo="Imóvel Grande"
+            posse={qtdLojasG}
+            iconePreco={martelo}
+            precoExibido={G_PRECO * quantidadeLojasG}
+            quantidade={quantidadeLojasG}
+            onDiminuir={DiminuirQuantidadeLojasG}
+            onAumentar={AumentarQuantidadeLojasG}
+            onComprar={ComprarLojaG}
+            podeComprar={podeComprarLojaG}
+            imagem={LojaGImg}
+            altImagem="loja grande"
+            tooltipPrefix="tooltip-lojag"
+            tooltipPosse="Quantidade total que você já possui"
+            tooltipPreco={`Custo de construção. Requer ${G_NEC_T} terrenos`}
+            tooltipComprar={`<div><p>Comprar imóvel grande (R)</p><p>Precisa de ${G_NEC_T} terrenos.</p></div>`}
+          />
         </div>
         <LoanCarousel />
       </div>
@@ -441,198 +559,83 @@ export default function Buy() {
   // ── Render pré-dia 270 ────────────────────────────────────────────────────
   return (
     <div className="flex justify-around flex-col w-full">
-
-      {/* ── TERRENOS pré-270 ── */}
-      <Paper elevation={6} sx={{ display:"flex",flexDirection:"column",p:2,bgcolor:"#290064",borderRadius:"20px",mb:2,minHeight:"20vh",maxWidth:400,position:"relative",width:{xs:"90vw",sm:"60vw",md:"30vw",lg:"20vw"} }}>
-        <Box sx={{ flexGrow:1,display:"flex",flexDirection:"row" }}>
-          <Box sx={{ flexGrow:1,mr:2,display:"flex",flexDirection:"column",justifyContent:"space-between" }}>
-            <GradientBox>
-              <Typography variant="subtitle1" color="white" fontWeight="bold">Terreno</Typography>
-            </GradientBox>
-            <Box sx={{ mt:0.5,ml:2.5 }} data-tooltip-id="tooltip-terreno-preco" data-tooltip-html="Preço unitário para comprar um terreno">
-              <Box sx={{ bgcolor:"#6411D9",borderRadius:"2px",display:"flex",justifyContent:"space-between",alignItems:"center",px:1,py:0.25 }}>
-                <Typography variant="subtitle1" color="white" fontWeight="bold">Valor</Typography>
-                <Typography variant="subtitle1" color="white" fontWeight="bold">{formatarNumero(T_PRECO)}</Typography>
-              </Box>
-            </Box>
-            <Box sx={{ mt:0.5,ml:2.5 }} data-tooltip-id="tooltip-terreno-total" data-tooltip-html="Custo total considerando a quantidade escolhida">
-              <Box sx={{ bgcolor:"#350973",borderRadius:"5px",height:{xs:24,sm:28},display:"flex",justifyContent:"space-between",alignItems:"center",px:1 }}>
-                <Typography variant="body2" color="white" fontWeight="bold" fontSize={{xs:12,sm:14}}>Valor total</Typography>
-                <Typography variant="body2" color="white" fontWeight="bold" fontSize={{xs:12,sm:14}}>{formatarNumero(T_PRECO * quantidadeTerrenos)}</Typography>
-              </Box>
-            </Box>
-          </Box>
-          <Box sx={{ display:"flex",flexDirection:"column",justifyContent:"space-around" }}>
-            <Box data-tooltip-id="tooltip-terreno-comprar" data-tooltip-html="Comprar terreno (Q)">
-              <Box style={getBotaoCompraStyle({ podeComprar: podeComprarTerreno })} sx={{ flexGrow:1,aspectRatio:"1",borderRadius:"10px",display:"flex",justifyContent:"center",alignItems:"center" }}>
-                <IconButton onClick={ComprarTerreno} sx={{ width:{xs:60,sm:80},height:{xs:60,sm:80},borderRadius:"10px","&:hover":{transform:"scale(1.05)"},"&:active":{transform:"scale(0.95)"} }}>
-                  <img src={terrenoImg} alt="terreno" style={{ width:"60%",height:"60%" }} />
-                </IconButton>
-              </Box>
-            </Box>
-            <Box display="flex" alignItems="center" mt={0.5}>
-              <Box data-tooltip-id="tooltip-terreno-diminuir" data-tooltip-html="Diminuir quantidade">
-                <IconButton onClick={DiminuirQuantidadeTerrenos} sx={{ bgcolor:"#6411D9",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},"&:hover":{bgcolor:"#834EDB"} }}>
-                  <img src={menos} width={12} height={12} />
-                </IconButton>
-              </Box>
-              <Box data-tooltip-id="tooltip-terreno-quantidade" data-tooltip-html="Quantidade selecionada" sx={{ mx:1,bgcolor:"#350973",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},display:"flex",justifyContent:"center",alignItems:"center" }}>
-                <Typography color="white" fontWeight="bold" fontSize={{xs:12,sm:14}}>{quantidadeTerrenos}</Typography>
-              </Box>
-              <Box data-tooltip-id="tooltip-terreno-aumentar" data-tooltip-html="Aumentar quantidade">
-                <IconButton onClick={AumentarQuantidadeTerrenos} sx={{ bgcolor:"#6411D9",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},"&:hover":{bgcolor:"#834EDB"} }}>
-                  <img src={mais} width={12} height={12} />
-                </IconButton>
-              </Box>
-            </Box>
-          </Box>
-        </Box>
-        <GradientBox sx={{ borderRadius:"20px",display:"flex",justifyContent:"space-between",alignItems:"center",px:2,mt:1,minHeight:40 }}>
-          <Box data-tooltip-id="tooltip-terreno-faturamento" data-tooltip-html="Valor faturado no dia anterior" display="flex" alignItems="center">
-            <img src={DolarImg} width={16} height={16} />
-            <Typography variant="body1" color="white" fontWeight="bold" ml={1}>{(fatuTerrenos || 0).toLocaleString("pt-BR")}</Typography>
-          </Box>
-          <Box data-tooltip-id="tooltip-terreno-rentabilidade" data-tooltip-html="Rentabilidade atual" display="flex" alignItems="center">
-            <Typography variant="body1" color="white" fontWeight="bold" mr={1}>{(resultadoTerrenos || 0).toFixed(2)}</Typography>
-            <img src={porcem} width={14} height={14} />
-          </Box>
-        </GradientBox>
-        <Box data-tooltip-id="tooltip-terreno-posse" data-tooltip-html="Quantidade que você possui" sx={{ bgcolor:"#6411D9",width:{xs:40,sm:48},height:{xs:40,sm:48},borderRadius:"10px",border:"2px solid #F27405",position:"absolute",left:{xs:-20,sm:-24},top:"50%",transform:"translateY(-50%)",display:"flex",justifyContent:"center",alignItems:"center" }}>
-          <Typography color="white" fontWeight="bold" fontSize={{xs:12,sm:16}}>{qtdTerrenos}</Typography>
-        </Box>
-        <TooltipPadrao id="tooltip-terreno-preco" /><TooltipPadrao id="tooltip-terreno-total" /><TooltipPadrao id="tooltip-terreno-comprar" />
-        <TooltipPadrao id="tooltip-terreno-diminuir" /><TooltipPadrao id="tooltip-terreno-quantidade" /><TooltipPadrao id="tooltip-terreno-aumentar" />
-        <TooltipPadrao id="tooltip-terreno-faturamento" /><TooltipPadrao id="tooltip-terreno-rentabilidade" /><TooltipPadrao id="tooltip-terreno-posse" />
-      </Paper>
-
-      {/* ── LOJAS PEQUENAS pré-270 ── */}
-      <Paper elevation={6} sx={{ display:"flex",flexDirection:"column",p:2,bgcolor:"#290064",borderRadius:"20px",mb:2,minHeight:"20vh",maxWidth:400,position:"relative",width:{xs:"90vw",sm:"60vw",md:"30vw",lg:"20vw"} }}>
-        <Box sx={{ flexGrow:1,display:"flex",flexDirection:"row" }}>
-          <Box sx={{ flexGrow:1,mr:2,display:"flex",flexDirection:"column",justifyContent:"space-between" }}>
-            <GradientBox><Typography variant="subtitle1" color="white" fontWeight="bold">Imóvel Pequeno</Typography></GradientBox>
-            <Box sx={{ mt:0.5,ml:2.5 }} data-tooltip-id="tooltip-lojap-preco" data-tooltip-html={`Construção. Requer ${P_NEC_T} terreno`}>
-              <Box sx={{ bgcolor:"#6411D9",borderRadius:"2px",display:"flex",justifyContent:"space-between",alignItems:"center",px:1,py:0.25 }}>
-                <Typography variant="subtitle1" color="white" fontWeight="bold">Construção</Typography>
-                <Typography variant="subtitle1" color="white" fontWeight="bold">{formatarNumero(P_PRECO)}</Typography>
-              </Box>
-            </Box>
-            <Box sx={{ mt:0.5,ml:2.5 }} data-tooltip-id="tooltip-lojap-total" data-tooltip-html="Custo total considerando a quantidade">
-              <Box sx={{ bgcolor:"#350973",borderRadius:"5px",height:{xs:24,sm:28},display:"flex",justifyContent:"space-between",alignItems:"center",px:1 }}>
-                <Typography variant="body2" color="white" fontWeight="bold" fontSize={{xs:12,sm:14}}>Valor total</Typography>
-                <Typography variant="body2" color="white" fontWeight="bold" fontSize={{xs:12,sm:14}}>{formatarNumero(P_PRECO * quantidadeLojasP)}</Typography>
-              </Box>
-            </Box>
-          </Box>
-          <Box sx={{ display:"flex",flexDirection:"column",justifyContent:"space-around" }}>
-            <Box data-tooltip-id="tooltip-lojap-comprar" data-tooltip-html={`Comprar imóvel pequeno (W). Requer ${P_NEC_T} terreno.`}>
-              <Box style={getBotaoCompraStyle({ podeComprar: podeComprarLojaP })} sx={{ flexGrow:1,aspectRatio:"1",borderRadius:"10px",display:"flex",justifyContent:"center",alignItems:"center" }}>
-                <IconButton onClick={ComprarLojaP} sx={{ width:{xs:60,sm:80},height:{xs:60,sm:80},borderRadius:"10px","&:hover":{transform:"scale(1.05)"},"&:active":{transform:"scale(0.95)"} }}>
-                  <img src={LojaPImg} alt="loja pequena" style={{ width:"60%",height:"60%" }} />
-                </IconButton>
-              </Box>
-            </Box>
-            <Box display="flex" alignItems="center" mt={0.5}>
-              <IconButton onClick={DiminuirQuantidadeLojasP} sx={{ bgcolor:"#6411D9",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},"&:hover":{bgcolor:"#834EDB"} }}><img src={menos} width={12} height={12} /></IconButton>
-              <Box sx={{ mx:1,bgcolor:"#350973",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},display:"flex",justifyContent:"center",alignItems:"center" }}><Typography color="white" fontWeight="bold" fontSize={{xs:12,sm:14}}>{quantidadeLojasP}</Typography></Box>
-              <IconButton onClick={AumentarQuantidadeLojasP} sx={{ bgcolor:"#6411D9",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},"&:hover":{bgcolor:"#834EDB"} }}><img src={mais} width={12} height={12} /></IconButton>
-            </Box>
-          </Box>
-        </Box>
-        <GradientBox sx={{ borderRadius:"20px",display:"flex",justifyContent:"space-between",alignItems:"center",px:2,mt:1,minHeight:40 }}>
-          <Box display="flex" alignItems="center"><img src={DolarImg} width={16} height={16} /><Typography variant="body1" color="white" fontWeight="bold" ml={1}>{(fatuLojasP || 0).toLocaleString("pt-BR")}</Typography></Box>
-          <Box display="flex" alignItems="center"><Typography variant="body1" color="white" fontWeight="bold" mr={1}>{(resultadoLojasP || 0).toFixed(2)}</Typography><img src={porcem} width={14} height={14} /></Box>
-        </GradientBox>
-        <Box sx={{ bgcolor:"#6411D9",width:{xs:40,sm:48},height:{xs:40,sm:48},borderRadius:"10px",border:"2px solid #F27405",position:"absolute",left:{xs:-20,sm:-24},top:"50%",transform:"translateY(-50%)",display:"flex",justifyContent:"center",alignItems:"center" }}>
-          <Typography color="white" fontWeight="bold" fontSize={{xs:12,sm:16}}>{qtdLojasP}</Typography>
-        </Box>
-        <TooltipPadrao id="tooltip-lojap-preco" /><TooltipPadrao id="tooltip-lojap-total" /><TooltipPadrao id="tooltip-lojap-comprar" />
-      </Paper>
-
-      {/* ── LOJAS MÉDIAS pré-270 ── */}
-      <Paper elevation={6} sx={{ display:"flex",flexDirection:"column",p:2,bgcolor:"#290064",borderRadius:"20px",mb:2,minHeight:"20vh",maxWidth:400,position:"relative",width:{xs:"90vw",sm:"60vw",md:"30vw",lg:"20vw"} }}>
-        <Box sx={{ flexGrow:1,display:"flex",flexDirection:"row" }}>
-          <Box sx={{ flexGrow:1,mr:2,display:"flex",flexDirection:"column",justifyContent:"space-between" }}>
-            <GradientBox><Typography variant="subtitle1" color="white" fontWeight="bold">Imóvel Médio</Typography></GradientBox>
-            <Box sx={{ mt:0.5,ml:2.5 }} data-tooltip-id="tooltip-lojam-preco" data-tooltip-html={`Construção. Requer ${M_NEC_T} terrenos`}>
-              <Box sx={{ bgcolor:"#6411D9",borderRadius:"2px",display:"flex",justifyContent:"space-between",alignItems:"center",px:1,py:0.25 }}>
-                <Typography variant="subtitle1" color="white" fontWeight="bold">Construção</Typography>
-                <Typography variant="subtitle1" color="white" fontWeight="bold">{formatarNumero(M_PRECO)}</Typography>
-              </Box>
-            </Box>
-            <Box sx={{ mt:0.5,ml:2.5 }} data-tooltip-id="tooltip-lojam-total" data-tooltip-html="Custo total">
-              <Box sx={{ bgcolor:"#350973",borderRadius:"5px",height:{xs:24,sm:28},display:"flex",justifyContent:"space-between",alignItems:"center",px:1 }}>
-                <Typography variant="body2" color="white" fontWeight="bold" fontSize={{xs:12,sm:14}}>Valor total</Typography>
-                <Typography variant="body2" color="white" fontWeight="bold" fontSize={{xs:12,sm:14}}>{formatarNumero(M_PRECO * quantidadeLojasM)}</Typography>
-              </Box>
-            </Box>
-          </Box>
-          <Box sx={{ display:"flex",flexDirection:"column",justifyContent:"space-around" }}>
-            <Box data-tooltip-id="tooltip-lojam-comprar" data-tooltip-html={`Comprar imóvel médio (E). Requer ${M_NEC_T} terrenos.`}>
-              <Box style={getBotaoCompraStyle({ podeComprar: podeComprarLojaM })} sx={{ flexGrow:1,aspectRatio:"1",borderRadius:"10px",display:"flex",justifyContent:"center",alignItems:"center" }}>
-                <IconButton onClick={ComprarLojaM} sx={{ width:{xs:60,sm:80},height:{xs:60,sm:80},borderRadius:"10px","&:hover":{transform:"scale(1.05)"},"&:active":{transform:"scale(0.95)"} }}>
-                  <img src={LojaMImg} alt="loja média" style={{ width:"60%",height:"60%" }} />
-                </IconButton>
-              </Box>
-            </Box>
-            <Box display="flex" alignItems="center" mt={0.5}>
-              <IconButton onClick={DiminuirQuantidadeLojasM} sx={{ bgcolor:"#6411D9",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},"&:hover":{bgcolor:"#834EDB"} }}><img src={menos} width={12} height={12} /></IconButton>
-              <Box sx={{ mx:1,bgcolor:"#350973",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},display:"flex",justifyContent:"center",alignItems:"center" }}><Typography color="white" fontWeight="bold" fontSize={{xs:12,sm:14}}>{quantidadeLojasM}</Typography></Box>
-              <IconButton onClick={AumentarQuantidadeLojasM} sx={{ bgcolor:"#6411D9",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},"&:hover":{bgcolor:"#834EDB"} }}><img src={mais} width={12} height={12} /></IconButton>
-            </Box>
-          </Box>
-        </Box>
-        <GradientBox sx={{ borderRadius:"20px",display:"flex",justifyContent:"space-between",alignItems:"center",px:2,mt:1,minHeight:40 }}>
-          <Box display="flex" alignItems="center"><img src={DolarImg} width={16} height={16} /><Typography variant="body1" color="white" fontWeight="bold" ml={1}>{(fatuLojasM || 0).toLocaleString("pt-BR")}</Typography></Box>
-          <Box display="flex" alignItems="center"><Typography variant="body1" color="white" fontWeight="bold" mr={1}>{(resultadoLojasM || 0).toFixed(2)}</Typography><img src={porcem} width={14} height={14} /></Box>
-        </GradientBox>
-        <Box sx={{ bgcolor:"#6411D9",width:{xs:40,sm:48},height:{xs:40,sm:48},borderRadius:"10px",border:"2px solid #F27405",position:"absolute",left:{xs:-20,sm:-24},top:"50%",transform:"translateY(-50%)",display:"flex",justifyContent:"center",alignItems:"center" }}>
-          <Typography color="white" fontWeight="bold" fontSize={{xs:12,sm:16}}>{qtdLojasM}</Typography>
-        </Box>
-        <TooltipPadrao id="tooltip-lojam-preco" /><TooltipPadrao id="tooltip-lojam-total" /><TooltipPadrao id="tooltip-lojam-comprar" />
-      </Paper>
-
-      {/* ── LOJAS GRANDES pré-270 ── */}
-      <Paper elevation={6} sx={{ display:"flex",flexDirection:"column",p:2,bgcolor:"#290064",borderRadius:"20px",mb:2,minHeight:"20vh",maxWidth:400,position:"relative",width:{xs:"90vw",sm:"60vw",md:"30vw",lg:"20vw"} }}>
-        <Box sx={{ flexGrow:1,display:"flex",flexDirection:"row" }}>
-          <Box sx={{ flexGrow:1,mr:2,display:"flex",flexDirection:"column",justifyContent:"space-between" }}>
-            <GradientBox><Typography variant="subtitle1" color="white" fontWeight="bold">Imóvel Grande</Typography></GradientBox>
-            <Box sx={{ mt:0.5,ml:2.5 }} data-tooltip-id="tooltip-lojag-preco" data-tooltip-html={`Construção. Requer ${G_NEC_T} terrenos`}>
-              <Box sx={{ bgcolor:"#6411D9",borderRadius:"2px",display:"flex",justifyContent:"space-between",alignItems:"center",px:1,py:0.25 }}>
-                <Typography variant="subtitle1" color="white" fontWeight="bold">Construção</Typography>
-                <Typography variant="subtitle1" color="white" fontWeight="bold">{formatarNumero(G_PRECO)}</Typography>
-              </Box>
-            </Box>
-            <Box sx={{ mt:0.5,ml:2.5 }} data-tooltip-id="tooltip-lojag-total" data-tooltip-html="Custo total">
-              <Box sx={{ bgcolor:"#350973",borderRadius:"5px",height:{xs:24,sm:28},display:"flex",justifyContent:"space-between",alignItems:"center",px:1 }}>
-                <Typography variant="body2" color="white" fontWeight="bold" fontSize={{xs:12,sm:14}}>Valor total</Typography>
-                <Typography variant="body2" color="white" fontWeight="bold" fontSize={{xs:12,sm:14}}>{formatarNumero(G_PRECO * quantidadeLojasG)}</Typography>
-              </Box>
-            </Box>
-          </Box>
-          <Box sx={{ display:"flex",flexDirection:"column",justifyContent:"space-around" }}>
-            <Box data-tooltip-id="tooltip-lojag-comprar" data-tooltip-html={`Comprar imóvel grande (R). Requer ${G_NEC_T} terrenos.`}>
-              <Box style={getBotaoCompraStyle({ podeComprar: podeComprarLojaG })} sx={{ flexGrow:1,aspectRatio:"1",borderRadius:"10px",display:"flex",justifyContent:"center",alignItems:"center" }}>
-                <IconButton onClick={ComprarLojaG} sx={{ width:{xs:60,sm:80},height:{xs:60,sm:80},borderRadius:"10px","&:hover":{transform:"scale(1.05)"},"&:active":{transform:"scale(0.95)"} }}>
-                  <img src={LojaGImg} alt="loja grande" style={{ width:"60%",height:"60%" }} />
-                </IconButton>
-              </Box>
-            </Box>
-            <Box display="flex" alignItems="center" mt={0.5}>
-              <IconButton onClick={DiminuirQuantidadeLojasG} sx={{ bgcolor:"#6411D9",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},"&:hover":{bgcolor:"#834EDB"} }}><img src={menos} width={12} height={12} /></IconButton>
-              <Box sx={{ mx:1,bgcolor:"#350973",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},display:"flex",justifyContent:"center",alignItems:"center" }}><Typography color="white" fontWeight="bold" fontSize={{xs:12,sm:14}}>{quantidadeLojasG}</Typography></Box>
-              <IconButton onClick={AumentarQuantidadeLojasG} sx={{ bgcolor:"#6411D9",width:{xs:24,sm:28},height:{xs:24,sm:28},borderRadius:{xs:"4px",sm:"5px"},"&:hover":{bgcolor:"#834EDB"} }}><img src={mais} width={12} height={12} /></IconButton>
-            </Box>
-          </Box>
-        </Box>
-        <GradientBox sx={{ borderRadius:"20px",display:"flex",justifyContent:"space-between",alignItems:"center",px:2,mt:1,minHeight:40 }}>
-          <Box display="flex" alignItems="center"><img src={DolarImg} width={16} height={16} /><Typography variant="body1" color="white" fontWeight="bold" ml={1}>{(fatuLojasG || 0).toLocaleString("pt-BR")}</Typography></Box>
-          <Box display="flex" alignItems="center"><Typography variant="body1" color="white" fontWeight="bold" mr={1}>{(resultadoLojasG || 0).toFixed(2)}</Typography><img src={porcem} width={14} height={14} /></Box>
-        </GradientBox>
-        <Box sx={{ bgcolor:"#6411D9",width:{xs:40,sm:48},height:{xs:40,sm:48},borderRadius:"10px",border:"2px solid #F27405",position:"absolute",left:{xs:-20,sm:-24},top:"50%",transform:"translateY(-50%)",display:"flex",justifyContent:"center",alignItems:"center" }}>
-          <Typography color="white" fontWeight="bold" fontSize={{xs:12,sm:16}}>{qtdLojasG}</Typography>
-        </Box>
-        <TooltipPadrao id="tooltip-lojag-preco" /><TooltipPadrao id="tooltip-lojag-total" /><TooltipPadrao id="tooltip-lojag-comprar" />
-      </Paper>
+      <CardImovelPre270
+        titulo="Terreno"
+        labelPreco="Valor"
+        precoUnitario={T_PRECO}
+        quantidade={quantidadeTerrenos}
+        posse={qtdTerrenos}
+        faturamento={fatuTerrenos}
+        rentabilidade={resultadoTerrenos}
+        onDiminuir={DiminuirQuantidadeTerrenos}
+        onAumentar={AumentarQuantidadeTerrenos}
+        onComprar={ComprarTerreno}
+        podeComprar={podeComprarTerreno}
+        imagem={terrenoImg}
+        altImagem="terreno"
+        tooltipPrefix="tooltip-terreno"
+        tooltipPreco="Preço unitário para comprar um terreno"
+        tooltipTotal="Custo total considerando a quantidade escolhida"
+        tooltipComprar="Comprar terreno (Q)"
+        incluirTooltipsExtras
+      />
+      <CardImovelPre270
+        titulo="Imóvel Pequeno"
+        labelPreco="Construção"
+        precoUnitario={P_PRECO}
+        quantidade={quantidadeLojasP}
+        posse={qtdLojasP}
+        faturamento={fatuLojasP}
+        rentabilidade={resultadoLojasP}
+        onDiminuir={DiminuirQuantidadeLojasP}
+        onAumentar={AumentarQuantidadeLojasP}
+        onComprar={ComprarLojaP}
+        podeComprar={podeComprarLojaP}
+        imagem={LojaPImg}
+        altImagem="loja pequena"
+        tooltipPrefix="tooltip-lojap"
+        tooltipPreco={`Construção. Requer ${P_NEC_T} terreno`}
+        tooltipTotal="Custo total considerando a quantidade"
+        tooltipComprar={`Comprar imóvel pequeno (W). Requer ${P_NEC_T} terreno.`}
+      />
+      <CardImovelPre270
+        titulo="Imóvel Médio"
+        labelPreco="Construção"
+        precoUnitario={M_PRECO}
+        quantidade={quantidadeLojasM}
+        posse={qtdLojasM}
+        faturamento={fatuLojasM}
+        rentabilidade={resultadoLojasM}
+        onDiminuir={DiminuirQuantidadeLojasM}
+        onAumentar={AumentarQuantidadeLojasM}
+        onComprar={ComprarLojaM}
+        podeComprar={podeComprarLojaM}
+        imagem={LojaMImg}
+        altImagem="loja média"
+        tooltipPrefix="tooltip-lojam"
+        tooltipPreco={`Construção. Requer ${M_NEC_T} terrenos`}
+        tooltipTotal="Custo total"
+        tooltipComprar={`Comprar imóvel médio (E). Requer ${M_NEC_T} terrenos.`}
+      />
+      <CardImovelPre270
+        titulo="Imóvel Grande"
+        labelPreco="Construção"
+        precoUnitario={G_PRECO}
+        quantidade={quantidadeLojasG}
+        posse={qtdLojasG}
+        faturamento={fatuLojasG}
+        rentabilidade={resultadoLojasG}
+        onDiminuir={DiminuirQuantidadeLojasG}
+        onAumentar={AumentarQuantidadeLojasG}
+        onComprar={ComprarLojaG}
+        podeComprar={podeComprarLojaG}
+        imagem={LojaGImg}
+        altImagem="loja grande"
+        tooltipPrefix="tooltip-lojag"
+        tooltipPreco={`Construção. Requer ${G_NEC_T} terrenos`}
+        tooltipTotal="Custo total"
+        tooltipComprar={`Comprar imóvel grande (R). Requer ${G_NEC_T} terrenos.`}
+      />
     </div>
   );
 }

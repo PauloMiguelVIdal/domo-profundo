@@ -4,18 +4,30 @@ import { productsCatalog } from '../TablePrice';
 import { useGame } from '../GameContext';
 
 export function TradeModal({ produtoId, lado, ctx, onClose }) {
-  const produto = productsCatalog[produtoId];
-  const { economiaSetores, stock, precos, getCategoryStorageUI } = ctx;
-  const { registrarCompraMercado, registrarVendaMercado } = useGame();
-
-  const preco = precos[produtoId] ?? 0;
   const [qtd, setQtd] = useState(1);
+  const { registrarCompraMercado, registrarVendaMercado, marketTransactions } = useGame();
+  const produto = productsCatalog[produtoId];
+
+  if (!produto) return null;
+
+  const { economiaSetores, stock, precos, getCategoryStorageUI } = ctx;
+  const preco = precos[produtoId] ?? 0;
 
   const storageUI = getCategoryStorageUI(produto.categoriaFisica);
-  const slotsLivres = Math.max(storageUI.capMaxSlots - storageUI.usadoSlots, 0);
+  const slotsEmTransito = (marketTransactions || []).reduce((acc, t) => {
+    if (t.tipo !== 'buy') return acc;
+    const p = productsCatalog[t.produtoId];
+    if (p && p.categoriaFisica === produto.categoriaFisica) {
+      return acc + (t.quantidade || 0) * (p.slotSize || 0);
+    }
+    return acc;
+  }, 0);
+  const slotsLivres = Math.max(storageUI.capMaxSlots - storageUI.usadoSlots - slotsEmTransito, 0);
   const maxComprarPorEspaco = produto.slotSize > 0
     ? Math.floor(slotsLivres / produto.slotSize) : 0;
-  const maxComprarPorSaldo = Math.floor(economiaSetores.saldo / Math.max(preco, 1));
+  const maxComprarPorSaldo = preco > 0
+    ? Math.max(0, Math.floor((economiaSetores.saldo ?? 0) / preco))
+    : 0;
   const maxVender = stock[produtoId] || 0;
 
   const max = lado === 'buy'
@@ -58,23 +70,23 @@ export function TradeModal({ produtoId, lado, ctx, onClose }) {
           {lado === 'buy' ? (
             <>Cabe no estoque: <b style={{ color: '#7aff9a' }}>{maxComprarPorEspaco}</b> · Saldo permite: <b style={{ color: '#7ac8ff' }}>{maxComprarPorSaldo}</b> · Entrega em <b style={{ color: '#FFD700' }}>10 dias</b></>
           ) : (
-            <>Disponível: <b style={{ color: '#7aff9a' }}>{maxVender}</b> · Crédito imediato</>
+            <>Disponível: <b style={{ color: '#7aff9a' }}>{maxVender}</b> · Liquidação em <b style={{ color: '#FFD700' }}>10 dias</b></>
           )}
         </div>
 
-        {lado === 'buy' && (
-          <div style={{
-            background: 'rgba(255,215,0,.08)', border: '1px solid rgba(255,215,0,.25)',
-            borderRadius: 8, padding: '6px 10px', fontSize: 10, color: '#FFD700',
-            marginBottom: 12,
-          }}>
-            💰 Saldo será debitado agora · 📦 Entrega em 10 dias
-          </div>
-        )}
+        <div style={{
+          background: 'rgba(255,215,0,.08)', border: '1px solid rgba(255,215,0,.25)',
+          borderRadius: 8, padding: '6px 10px', fontSize: 10, color: '#FFD700',
+          marginBottom: 12,
+        }}>
+          {lado === 'buy'
+            ? '💰 Saldo será debitado agora · 📦 Entrega em 10 dias'
+            : '📦 Estoque será debitado agora · 💰 Crédito em 10 dias'}
+        </div>
 
         <input
-          type="number" min={1} max={max || 1} value={qtd}
-          onChange={e => setQtd(Math.max(1, Math.min(max || 1, +e.target.value || 1)))}
+          type="number" step={1} min={1} max={max || 1} value={qtd}
+          onChange={e => setQtd(Math.max(1, Math.min(max || 1, Math.floor(Number(e.target.value)) || 1)))}
           style={{
             width: '100%', padding: '10px 14px', borderRadius: 8,
             background: 'rgba(0,0,0,.35)', border: '1px solid rgba(255,255,255,.15)',

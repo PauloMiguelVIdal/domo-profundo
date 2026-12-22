@@ -12,6 +12,12 @@ import {
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import backButton from "../../public/outrasImagens/back-button.png";
 import { useCentralStore } from "../stores/useCentralStore";
+import { DEFAULT_NEW_GAME_CONFIG } from "../config/newGameConfig";
+import {
+  CREDIT_LIMIT_MULTIPLIERS,
+  calcularLimiteCredito,
+  calcularProximoLimiteCredito,
+} from "../config/bankingRules";
 
 
 const BankInterface = () => {
@@ -30,11 +36,11 @@ const BankInterface = () => {
 
   const constratoSelecionado = economiaSetores.idContrato;
   const idContratoAtivo = economiaSetores.idContrato || 0;
-  const contrato1 = economiaSetores.contratosBancos[idContratoAtivo];
-  const diaAtualJogo = dia || 1000;
+  const contrato1 = economiaSetores.contratosBancos?.[idContratoAtivo] ?? null;
+  const diaAtualJogo = dia || DEFAULT_NEW_GAME_CONFIG.initialDay;
   const activeLoans = economiaSetores.activeLoans || {};
   const activeLoan = activeLoans[idContratoAtivo] || null;
-  const limiteEmprestimoAtual = contrato1.limiteEmprestimo;
+  const limiteEmprestimoAtual = contrato1?.limiteEmprestimo ?? 0;
   const availableLoans = economiaSetores.availableLoans || {};
   const availableLoan =
     availableLoans[idContratoAtivo] ?? limiteEmprestimoAtual;
@@ -45,11 +51,84 @@ const BankInterface = () => {
   const activeInvestments = economiaSetores.activeInvestments || [];
 
   const saldoBancario = economiaSetores.saldo;
-  const [showModal, setShowModal] = useState(false)
+  const [showModal, setShowModal] = useState(false);
+  const [lastProcessedPayment, setLastProcessedPayment] = useState(0);
+  const lastProcessedPaymentRef = useRef(0);
+
   const setVision = (newVision) => {
     atualizarDados("vision", { visionAtual: newVision });
   };
 
+  useEffect(() => {
+    if (!activeLoans) return;
+
+    Object.values(activeLoans).forEach((loan) => {
+      if (diaAtualJogo === loan.proximoVencimento) {
+        atualizarEco("despesasEmprestimo", {
+          ...(economiaSetores.despesasEmprestimo || {}),
+          diaPagarDespesas: true,
+          despesasPagas: false,
+          proximoPagamento: "30",
+        });
+      }
+    });
+  }, [diaAtualJogo]);
+
+  // Atualização automática do limite de empréstimo a cada 120 dias (regra oficial 0,1x–0,3x patrimônio)
+  useEffect(() => {
+    if (!contrato1) return;
+
+    const ultimaAtualizacaoLimite = economiaSetores.ultimaAtualizacaoLimite || {};
+    const ultimaAtualizacao =
+      ultimaAtualizacaoLimite[idContratoAtivo] ?? contrato1.dataInicio ?? 0;
+    const diasDesdeUltimaAtualizacao = diaAtualJogo - ultimaAtualizacao;
+
+    if (diasDesdeUltimaAtualizacao >= 120) {
+      const patrimonioAtual = economiaSetores.patrimonio || 0;
+      const limiteAtualizado = calcularLimiteCredito(
+        patrimonioAtual,
+        contrato1.emprestimo
+      );
+
+      const contratosAtualizados = Array.isArray(economiaSetores.contratosBancos)
+        ? [...economiaSetores.contratosBancos]
+        : [];
+
+      if (contratosAtualizados[idContratoAtivo]) {
+        contratosAtualizados[idContratoAtivo] = {
+          ...contratosAtualizados[idContratoAtivo],
+          limiteEmprestimo: limiteAtualizado,
+        };
+
+        atualizarEco("contratosBancos", contratosAtualizados);
+
+        // Atualiza o limite disponível mesmo quando há empréstimo ativo (descontando o principal ativo)
+        const disponivelAtualizado = activeLoan
+          ? Math.max(0, limiteAtualizado - (activeLoan.valorOriginal ?? 0))
+          : limiteAtualizado;
+
+        atualizarEco("availableLoans", {
+          ...availableLoans,
+          [idContratoAtivo]: disponivelAtualizado,
+        });
+
+        atualizarEco("ultimaAtualizacaoLimite", {
+          ...ultimaAtualizacaoLimite,
+          [idContratoAtivo]: diaAtualJogo,
+        });
+      }
+    }
+  }, [
+    diaAtualJogo,
+    patrimonio,
+    idContratoAtivo,
+    contrato1,
+    activeLoan,
+    availableLoans,
+    economiaSetores.contratosBancos,
+    economiaSetores.ultimaAtualizacaoLimite,
+    atualizarEco,
+  ]);
 
   if (!contrato1) {
     return (
@@ -69,7 +148,11 @@ const BankInterface = () => {
       especifico: { valor: 5 },
     },
     juros: { baixo: 2, medio: 3, alto: 4 },
-    emprestimos: { baixo: { mult: 1 }, medio: { mult: 2 }, alto: { mult: 3 } },
+    emprestimos: {
+      baixo: { mult: CREDIT_LIMIT_MULTIPLIERS.baixo },
+      medio: { mult: CREDIT_LIMIT_MULTIPLIERS.medio },
+      alto: { mult: CREDIT_LIMIT_MULTIPLIERS.alto },
+    },
     investimentos: {
       pos: { baixa: 1, media: 3, alta: 5 },
       pre: {
@@ -174,83 +257,11 @@ const BankInterface = () => {
 
 
 
-  const [lastProcessedPayment, setLastProcessedPayment] = useState(0);
-
-  const lastProcessedPaymentRef = useRef(0);
-
-
   const vencimento =
     activeLoan?.proximoVencimento ??
     (activeLoan?.diaInicio
       ? activeLoan.diaInicio + 30 * (activeLoan.parcelaAtual ?? 1)
       : null);
-
-  useEffect(() => {
-    if (!activeLoans) return;
-
-    Object.values(activeLoans).forEach((loan) => {
-      if (diaAtualJogo !== loan.proximoVencimento) {
-
-      }
-      if (diaAtualJogo === loan.proximoVencimento) {
-        atualizarEco("despesasEmprestimo", {
-          ...economiaSetores.despesas,
-          diaPagarDespesas: true,
-          despesasPagas: false,
-          proximoPagamento: "30",
-        });
-      }
-    });
-  }, [diaAtualJogo]);
-
-  // Atualização automática do limite de empréstimo a cada 120 dias
-  useEffect(() => {
-    if (!contrato1) return;
-
-    // Busca o último dia de atualização do limite ou usa o dia de início do contrato
-    const ultimaAtualizacaoLimite = economiaSetores.ultimaAtualizacaoLimite || {};
-    const ultimaAtualizacao = ultimaAtualizacaoLimite[idContratoAtivo] || contrato1.dataInicio || 0;
-
-    // Verifica se passou 120 dias desde a última atualização
-    const diasDesdeUltimaAtualizacao = diaAtualJogo - ultimaAtualizacao;
-
-    if (diasDesdeUltimaAtualizacao >= 120) {
-      const patrimonioAtual = economiaSetores.patrimonio || 0;
-      const { novoLimite } = calcularProximoLimite(patrimonioAtual);
-
-      // Aplica o multiplicador do config
-      const multiplicadorConfig = config.emprestimos[contrato1.emprestimo]?.mult || 1;
-      const limiteAtualizado = novoLimite * multiplicadorConfig;
-
-      // Atualiza o limite do contrato
-      const contratosAtualizados = Array.isArray(economiaSetores.contratosBancos)
-        ? [...economiaSetores.contratosBancos]
-        : [];
-
-      if (contratosAtualizados[idContratoAtivo]) {
-        contratosAtualizados[idContratoAtivo] = {
-          ...contratosAtualizados[idContratoAtivo],
-          limiteEmprestimo: limiteAtualizado
-        };
-
-        atualizarEco('contratosBancos', contratosAtualizados);
-
-        // Atualiza o limite disponível (se não houver empréstimo ativo, o limite disponível é o limite total)
-        if (!activeLoan) {
-          atualizarEco('availableLoans', {
-            ...availableLoans,
-            [idContratoAtivo]: limiteAtualizado
-          });
-        }
-
-        // Registra o dia da atualização
-        atualizarEco('ultimaAtualizacaoLimite', {
-          ...ultimaAtualizacaoLimite,
-          [idContratoAtivo]: diaAtualJogo
-        });
-      }
-    }
-  }, [diaAtualJogo, patrimonio, idContratoAtivo]);
 
 
   const ModalEncerrarContrato = ({ isOpen, onClose, onConfirm, contrato, activeLoan, diaAtual }) => {
@@ -382,33 +393,10 @@ const BankInterface = () => {
     );
   };
 
-  const BotaoEncerrarContrato = ({ contrato, activeLoan, diaAtualJogo }) => {
-    const { economiaSetores, atualizarEco } = useContext(DadosEconomyGlobalContext);
-    // const { atualizarDados, dados } = useContext(CentraldeDadosContext);
-    const [showModal, setShowModal] = useState(false);
-
-    const idContratoAtivo = economiaSetores.idContrato || 0;
-
-
-  };
-
-
-
-  const calcularProximoLimite = (patrimonioAtual) => {
-    if (patrimonioAtual >= 10000000)
-      return { novoLimite: 500000, patrimonioNecessario: 10000000 };
-    if (patrimonioAtual >= 5000000)
-      return { novoLimite: 250000, patrimonioNecessario: 10000000 };
-    if (patrimonioAtual >= 1000000)
-      return { novoLimite: 100000, patrimonioNecessario: 5000000 };
-    if (patrimonioAtual >= 500000)
-      return { novoLimite: 50000, patrimonioNecessario: 1000000 };
-    if (patrimonioAtual >= 100000)
-      return { novoLimite: 25000, patrimonioNecessario: 500000 };
-    return { novoLimite: 10000, patrimonioNecessario: 100000 };
-  };
-
-  const proximoAumentoLimite = calcularProximoLimite(patrimonio);
+  const proximoAumentoLimite = calcularProximoLimiteCredito(
+    patrimonio,
+    contrato1.emprestimo
+  );
 
 
   const handleEncerrarContrato = () => {
@@ -475,7 +463,7 @@ const BankInterface = () => {
 
       atualizarEco("availableLoans", {
         ...availableLoans,
-        [idContratoAtivo]: availableLoan + activeLoan.valorOriginal,
+        [idContratoAtivo]: contrato1.limiteEmprestimo ?? (availableLoan + activeLoan.valorOriginal),
       });
     } else {
       // Atualiza somente esse empréstimo
@@ -490,28 +478,6 @@ const BankInterface = () => {
       });
     }
   };
-
-  useEffect(() => {
-    if (activeInvestments.length === 0) return;
-    const investimentosAtualizados = activeInvestments.map((inv) => {
-      const diasDecorridos = diaAtualJogo - inv.diaInicio;
-      const periodosCompletos = Math.floor(diasDecorridos / 30);
-      if (periodosCompletos > (inv.periodosProcessados || 0)) {
-        return { ...inv, periodosProcessados: periodosCompletos };
-      }
-      return inv;
-    });
-
-    const investimentosVencidos = investimentosAtualizados.filter(
-      (inv) => inv.type === "pre" && diaAtualJogo >= inv.diaVencimento
-    );
-
-    // if (investimentosVencidos.length > 0) {
-    //   setActiveInvestments(investimentosAtualizados.filter(inv => !investimentosVencidos.includes(inv)));
-    // } else {
-    //   setActiveInvestments(investimentosAtualizados);
-    // }
-  }, [dia]);
 
   const calcularMultiplicadorJuros = (nivelJuros, parcelas) => {
     const multiplicadores = {
@@ -593,7 +559,7 @@ const BankInterface = () => {
     atualizarEco("activeLoans", novosLoans);
     atualizarEco("availableLoans", {
       ...availableLoans,
-      [idContratoAtivo]: availableLoan + activeLoan.valorOriginal,
+      [idContratoAtivo]: contrato1.limiteEmprestimo ?? (availableLoan + activeLoan.valorOriginal),
     });
   };
 

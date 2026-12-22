@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 import { persist } from 'zustand/middleware'
-import { carregarSalvo } from '../components/usePersistencia'
+import { DEFAULT_NEW_GAME_CONFIG } from '../config/newGameConfig'
 
 // ─── Estado dinâmico inicial ──────────────────────────────────────────────────
 
@@ -1017,7 +1017,7 @@ export const estadoInicial = {
     nomeEmpresa: "",
     setorAtivo: "agricultura",
     fimGame: false,
-    dia: 1000,
+    dia: DEFAULT_NEW_GAME_CONFIG.initialDay,
     animarCicloDia: null,
     chanceNovoEvento: 0,
     economiaGlobal: "estável",
@@ -1096,133 +1096,12 @@ abaMercado: 'explorar',
     vision: { visionAtual: "dashboard" },
 }
 // ─── Store ────────────────────────────────────────────────────────────────────
-const salvo = carregarSalvo()
-
-console.log("antes da migração:", salvo.central?.edificiosFinais?.agricultura)
-console.log("edificiosFinais carregado:", JSON.stringify(salvo.central?.edificiosFinais?.agricultura))
-console.log("licençasStatus carregado:", JSON.stringify(salvo.central?.licençasStatus?.agricultura))
-
-// Migração de compatibilidade — corrige saves antigos
-// if (salvo.central) {
-//     // edificiosFinais: converte array direto para { edificios: [] } e completa índices faltando
-//     for (const setor of Object.keys(EDIFICIOS_FINAIS_DINAMICOS_INICIAL)) {
-//         const inicial = EDIFICIOS_FINAIS_DINAMICOS_INICIAL[setor].edificios;
-//         const salvoSetor = salvo.central.edificiosFinais?.[setor];
-
-//         if (Array.isArray(salvoSetor)) {
-//             // estrutura velha era array direto
-//             salvo.central.edificiosFinais[setor] = { edificios: salvoSetor };
-//         }
-
-//         const atual = salvo.central.edificiosFinais?.[setor]?.edificios ?? [];
-//         if (atual.length < inicial.length) {
-//             salvo.central.edificiosFinais[setor].edificios = [
-//                 ...atual,
-//                 ...inicial.slice(atual.length),
-//             ];
-//         }
-//     }
-
-//     // licençasStatus: completa arrays menores que o inicial
-//     for (const setor of Object.keys(LICENCAS_STATUS_INICIAL)) {
-//         const inicial = LICENCAS_STATUS_INICIAL[setor];
-//         const atual = salvo.central.licençasStatus?.[setor] ?? [];
-//         if (atual.length < inicial.length) {
-//             salvo.central.licençasStatus[setor] = [
-//                 ...atual,
-//                 ...inicial.slice(atual.length),
-//             ];
-//         }
-//     }
-// }
-
-// if (salvo.central?.edificiosFinais) {
-//     const ef = salvo.central.edificiosFinais
-//     for (const setor of Object.keys(EDIFICIOS_FINAIS_DINAMICOS_INICIAL)) {
-//         const inicial = EDIFICIOS_FINAIS_DINAMICOS_INICIAL[setor].edificios
-
-//         // Array direto vazio ou com dados → converte para { edificios: [] }
-//         if (Array.isArray(ef[setor])) {
-//             ef[setor] = { edificios: ef[setor].length > 0 ? ef[setor] : [...inicial] }
-//         }
-
-//         if (!ef[setor]?.edificios) {
-//             ef[setor] = { edificios: [...inicial] }
-//         }
-
-//         const atual = ef[setor].edificios
-//         if (atual.length < inicial.length) {
-//             ef[setor].edificios = [...atual, ...inicial.slice(atual.length)]
-//         }
-//     }
-// }
-
-// if (salvo.central?.licençasStatus) {
-//     const ls = salvo.central.licençasStatus
-//     for (const setor of Object.keys(LICENCAS_STATUS_INICIAL)) {
-//         const inicial = LICENCAS_STATUS_INICIAL[setor]
-//         if (!ls[setor])
-//             ls[setor] = [...inicial]
-//         else if (ls[setor].length < inicial.length)
-//             ls[setor] = [...ls[setor], ...inicial.slice(ls[setor].length)]
-//     }
-// }
-const rawSalvo = localStorage.getItem('central-dados')
-const parsedSalvo = rawSalvo ? JSON.parse(rawSalvo) : null
-console.group('💾 localStorage na inicialização')
-console.log('tem save?', !!parsedSalvo)
-if (parsedSalvo?.state?.edificiosFinais) {
-    const setores = Object.keys(parsedSalvo.state.edificiosFinais)
-    for (const setor of setores) {
-        const eds = parsedSalvo.state.edificiosFinais[setor]?.edificios
-        console.log(`[${setor}] edificios:`, Array.isArray(eds) ? `array[${eds.length}]` : eds)
-        if (Array.isArray(eds) && eds.length > 0) console.log(`  → primeiro item:`, eds[0])
-    }
-} else {
-    console.warn('edificiosFinais não encontrado no save')
-}
-console.groupEnd()
-
-
-console.group('🔍 CONFLITO DE CHAVES')
-console.log('econoGame_centralDados (carregarSalvo):',
-    JSON.parse(localStorage.getItem('econoGame_centralDados') ?? 'null')?.edificiosFinais?.agricultura
-)
-console.log('central-dados (persist Zustand):',
-    JSON.parse(localStorage.getItem('central-dados') ?? 'null')?.state?.edificiosFinais?.agricultura
-)
-console.log('salvo.central após migração manual:',
-    salvo.central?.edificiosFinais?.agricultura
-)
-console.groupEnd()
-
-
-let ultimoEdificiosFinais = null
-
-function logSeEdificiosFinaisMudou(prevState, nextState, actionName = 'set') {
-  const antes = prevState?.edificiosFinais
-  const depois = nextState?.edificiosFinais
-  if (JSON.stringify(antes) !== JSON.stringify(depois)) {
-    console.group(`🔁 [${actionName}] edificiosFinais modificado`)
-    console.log('📤 antes:', antes)
-    console.log('📥 depois:', depois)
-    console.trace('📍 Rastreamento da modificação')
-    console.groupEnd()
-    ultimoEdificiosFinais = depois
-  }
-}
-
-// ─── Store com logging ────────────────────────────────────────────
 export const useCentralStore = create(
   immer(
     persist(
       (set, get) => {
-        // Wrapper que intercepta todas as mudanças
-        const setComLog = (fn, actionName = 'set') => {
-          const antes = get()
+        const setComLog = (fn) => {
           set(fn)
-          const depois = get()
-          logSeEdificiosFinaisMudou(antes, depois, actionName)
         }
 
         return {
@@ -1360,13 +1239,16 @@ setAbaMercado: (aba) => set({ abaMercado: aba }),
           return persistedState
         },
         merge: (persistedState, currentState) => {
-          const merged = { ...currentState, ...persistedState }
+          const merged = {
+            ...currentState,
+            ...persistedState,
+            edificiosFinais: { ...(persistedState?.edificiosFinais ?? currentState.edificiosFinais) },
+          }
           const setores = Object.keys(EDIFICIOS_FINAIS_DINAMICOS_INICIAL)
           for (const setor of setores) {
             const inicial = EDIFICIOS_FINAIS_DINAMICOS_INICIAL[setor].edificios
             const salvo = persistedState?.edificiosFinais?.[setor]?.edificios
             if (!salvo || salvo.length !== inicial.length) {
-              if (!merged.edificiosFinais) merged.edificiosFinais = {}
               merged.edificiosFinais[setor] = {
                 edificios: inicial.map((ed, i) => ({
                   ...ed,
@@ -1379,27 +1261,15 @@ setAbaMercado: (aba) => set({ abaMercado: aba }),
         },
         partialize: (state) => {
           // Remove funções do estado persistido
-          const { 
-            atualizarDados, atualizarDadosProf, atualizarLote,
-            atualizarEdificio, garantirEstruturaSetor, atualizarLicença,
-            algumModalAberto, ...rest 
-          } = state
-          return rest
+          const persisted = {}
+          for (const [key, value] of Object.entries(state)) {
+            if (typeof value !== 'function') {
+              persisted[key] = value
+            }
+          }
+          return persisted
         }
       }
     )
   )
 )
-
-console.group('🔬 ESTADO REAL NO MOMENTO DO CREATE')
-const estadoAtualDoStore = useCentralStore?.getState?.()
-console.log('store já existe?', !!estadoAtualDoStore)
-
-// Varre TODAS as chaves do localStorage
-console.log('todas as chaves no localStorage:')
-for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i)
-    const raw = localStorage.getItem(key)
-    console.log(`  "${key}" → ${raw?.length} chars, preview: ${raw?.slice(0, 80)}`)
-}
-console.groupEnd()

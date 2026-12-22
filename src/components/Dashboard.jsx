@@ -42,18 +42,14 @@ import imgCadeira from "../../public/outrasImagens/cadeira.png";
 import { Office } from "./Office";
 import maps from "../../public/outrasImagens/maps.png";
 import computador from "../../public/outrasImagens/computer-screen.png";
-import CreditCard from "./CreditCard";
 import bank from "../../public/outrasImagens/bank.png";
 import BankDetailsInterface from "./BankModel";
 import BankInterface from "./BankInterface.jsx";
-// import MicroModel from "./MicroModel.jsx";
-import CorporateFinanceInterface from "./FinançasDashboard.jsx";
 import useSound from "use-sound";
 import changeSectoryAudio from "../../public/sounds/changeSectoryAudio.mp3";
 import closeAudio from "../../public/sounds/closeAudio.mp3";
 import openAudio from "../../public/sounds/openAudio.mp3";
 import walletOpenAudio from "../../public/sounds/walletOpenAudio.mp3";
-import MarketplaceSystem from "./MarketInterface.jsx";
 import StorageInterface from "./StorageInterface.jsx";
 // import ButcherShopPanel from '../components/ButcherShopPanel.jsx'
 import ManagerPanelInterface from "./ManagerPanelInterface.jsx";
@@ -73,7 +69,6 @@ import { CardLocalization } from "./cardLocalization";
 // import EcosystemMap from "./EcosystemMap";
 import CadeiaProdutiva from "./CadeiaProdutiva.jsx";
 import AssistenteIA from "./AssinstentIA.jsx";
-import MapWorld from "./MapWorld.jsx";
 import { useCentralStore, EDIFICIOS_BASE_DINAMICOS, EDIFICIOS_FINAIS_DINAMICOS_INICIAL,LICENCAS_DINAMICAS_GLOBAIS } from "../stores/useCentralStore";
 import {
   EDIFICIOS_FINAIS_ESTATICOS,
@@ -1011,14 +1006,9 @@ console.log(ativo)
                 </div>
               )}
 
-              {/* {ativo === "mercado" && (
-                <div className="w-full h-full">
-                  <MercadoGlobal />
-                </div>
-              )} */}
               {ativo === "mercado" && (
                 <div className="w-full h-full">
-                  <MarketplaceSystem />
+                  <MercadoGlobal />
                 </div>
               )}
 
@@ -1370,14 +1360,6 @@ const setoresComEdificios = new Set(todosEdificiosBase.map(({ setor }) => setor)
     return (
       <div className="w-full h-full border-[#350973] rounded-[20px] flex">
         <BusinessLicence setor={"carteira"} />
-      </div>
-    );
-  }
-
-  if (vision === "financas") {
-    return (
-      <div className="w-full h-full border-[#350973] rounded-[20px] flex">
-        <CorporateFinanceInterface />
       </div>
     );
   }

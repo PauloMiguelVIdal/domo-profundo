@@ -1,13 +1,14 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { salvarNoStorage, carregarSalvo, resetEmAndamento } from "./components/usePersistencia";
 import { produce } from "immer";
+import { DEFAULT_NEW_GAME_CONFIG, INITIAL_COMPANY_TIER_LIMITS } from "./config/newGameConfig";
 
 const DadosEconomyGlobalContext = createContext();
 
 const SETORES_ARR = ["agricultura", "tecnologia", "comercio", "industria", "imobiliario", "energia"];
 
 const estadoInicial = {
-  saldo: 1000000,
+  saldo: DEFAULT_NEW_GAME_CONFIG.initialBalance,
   fimGame: false,
   economiaGlobal: "estável",
   valorImpostoAnual: 0,
@@ -25,15 +26,7 @@ const estadoInicial = {
     proximoPagamento: "30",
   },
   centralEdificios: {
-    classificacaoPorteEmpresa: "Micro Empresa",
-    quantidadeUnicoMax: 3,
-    quantidadeSetoresMax: 2,
-    quantidadeDiversosEdificiosMax: 5,
-    quantidadeEdificiosMax: 7,
-    quantidadeUnicoAtual: 0,
-    quantidadeSetoresAtual: 0,
-    quantidadeDiversosEdificiosAtual: 0,
-    quantidadeEdificiosAtual: 0,
+    ...INITIAL_COMPANY_TIER_LIMITS,
   },
   porteEmpresa: [
     {
@@ -299,7 +292,9 @@ function sanitizarEconomiaSalva(salvo) {
   sanitizado.patrimonioGlobal = Number.isFinite(base.patrimonioGlobal) ? base.patrimonioGlobal : 0;
   sanitizado.valorImpostoAnual = Number.isFinite(base.valorImpostoAnual) ? base.valorImpostoAnual : 0;
   sanitizado.patrimonio = Number.isFinite(base.patrimonio) ? base.patrimonio : 0;
-  sanitizado.saldo = Number.isFinite(base.saldo) ? base.saldo : 1000000;
+  sanitizado.saldo = Number.isFinite(base.saldo)
+    ? base.saldo
+    : DEFAULT_NEW_GAME_CONFIG.initialBalance;
 
   if (!sanitizado.carteira || typeof sanitizado.carteira !== "object") {
     sanitizado.carteira = { carteiraAtual: [] };
