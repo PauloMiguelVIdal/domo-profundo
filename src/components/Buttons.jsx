@@ -1,18 +1,9 @@
-import React, { useContext } from "react";
+import React from "react";
 import { NextDay } from "./nextDay";
 import PayTexes from "./PayTexes";
 import Business from "./business";
-import ToggleButton from "./ToggleButton";
-import ButtonFinanace from "./ButtonFinance";
-import {InfoPage} from "./Info";
-// import { CentraldeDadosContext } from "../centralDeDadosContext";
-import { useCentralStore, EDIFICIOS_BASE_DINAMICOS, EDIFICIOS_FINAIS_DINAMICOS_INICIAL,LICENCAS_DINAMICAS_GLOBAIS } from "../stores/useCentralStore";
-import {
-  EDIFICIOS_FINAIS_ESTATICOS,
-  LICENCAS_ESTATICAS,
-  EDIFICIOS_BASE_ESTATICOS,
-  LICENCAS_ESTATICAS_GLOBAIS,
-} from "../stores/dadosEstáticos";
+import { InfoPage } from "./Info";
+import { useCentralStore } from "../stores/useCentralStore";
 
 
 

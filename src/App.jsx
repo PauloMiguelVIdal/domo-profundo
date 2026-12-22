@@ -1,9 +1,7 @@
 import React, { useRef, useState, useEffect } from "react";
-// import { CentraldeDadosProvider } from "./centralDeDadosContext";
 import Interface from "./interface";
 import { DadosEconomyGlobalProvider } from "./dadosEconomyGlobal";
-import Notificação from "./notificação";
-import telaCheia from "../public/outrasImagens//tela cheia.png";
+import telaCheia from "../public/outrasImagens/tela cheia.png";
 import reduzirTela from "../public/outrasImagens/reduzir tela.png";
 import { GameProvider } from "./components/GameContext";
 import { PipelineProvider } from "./components/PipelineContext";

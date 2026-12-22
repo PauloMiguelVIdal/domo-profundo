@@ -5,13 +5,10 @@ import {
   ListChecks, BadgeDollarSign,
 } from "lucide-react";
 import { useGame } from "./GameContext";
-import { productsCatalog } from "./ProductCatalog";
-import { getMarketPrice } from "./TablePrice";
+import { productsCatalog, getMarketPrice } from "./TablePrice";
 import { FORMULAS_EDIFICIOS } from "./productionFormulasConfig";
 import { SALES_EDIFICIOS } from "./salesFormulasConfig";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
-// import { CentraldeDadosContext } from "../centralDeDadosContext";
-import { BestBuy } from "./BestBuy";
 
 // ─────────────────────────────────────────────────────────────
 //  UTILITÁRIOS

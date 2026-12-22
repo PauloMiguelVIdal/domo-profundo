@@ -13,8 +13,7 @@
 
 import { useMemo, useContext, useState } from "react";
 import { useGame } from "../components/GameContext";
-import { productsCatalog } from "../components/ProductCatalog";
-import { getMarketPrice } from "../components/TablePrice";
+import { productsCatalog, getMarketPrice } from "../components/TablePrice";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import { AlertTriangle, Package, TrendingUp, Search, X } from "lucide-react";
 

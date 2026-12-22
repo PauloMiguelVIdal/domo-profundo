@@ -1,56 +1,31 @@
 // Interface.jsx
-import React, { useContext, lazy, Suspense, useState } from "react";
+import React, { lazy, Suspense, useState } from "react";
 
-import Notificação from "./notificação.jsx";
+import Notificação, { ModalFalencia } from "./notificação.jsx";
 import Informations from "./components/Informations.jsx";
 import Dashboard from "./components/Dashboard.jsx";
 import Buttons from "./components/Buttons.jsx";
 import Buy from "./components/buy.jsx";
 import Day from "./components/day.jsx";
 import { limparSalvo, marcarResetEmAndamento } from "./components/usePersistencia.js";
-import finishGame from '../public/outrasImagens/finish.png'
+import finishGame from '../public/outrasImagens/finish.png';
 import { LicenceModalBusiness } from "./components/licenseButton.jsx";
 import { useCentralStore } from "./stores/useCentralStore";
-import {
-  EDIFICIOS_FINAIS_ESTATICOS,
-  LICENCAS_ESTATICAS,
-  EDIFICIOS_BASE_ESTATICOS,
-  LICENCAS_ESTATICAS_GLOBAIS,
-} from "./stores/dadosEstáticos.js";
 
-
-const PayTexes = lazy(() => import("./components/PayTexes.jsx"));
-const ButtonChange = lazy(() => import("./components/ButtonChange.jsx"));
 const Events = lazy(() => import("./components/events.jsx"));
-const Employees = lazy(() => import("./components/employees.jsx"));
-const Taxes = lazy(() => import("./components/Taxes.jsx"));
-const Sorteio = lazy(() => import("./components/Sorteio.jsx"));
-const ActiveEvents = lazy(() => import("./components/ActiveEvents.jsx"));
-const MoreOptions = lazy(() => import("./components/MoreOptions.jsx"));
 const Offers = lazy(() => import("./components/Offers.jsx"));
 const EconomyGlobal = lazy(() => import("./components/EconomyGlobal.jsx"));
 const InputName = lazy(() => import("./components/inputName.jsx"));
-const Achievements = lazy(() => import("./components/Achievements.jsx").then(m => ({ default: m.Achievements })));
-const Economys = lazy(() => import("./components/Economys.jsx"));
 const RaffledBuildings = lazy(() => import("./components/RaffledBuildings.jsx"));
 const TaxesYear = lazy(() => import("./components/TaxesYear.jsx").then(m => ({ default: m.TaxesYear })));
 const ModalAlert = lazy(() => import("./components/ModalAlert.jsx"));
 const PatrimonioInterface = lazy(() => import("./components/PatrimonioInterface.jsx"));
 const NewStage = lazy(() => import("./components/NewStage.jsx"));
 const ModalPerson = lazy(() => import("./components/ModalPerson.jsx"));
-const ToggleButton = lazy(() => import("./components/ToggleButton.jsx"));
-const InfoPage = lazy(() => import("./components/Info.jsx").then(m => ({ default: m.InfoPage })));
 const ModalInfo = lazy(() => import("./components/ModalInfo.jsx"));
-const UpgradeCards = lazy(() => import("./components/UpgradeCards.jsx"));
-const StorageMonolithDemo = lazy(() => import("./components/StorageInterface.jsx"));
-const MarketplaceSystem = lazy(() => import("./components/MarketInterface.jsx"));
-const MercadoGlobal = lazy(() => import("./components/TablePrice.jsx").then(m => ({ default: m.MercadoGlobal })));
 const ModalExcesso = lazy(() => import("./components/ModalExcesso.jsx"));
-const SidebarStorage = lazy(() => import("./components/SidebarStorage.jsx"));
 const SidebarFinancas = lazy(() => import("./components/SidebarFinancas.jsx"));
 const Mapworld = lazy(() => import("./components/MapWorld.jsx"));
-
-import { ModalFalencia } from "./notificação.jsx";
 
 const IconToggle = ({ aberto, horizontal = false }) => (
   <svg

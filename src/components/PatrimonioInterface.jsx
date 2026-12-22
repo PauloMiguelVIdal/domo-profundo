@@ -1,15 +1,13 @@
-import React, { useState, useEffect, useContext, useRef } from 'react';
+import React, { useContext } from 'react';
 import agricultura from "../../public/outrasImagens/setores/agricultura.png";
 import tecnologia from "../../public/outrasImagens/setores/tecnologia.png";
 import comercio from "../../public/outrasImagens/setores/comercio.png";
 import industria from "../../public/outrasImagens/setores/industria.png";
 import imobiliario from "../../public/outrasImagens/setores/imobiliario.png";
 import energia from "../../public/outrasImagens/setores/torre-eletrica.png";
-import { CentraldeDadosContext } from "../centralDeDadosContext";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 const PatrimonioInterface = () => {
-  const { dados } = useContext(CentraldeDadosContext);
-  const { economiaSetores, atualizarEco, atualizarEcoCallback } = useContext(DadosEconomyGlobalContext);
+  const { economiaSetores } = useContext(DadosEconomyGlobalContext);
 
 const patrimonio = economiaSetores.patrimonio
 

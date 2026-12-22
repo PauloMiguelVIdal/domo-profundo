@@ -2,9 +2,8 @@ import React, { useContext, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 
-// import { CentraldeDadosContext }      from "../centralDeDadosContext";
 import { useGame }                    from "./GameContext";
-import { productsCatalog }            from "./ProductCatalog";
+import { productsCatalog }            from "./TablePrice";
 import { motion } from "framer-motion";
 import agricultura from "../../public/outrasImagens/setores/agricultura.png";
 import tecnologia  from "../../public/outrasImagens/setores/tecnologia.png";
