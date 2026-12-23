@@ -110,3 +110,18 @@ Este documento registra todas as correções relevantes de bugs, inconsistência
    - Adicionados scripts `db:migrate:status`, `db:migrate:deploy` e `test:db` em `package.json` / `apps/api/package.json` (mantendo `npm run test` isolado de testes `*.integration.test.ts` para CI sem banco).
    - Criada suíte real `apps/api/src/__tests__/prismaSaveRepository.integration.test.ts` (zero mocks) cobrindo CRUD + cascade delete, round-trip completo de `GameState` com `BigInt` e ordenação de ledger, locking otimista + corrida concorrente + rollback ACID, regressão `P2003` em `closeBankContract`, e fluxo HTTP end-to-end via Supertest + PostgreSQL.
 4. **Comportamento oficial:** A persistência relacional em PostgreSQL é validada por migrations versionadas e testes reais de integração sem mocks, preservando integridade referencial, locking otimista e atomicidade ACID.
+
+---
+
+## Fase 5 — Integração Incremental do Frontend com Backend Autoritativo (`apps/web`)
+
+### [F5-01] Fundação TanStack Query, Cliente HTTP Tipado, Adaptador de Estado e Primeiro Vertical Slice
+1. **Problema:** O frontend `apps/web` ainda operava 100% em estado local (`useCentralStore` + `DadosEconomyGlobalContext` + `localStorage`), sem cliente HTTP tipado, sem camada de cache/sincronização de servidor e sem comunicação com a API autoritativa Express/PostgreSQL concluída na Fase 4.
+2. **Comportamento anterior:** Nenhuma ação do jogador consultava ou persistia dados no backend; o frontend não possuía `@tanstack/react-query` nem testes automatizados em `@domo/web`.
+3. **Correção realizada:**
+   - Instalado `@tanstack/react-query` em `apps/web` e configurado proxy de desenvolvimento `/api` e `/health` → `http://localhost:3001` em `apps/web/vite.config.js`.
+   - Criados em TypeScript strict: `apps/web/src/lib/queryClient.ts`, `apps/web/src/stores/uiStore.ts` (estado de UI puro, sem leituras top-level de `localStorage`), `apps/web/src/services/gameApi.ts` (cliente tipado cobrindo todas as rotas da Fase 4 com `ApiError`), `apps/web/src/lib/stateAdapter.ts` (conversão de `GameSaveDto` em centavos `BigInt` para os stores legados) e `apps/web/src/hooks/useGameApi.ts` (queries e mutations com `expectedVersion` automático).
+   - Criado `apps/web/src/components/BackendSyncBridge.tsx` e montado no `App.jsx` com indicador discreto de status (`API v<n>` / `Modo Local (API offline)`), auto-bootstrap de save padrão quando online e botões `Sync` / `Novo Jogo`.
+   - Conectado o primeiro vertical slice autoritativo em `apps/web/src/components/buy.jsx` (compra de `terrenos`, `lojasP`, `lojasM`, `lojasG` via backend quando online, mantendo fallback local offline) e recriação de save em `apps/web/src/interface.jsx` (`handleConfirmarFalencia`).
+   - Adicionados testes unitários `apps/web/src/__tests__/stateAdapter.test.ts` e `apps/web/src/__tests__/gameApi.test.ts`, e incluído `@domo/web` no script raiz `npm run test`.
+4. **Comportamento oficial:** O frontend já se conecta autoritativamente ao backend Express/PostgreSQL para bootstrap/hidratação de save e compra de imóveis base via TanStack Query, mantendo compatibilidade offline e preparando a Fase 5B (migração conjunta de `nextDay.jsx`, `PayTexes.jsx` e `EconomyGlobal.jsx`).

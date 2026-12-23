@@ -1,6 +1,9 @@
 import React, { useRef, useState, useEffect } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import Interface from "./interface";
 import { DadosEconomyGlobalProvider } from "./dadosEconomyGlobal";
+import { BackendSyncBridge } from "./components/BackendSyncBridge";
+import { queryClient } from "./lib/queryClient";
 import telaCheia from "../public/outrasImagens/tela cheia.png";
 import reduzirTela from "../public/outrasImagens/reduzir tela.png";
 import { GameProvider } from "./components/GameContext";
@@ -57,8 +60,9 @@ function App() {
   }, []);
 
   return (
-    // <CentraldeDadosProvider>
+    <QueryClientProvider client={queryClient}>
       <DadosEconomyGlobalProvider>
+        <BackendSyncBridge />
         <GameProvider>
           <PipelineProvider>
 
@@ -84,7 +88,7 @@ function App() {
           </PipelineProvider>
         </GameProvider>
       </DadosEconomyGlobalProvider>
-    // </CentraldeDadosProvider>
+    </QueryClientProvider>
   );
 }
 

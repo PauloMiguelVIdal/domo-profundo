@@ -11,6 +11,8 @@ import { limparSalvo, marcarResetEmAndamento } from "./components/usePersistenci
 import finishGame from '../public/outrasImagens/finish.png';
 import { LicenceModalBusiness } from "./components/licenseButton.jsx";
 import { useCentralStore } from "./stores/useCentralStore";
+import { useUiStore } from "./stores/uiStore";
+import { gameApi } from "./services/gameApi";
 
 const Events = lazy(() => import("./components/events.jsx"));
 const Offers = lazy(() => import("./components/Offers.jsx"));
@@ -54,9 +56,19 @@ function Interface() {
 
   const TOP_H = 64;
 
-  // 🛡️ Falência: marca reset → limpa → recarrega após 600ms (mata debounce de 300ms)
-  const handleConfirmarFalencia = () => {
+  // 🛡️ Falência: marca reset → recria save no backend (se online) → limpa → recarrega
+  const handleConfirmarFalencia = async () => {
     marcarResetEmAndamento();
+    const { backendStatus, activeSaveId, setActiveSaveId } = useUiStore.getState();
+    if (backendStatus === "online" && activeSaveId) {
+      try {
+        await gameApi.deleteSave(activeSaveId);
+        const fresh = await gameApi.createSave({ companyName: "Nova Empresa" });
+        setActiveSaveId(fresh.id);
+      } catch {
+        setActiveSaveId(null);
+      }
+    }
     limparSalvo();
     setTimeout(() => {
       window.location.reload();

@@ -23,6 +23,9 @@ import LoanCarousel from "./LoanCarousel";
 import { SideInformations } from "./SideInformations";
 import { EDIFICIOS_BASE_ESTATICOS } from "../stores/dadosEstáticos";
 import { useCentralStore, EDIFICIOS_BASE_DINAMICOS } from "../stores/useCentralStore";
+import { useUiStore } from "../stores/uiStore";
+import { useBuyBaseBuildingMutation } from "../hooks/useGameApi";
+import { applyAuthoritativeSaveToLegacyStores } from "../lib/stateAdapter";
 
 // ─── Dados estáticos dos imóveis base — nunca mudam ──────────────────────────
 const T_PRECO  = EDIFICIOS_BASE_DINAMICOS.terrenos.preçoConstrução; // 40000
@@ -337,8 +340,13 @@ export default function Buy() {
   const fatuLojasG   = useCentralStore((s) => s.edificiosBase.lojasG.faturamentoTotal ?? 0);
 
   // ── Economy Context ───────────────────────────────────────────────────────
-  const { economiaSetores, atualizarEco } = useContext(DadosEconomyGlobalContext);
+  const { economiaSetores, atualizarEco, setEconomiaSetores } = useContext(DadosEconomyGlobalContext);
   const saldo = economiaSetores.saldo;
+
+  // ── Backend autoritativo (Fase 5A: vertical slice de imóveis base) ────────
+  const backendStatus = useUiStore((s) => s.backendStatus);
+  const activeSaveId = useUiStore((s) => s.activeSaveId);
+  const buyBaseBuildingMutation = useBuyBaseBuildingMutation();
 
   const [buttonConstructAudio] = useSound(constructorAudio);
   const [buttonAlertAudio]     = useSound(alertAudio);
@@ -384,7 +392,36 @@ export default function Buy() {
   );
 
   // ── Funções de compra ─────────────────────────────────────────────────────
+  const comprarImovelBaseNoBackend = useCallback(async (baseId, quantity, audioFn) => {
+    try {
+      const res = await buyBaseBuildingMutation.mutateAsync({
+        saveId: activeSaveId,
+        baseId,
+        quantity,
+      });
+      audioFn();
+      applyAuthoritativeSaveToLegacyStores(res.save, {
+        updateCentralStore: (updater) => {
+          useCentralStore.setState(updater);
+        },
+        setEconomiaSetores,
+      });
+    } catch (err) {
+      buttonAlertAudio();
+      const message = err instanceof Error ? err.message : "Erro ao comprar imóvel no servidor.";
+      atualizarDados("modalAlert", {
+        estadoModal: true,
+        head: "Operação recusada",
+        content: message,
+      });
+    }
+  }, [activeSaveId, buyBaseBuildingMutation, buttonAlertAudio, atualizarDados, setEconomiaSetores]);
+
   const ComprarTerreno = useCallback(() => {
+    if (backendStatus === "online" && activeSaveId) {
+      void comprarImovelBaseNoBackend("terrenos", quantidadeTerrenos, buttonPayTerrain);
+      return;
+    }
     const custo = T_PRECO * quantidadeTerrenos;
     if (saldo < custo) {
       buttonAlertAudio();
@@ -396,9 +433,13 @@ export default function Buy() {
       [["edificiosBase", "terrenos", "quantidade"], qtdTerrenos + quantidadeTerrenos],
     ]);
     atualizarEco("saldo", saldo - custo);
-  }, [qtdTerrenos, quantidadeTerrenos, saldo, buttonAlertAudio, buttonPayTerrain, atualizarDados, atualizarLote, atualizarEco]);
+  }, [backendStatus, activeSaveId, comprarImovelBaseNoBackend, qtdTerrenos, quantidadeTerrenos, saldo, buttonAlertAudio, buttonPayTerrain, atualizarDados, atualizarLote, atualizarEco]);
 
   const ComprarLojaP = useCallback(() => {
+    if (backendStatus === "online" && activeSaveId) {
+      void comprarImovelBaseNoBackend("lojasP", quantidadeLojasP, buttonConstructAudio);
+      return;
+    }
     const custo      = P_PRECO * quantidadeLojasP;
     const terrenosNec = P_NEC_T * quantidadeLojasP;
     if (qtdTerrenos < terrenosNec) {
@@ -417,9 +458,13 @@ export default function Buy() {
       [["edificiosBase", "terrenos", "quantidade"], qtdTerrenos - terrenosNec],
     ]);
     atualizarEco("saldo", saldo - custo);
-  }, [qtdTerrenos, qtdLojasP, quantidadeLojasP, saldo, buttonAlertAudio, buttonConstructAudio, atualizarDados, atualizarLote, atualizarEco]);
+  }, [backendStatus, activeSaveId, comprarImovelBaseNoBackend, qtdTerrenos, qtdLojasP, quantidadeLojasP, saldo, buttonAlertAudio, buttonConstructAudio, atualizarDados, atualizarLote, atualizarEco]);
 
   const ComprarLojaM = useCallback(() => {
+    if (backendStatus === "online" && activeSaveId) {
+      void comprarImovelBaseNoBackend("lojasM", quantidadeLojasM, buttonConstructAudio);
+      return;
+    }
     const custo      = M_PRECO * quantidadeLojasM;
     const terrenosNec = M_NEC_T * quantidadeLojasM;
     if (qtdTerrenos < terrenosNec) {
@@ -438,9 +483,13 @@ export default function Buy() {
       [["edificiosBase", "terrenos", "quantidade"], qtdTerrenos - terrenosNec],
     ]);
     atualizarEco("saldo", saldo - custo);
-  }, [qtdTerrenos, qtdLojasM, quantidadeLojasM, saldo, buttonAlertAudio, buttonConstructAudio, atualizarDados, atualizarLote, atualizarEco]);
+  }, [backendStatus, activeSaveId, comprarImovelBaseNoBackend, qtdTerrenos, qtdLojasM, quantidadeLojasM, saldo, buttonAlertAudio, buttonConstructAudio, atualizarDados, atualizarLote, atualizarEco]);
 
   const ComprarLojaG = useCallback(() => {
+    if (backendStatus === "online" && activeSaveId) {
+      void comprarImovelBaseNoBackend("lojasG", quantidadeLojasG, buttonConstructAudio);
+      return;
+    }
     const custo      = G_PRECO * quantidadeLojasG;
     const terrenosNec = G_NEC_T * quantidadeLojasG;
     if (qtdTerrenos < terrenosNec) {
@@ -459,7 +508,7 @@ export default function Buy() {
       [["edificiosBase", "terrenos", "quantidade"], qtdTerrenos - terrenosNec],
     ]);
     atualizarEco("saldo", saldo - custo);
-  }, [qtdTerrenos, qtdLojasG, quantidadeLojasG, saldo, buttonAlertAudio, buttonConstructAudio, atualizarDados, atualizarLote, atualizarEco]);
+  }, [backendStatus, activeSaveId, comprarImovelBaseNoBackend, qtdTerrenos, qtdLojasG, quantidadeLojasG, saldo, buttonAlertAudio, buttonConstructAudio, atualizarDados, atualizarLote, atualizarEco]);
 
   // ── Hotkeys ───────────────────────────────────────────────────────────────
   const hotkeyGuard = dia <= 1 || algumModalAberto?.();

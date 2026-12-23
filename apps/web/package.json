@@ -16,6 +16,7 @@
     "@domo/game-engine": "*",
     "@react-three/drei": "^9.122.0",
     "@react-three/fiber": "^8.18.0",
+    "@tanstack/react-query": "^5.108.9",
     "chart.js": "^4.4.8",
     "framer-motion": "^12.4.3",
     "immer": "^11.1.4",

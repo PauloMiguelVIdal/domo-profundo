@@ -12,7 +12,7 @@
     "build:packages": "npm run build -w @domo/contracts && npm run build -w @domo/game-engine",
     "build": "npm run build:packages && npm run build -w @domo/api && npm run build -w @domo/web",
     "typecheck": "npm run typecheck -w @domo/contracts && npm run typecheck -w @domo/game-engine && npm run typecheck -w @domo/api && npm run typecheck -w @domo/web",
-    "test": "npm run test -w @domo/contracts && npm run test -w @domo/game-engine && npm run test -w @domo/api",
+    "test": "npm run test -w @domo/contracts && npm run test -w @domo/game-engine && npm run test -w @domo/api && npm run test -w @domo/web",
     "lint": "npm run lint -w @domo/web",
     "db:validate": "npx prisma validate",
     "db:generate": "npx prisma generate",
