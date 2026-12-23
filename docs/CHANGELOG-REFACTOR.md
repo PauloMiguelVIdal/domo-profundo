@@ -60,3 +60,28 @@ Este documento registra todas as correções relevantes de bugs, inconsistência
    - Correção do nome de armazenamento `armazem_de_materiais_sensiveis` e normalização de `allowedCategories` para arrays tipados.
    - Exposto `GET /api/v1/catalogs/summary` em `apps/api` e adicionada suíte exaustiva `packages/game-engine/src/__tests__/catalogs.integrity.test.ts`.
 4. **Comportamento oficial:** Todos os catálogos canônicos passam validação Zod e integridade referencial 100% automatizada, com zero IDs duplicados ou órfãos. **Ambiguidades preservadas sem invenção de regra para decisão futura:** (a) 11 bancos em `BankModel.jsx` declaram `cashbackType: "especifico"` sem `setorCashback` (`cashbackSector: null` preservado) e 2 cartões usam rótulos não setoriais (`Mega Credit / Mega Gold`: `"crédito"`, `Tech Bank / Tech Ultra`: `"startups"`); (b) `estaleiro` preserva suas categorias de armazenamento legadas até validação explícita de balanceamento; (c) 2 edifícios de P&D (`laboratorio_de_novos_combustiveis` e `centro_de_pesquisa_em_robotica`) mantêm `dailyUnitRevenueCents` negativo como custo operacional intencional (`SignedCentsStringSchema`).
+
+---
+
+## Fase 3 — Extração dos Módulos de Domínio Puros e Simulador `advanceDay()` (`@domo/game-engine`)
+
+### [F3-01] Regras Puras Determinísticas, Correção de Exploits e Suíte de Testes
+1. **Problema:** As regras econômicas críticas residiam acopladas em componentes React (`PayTexes.jsx`, `TaxesYear.jsx`, `EconomyGlobal.jsx`, `GameContext.jsx`, `BankInterface.jsx`, `cardsModal.jsx`, `SellModal.jsx`, `nextDay.jsx`), utilizando ponto flutuante IEEE-754, `Math.random()` não determinístico, closures desatualizadas e contendo bugs/exploits graves.
+2. **Comportamento anterior:**
+   - Armazenamento variável sofria dupla contagem entre categorias compartilhadas; produção ignorava limites de armazém.
+   - `PayTexes.jsx:233` usava `ef[s]?.[idxRel]` sem `.edificios`, zerando todas as sinergias `RecebeMelhoraEficiencia`.
+   - `SellModal.jsx:61` aplicava liquidação de 10% (em vez de 60%) em `declínio` acentuado.
+   - `cardsModal.jsx:591` passava string para `verificarLimites`, permitindo burlar limites do porte empresarial.
+   - `GameContext.jsx:1633` enfileirava contratos de venda mesmo sem estoque disponível (dinheiro grátis).
+   - `BankInterface.jsx:526` usava `creditTier` em vez de `interestTier` para juros; `handlePayEarly` permitia saldo negativo; aportes em investimentos pós-fixados (`L727–750`) pagavam juros retroativos infinitos sobre todo o novo aporte.
+3. **Correção realizada:** Extraídos módulos 100% puros em TypeScript strict com centavos inteiros (`BigInt`), milislots inteiros e PRNG injetável em `packages/game-engine/src/`:
+   - `state.ts` (`GameState`, `createInitialGameState`, `DomainError`, `appendLedger`).
+   - `economy.ts` (`advanceMacroEconomy` a cada 90d, multiplicadores de preço e faturamento).
+   - `modules/storage.ts` (alocação exata de armazéns dedicados + variáveis compartilhados sem dupla contagem e reserva de compras em trânsito).
+   - `modules/market.ts` (`placeMarketOrder` e `settleMarketOrdersForDay` com liquidação oficial de 10 dias para compra e venda).
+   - `modules/buildings.ts` (imóveis base, licenças, upgrades sequenciais de porte, enforcement dos 4 limites, sinergias corrigidas, patrimônio exclusivo de edifícios finais e venda com liquidez corrigida).
+   - `modules/production.ts` e `modules/sales.ts` (capacidade, jobs simultâneos, reporte explícito de overflow e bloqueio de venda sem estoque).
+   - `banking.ts` (contratos, revisão de limite 120d preservada na quitação, empréstimos com `interestTier`, validação de saldo em quitação antecipada, e investimentos pós-fixados em tranches sem juros retroativos).
+   - `modules/taxes.ts` e `engine/advanceDay.ts` (transição única Dia 270, tributação mensal/anual em passagem única e bloqueios oficiais).
+   - Cobertos por 6 novas suítes de testes unitários e de regressão em `packages/game-engine/src/__tests__/`.
+4. **Comportamento oficial:** Toda a simulação econômica central do Domo Profundo roda de forma pura, determinística e reproduzível sem React, Express, Prisma ou DOM.
