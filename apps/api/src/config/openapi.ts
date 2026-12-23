@@ -33,6 +33,16 @@ export function buildOpenApiDocument() {
           },
         },
       },
+      "/api/v1/catalogs/summary": {
+        get: {
+          summary: "Get summary counts of all normalized game catalogs",
+          responses: {
+            "200": {
+              description: "Counts of products, buildings, licenses, recipes, sales formulas, storage profiles, and banks",
+            },
+          },
+        },
+      },
       "/api/v1/banking/credit-limit/preview": {
         post: {
           summary: "Preview official credit limit (0.1x–0.3x of patrimonio)",

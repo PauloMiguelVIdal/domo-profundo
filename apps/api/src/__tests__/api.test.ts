@@ -53,6 +53,28 @@ describe("@domo/api", () => {
     expect(res.body.error).toBe("VALIDATION_ERROR");
   });
 
+  it("serves normalized catalog counts on GET /api/v1/catalogs/summary", async () => {
+    const res = await request(app).get("/api/v1/catalogs/summary");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      products: 240,
+      baseBuildings: 4,
+      buildings: 161,
+      licenses: 53,
+      globalLicenses: 6,
+      sectorLicenses: 47,
+      companyTiers: 10,
+      productionBuildings: 48,
+      productionRecipes: 176,
+      salesBuildings: 14,
+      salesFormulas: 38,
+      storageCategories: 16,
+      storageProfiles: 88,
+      banks: 14,
+      bankCards: 42,
+    });
+  });
+
   it("serves OpenAPI 3.1 JSON document", async () => {
     const res = await request(app).get("/api/docs/openapi.json");
     expect(res.status).toBe(200);

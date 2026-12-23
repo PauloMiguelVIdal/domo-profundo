@@ -7,6 +7,7 @@ import {
 } from "@domo/contracts";
 import {
   calculateCreditLimitCents,
+  getCatalogSummary,
   getCreditLimitMultiplier,
   toNewGameConfigDto,
 } from "@domo/game-engine";
@@ -53,6 +54,10 @@ export function createApp() {
     } catch (error) {
       next(error);
     }
+  });
+
+  app.get("/api/v1/catalogs/summary", (_req: Request, res: Response) => {
+    res.json(getCatalogSummary());
   });
 
   app.get("/api/docs/openapi.json", (_req: Request, res: Response) => {
