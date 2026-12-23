@@ -9,6 +9,10 @@ import closeAudio from "../../public/sounds/closeAudio.mp3";
 import useSound from "use-sound";
 import payTerrain from "../../public/sounds/payTerrainAudio.mp3";
 import { useCentralStore, EDIFICIOS_BASE_DINAMICOS, EDIFICIOS_FINAIS_DINAMICOS_INICIAL, LICENCAS_DINAMICAS_GLOBAIS } from "../stores/useCentralStore";
+import { useUiStore } from "../stores/uiStore";
+import { useSellBuildingMutation } from "../hooks/useGameApi";
+import { toCanonicalBuildingId } from "../lib/catalogBridge";
+import { applyAuthoritativeSaveToLegacyStores } from "../lib/stateAdapter";
 import {
   EDIFICIOS_FINAIS_ESTATICOS,
   LICENCAS_ESTATICAS,
@@ -19,6 +23,10 @@ import {
 export const SellModal = ({ setor, index, onClose }) => {
   // const { dados, atualizarDadosProf } = useContext(CentraldeDadosContext);
   const { economiaSetores, setEconomiaSetores, atualizarEco } = useContext(DadosEconomyGlobalContext);
+  const backendStatus = useUiStore((s) => s.backendStatus);
+  const activeSaveId = useUiStore((s) => s.activeSaveId);
+  const sellBuildingMutation = useSellBuildingMutation();
+  const isBackendOnline = backendStatus === "online" && Boolean(activeSaveId);
   const setorAtivo = setor;
   const edificioBase = useCentralStore((s) => s.edificiosBase);          // terrenos/lojasP/M/G dinâmico
   const edificiosDin = useCentralStore((s) => s.edificiosFinais[setorAtivo]); // array dinâmico do setor
@@ -55,14 +63,23 @@ export const SellModal = ({ setor, index, onClose }) => {
     return custoTotalRecurso;
   }
 
-  const percSetor = (setorAtivo) => {
-    switch (setorAtivo) {
-      case "recessão": return 50;
-      case "declinio": return 60;
-      case "estável": return 70;
-      case "progressiva": return 75;
-      case "aquecida": return 80;
-      default: return 10;
+  const percSetor = (estadoSetor) => {
+    switch ((estadoSetor || "").toLowerCase()) {
+      case "recessão":
+      case "recessao":
+        return 50;
+      case "declínio":
+      case "declinio":
+        return 60;
+      case "estável":
+      case "estavel":
+        return 70;
+      case "progressiva":
+        return 75;
+      case "aquecida":
+        return 80;
+      default:
+        return 70;
     }
   };
 
@@ -70,7 +87,43 @@ export const SellModal = ({ setor, index, onClose }) => {
   const patrimônioDepreciado = (patrimônioAtual * (percSetor(economiaSetoresAtual) / 100)).toFixed(2);
   const totalVenda = Number(patrimônioDepreciado) * quantidadeMarcador;
 
-  const venderEdificio = () => {
+  const venderEdificio = async () => {
+    if (isBackendOnline && activeSaveId) {
+      if (sellBuildingMutation.isPending || quantidadeMarcador > qtdEd || !edificioEstatico) return;
+      const buildingId = toCanonicalBuildingId(edificioEstatico.nome);
+      if (!buildingId) {
+        atualizarDados("modalAlert", {
+          estadoModal: true,
+          head: "Edifício inválido",
+          content: "Não foi possível identificar este edifício no catálogo do servidor.",
+        });
+        return;
+      }
+      try {
+        const res = await sellBuildingMutation.mutateAsync({
+          saveId: activeSaveId,
+          buildingId,
+          quantity: quantidadeMarcador,
+        });
+        buttonPayTerrain();
+        applyAuthoritativeSaveToLegacyStores(res.save, {
+          updateCentralStore: (updater) => {
+            useCentralStore.setState(updater);
+          },
+          setEconomiaSetores,
+        });
+        if ((res.save.state.buildings[buildingId] ?? 0) === 0) onClose();
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Erro ao vender edifício.";
+        atualizarDados("modalAlert", {
+          estadoModal: true,
+          head: "Venda recusada",
+          content: message,
+        });
+      }
+      return;
+    }
+
     console.log("🟡 [venderEdificio] START", { setorAtivo, index, quantidadeMarcador, qtdEd });
 
     if (quantidadeMarcador > qtdEd) {

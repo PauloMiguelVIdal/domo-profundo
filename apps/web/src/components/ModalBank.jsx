@@ -2,12 +2,20 @@ import React, { useContext, useState } from "react";
 // import { CentraldeDadosContext } from "../centralDeDadosContext";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import { useCentralStore } from "../stores/useCentralStore";
+import { useUiStore } from "../stores/uiStore";
 import { CREDIT_LIMIT_MULTIPLIERS, calcularLimiteCredito } from "../config/bankingRules";
+import { useOpenBankContractMutation } from "../hooks/useGameApi";
+import { toCanonicalBankAndCard } from "../lib/catalogBridge";
+import { applyAuthoritativeSaveToLegacyStores } from "../lib/stateAdapter";
 export const ModalBank = ({ banco }) => {
   // const { dados, atualizarDados } = useContext(CentraldeDadosContext);
-  const { economiaSetores, atualizarEco } = useContext(
+  const { economiaSetores, setEconomiaSetores, atualizarEco } = useContext(
     DadosEconomyGlobalContext
   );
+  const backendStatus = useUiStore((s) => s.backendStatus);
+  const activeSaveId = useUiStore((s) => s.activeSaveId);
+  const openBankContractMutation = useOpenBankContractMutation();
+  const isBackendOnline = backendStatus === "online" && Boolean(activeSaveId);
   const nomeEmpresa = useCentralStore((s) => s.inicioGame.nomeEmpresa);
   const atualizarDados = useCentralStore((s) => s.atualizarDados);
   const dia = useCentralStore((s) => s.dia);
@@ -113,7 +121,7 @@ export const ModalBank = ({ banco }) => {
   };
 
   // ====== NOVA VALIDAÇÃO: Considera slots liberados ======
-  const handleConfirmarSelecao = () => {
+  const handleConfirmarSelecao = async () => {
     // Validação 1: Slots liberados
     if (qtdContratosAtuais >= slotsLiberados) {
       const mensagemLimite =
@@ -137,6 +145,61 @@ export const ModalBank = ({ banco }) => {
     }
 
     const cartaoSelecionado = banco.cartoes.find((c) => c.id === selectedCard);
+
+    if (isBackendOnline && activeSaveId) {
+      if (openBankContractMutation.isPending) return;
+      const canonical = toCanonicalBankAndCard(banco.id, cartaoSelecionado.id);
+      if (!canonical) {
+        atualizarDados("modalAlert", {
+          estadoModal: true,
+          head: "Cartão inválido",
+          content: "Não foi possível localizar este banco/cartão no catálogo do servidor.",
+        });
+        return;
+      }
+      try {
+        const res = await openBankContractMutation.mutateAsync({
+          saveId: activeSaveId,
+          bankId: canonical.bankId,
+          cardId: canonical.cardId,
+          durationDays: relationshipDays,
+        });
+        applyAuthoritativeSaveToLegacyStores(
+          res.save,
+          {
+            updateCentralStore: (updater) => {
+              useCentralStore.setState(updater);
+            },
+            setEconomiaSetores,
+          },
+          undefined,
+          {
+            cardVisualsKey: { bankId: banco.id, cardId: cartaoSelecionado.id },
+            cardVisuals: {
+              bancoCor: banco.cor,
+              design: cartaoSelecionado.design,
+              cor1: cartaoSelecionado.cor1,
+              cor2: cartaoSelecionado.cor2,
+              cor3: cartaoSelecionado.cor3,
+              cor4: cartaoSelecionado.cor4,
+              numeroCard: cartaoSelecionado.numeroCard,
+            },
+          }
+        );
+        const newIdx = Math.max(0, res.save.state.bankContracts.length - 1);
+        atualizarEco("idContrato", newIdx);
+        setShowConfirmModal(false);
+        setVision("bankInterface");
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Erro ao abrir contrato bancário.";
+        atualizarDados("modalAlert", {
+          estadoModal: true,
+          head: "Contrato recusado",
+          content: message,
+        });
+      }
+      return;
+    }
 
     const contrato = {
       bancoId: banco.id,

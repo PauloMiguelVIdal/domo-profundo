@@ -135,3 +135,15 @@ Este documento registra todas as correções relevantes de bugs, inconsistência
    - `PayTexes.jsx`, `TaxesYear.jsx` e `EconomyGlobal.jsx`: desabilitam todos os `useEffect([dia])` mutadores quando online; `PayTexes` chama `/taxes/pay-monthly`, `TaxesYear` chama `/taxes/pay-annual` e `EconomyGlobal.jsx` aceita chaves com e sem acento em `corClasse`.
    - Testes unitários expandidos em `apps/web/src/__tests__/stateAdapter.test.ts`.
 4. **Comportamento oficial:** Quando conectado ao backend, o avanço de dia, faturamento, impostos mensais/anuais, patrimônio e economia macro são 100% autoritativos no servidor Express/PostgreSQL, mantendo fallback local apenas em modo offline.
+
+### [F5-03] Migração Autoritativa de Edifícios, Licenças, Porte, Mercado Global e Sistema Bancário
+1. **Problema:** Os fluxos de compra/venda de edifícios finais (`cardsModal.jsx`, `SellModal.jsx`), licenças (`licenseModal.jsx`), upgrade de porte (`BusinessLicence.jsx`), mercado global (`MercadoGlobal/TradeModal.jsx`, `GameContext.jsx`) e sistema bancário (`ModalBank.jsx`, `BankInterface.jsx`) ainda atualizavam apenas o estado local do navegador. Além disso, `SellModal.jsx` caía no fallback de `10%` para `"declínio"` acentuado e `BankInterface.jsx` calculava a simulação de juros usando `nivelEmprestimo` em vez de `nivelJuros`.
+2. **Comportamento anterior:** Operações de construção, mercado (10 dias) e bancos não eram persistidas nem validadas no backend quando online; `SellModal.jsx` depreciava erroneamente edifícios em `"declínio"`; a prévia de juros em `BankInterface.jsx` divergia da regra oficial do `game-engine`.
+3. **Correção realizada:**
+   - Criado `apps/web/src/lib/catalogBridge.ts` mapeando bidirecionalmente 100% dos catálogos legados ↔ canônicos (`240` produtos, `161` edifícios, `47` licenças setoriais, `14` bancos / `42` cartões) e conversão segura `reaisNumberToCentsString`.
+   - Expandido `apps/web/src/lib/stateAdapter.ts` com hidratação de `buildings` + `carteira.carteiraAtual`, `unlockedLicenses` + `licençaLiberado`, `inventory`, `marketOrders`, `bankContracts` (preservando estilos visuais dos cartões), `activeLoans`, `availableLoans` e `activeInvestments`.
+   - Migrados `BusinessLicence.jsx`, `licenseModal.jsx`, `cardsModal.jsx`, `SellModal.jsx`, `GameContext.jsx`, `MercadoGlobal/TradeModal.jsx`, `ModalBank.jsx` e `BankInterface.jsx` para as mutations TanStack Query autoritativas quando online (mantendo fallback local offline).
+   - Corrigidos `percSetor` em `SellModal.jsx` (`"declínio"`/`"declinio"` = `60%`) e `calcularJurosTotal` em `BankInterface.jsx` (`config.juros[nivelJuros]`).
+   - Desabilitados os dois `useEffect([diaAtualJogo])` legados de `BankInterface.jsx` quando online para evitar revisão duplicada de limite de crédito.
+   - Criado `apps/web/src/__tests__/catalogBridge.test.ts` e expandido `apps/web/src/__tests__/stateAdapter.test.ts`.
+4. **Comportamento oficial:** Construções, vendas, licenças, upgrades de porte, ordens de mercado (10 dias) e operações bancárias (limite `0,1x–0,3x`, empréstimos com `interestTier`, investimentos sem juros retroativos) são autoritativos no backend Express/PostgreSQL quando online.

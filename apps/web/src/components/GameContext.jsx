@@ -5,6 +5,12 @@ import { FORMULAS_EDIFICIOS } from "./productionFormulasConfig";
 import { generateSalesContracts } from "./salesContractsConfig";
 import { marketPrices } from "./TablePrice";
 import { useCentralStore, EDIFICIOS_BASE_DINAMICOS, EDIFICIOS_FINAIS_DINAMICOS_INICIAL, LICENCAS_DINAMICAS_GLOBAIS } from "../stores/useCentralStore";
+import { useUiStore } from "../stores/uiStore";
+import { useGameSaveQuery } from "../hooks/useGameApi";
+import {
+    buildLegacyInventoryFromSave,
+    buildLegacyMarketTransactionsFromSave,
+} from "../lib/stateAdapter";
 import {
   EDIFICIOS_FINAIS_ESTATICOS,
   LICENCAS_ESTATICAS,
@@ -1004,6 +1010,27 @@ export function GameProvider({ children }) {
     const [marketTransactions, setMarketTransactions] = useState([]);
     const marketTransactionsRef = useRef(marketTransactions);
     marketTransactionsRef.current = marketTransactions;
+
+    // ── Hidratação autoritativa de estoque e ordens de mercado (Fase 5C) ─────
+    const backendStatus = useUiStore((s) => s.backendStatus);
+    const activeSaveId = useUiStore((s) => s.activeSaveId);
+    const isBackendOnline = backendStatus === "online" && Boolean(activeSaveId);
+    const saveQuery = useGameSaveQuery(activeSaveId, isBackendOnline);
+    const lastHydratedMarketVersionRef = useRef(null);
+
+    useEffect(() => {
+        if (!isBackendOnline) return;
+        const save = saveQuery.data;
+        if (!save) return;
+        const token = `${save.id}:${save.version}`;
+        if (lastHydratedMarketVersionRef.current === token) return;
+        lastHydratedMarketVersionRef.current = token;
+
+        setStock(buildLegacyInventoryFromSave(save));
+        const syncedOrders = buildLegacyMarketTransactionsFromSave(save);
+        marketTransactionsRef.current = syncedOrders;
+        setMarketTransactions(syncedOrders);
+    }, [isBackendOnline, saveQuery.data]);
 
    
 

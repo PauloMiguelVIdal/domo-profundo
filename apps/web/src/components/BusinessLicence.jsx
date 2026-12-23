@@ -1,6 +1,9 @@
 import React, { useState,useContext } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCentralStore } from "../stores/useCentralStore";
+import { useUiStore } from "../stores/uiStore";
+import { useUpgradeCompanyTierMutation } from "../hooks/useGameApi";
+import { applyAuthoritativeSaveToLegacyStores } from "../lib/stateAdapter";
 import DolarImg from "../../public/outrasImagens/simbolo-do-dolar.png";
 import limitar from "../../public/outrasImagens/limite.png";
 import soma from "../../public/outrasImagens/Soma.png";
@@ -115,6 +118,11 @@ function Metrica({ icon, label, value, highlight, desc }) {
 export const BusinessLicence = ({ setor, nomeLicenca, index }) => {
   // const { dados } = useContext(CentraldeDadosContext);
   const { economiaSetores, setEconomiaSetores } = useContext(DadosEconomyGlobalContext);
+  const atualizarDados = useCentralStore((s) => s.atualizarDados);
+  const backendStatus = useUiStore((s) => s.backendStatus);
+  const activeSaveId = useUiStore((s) => s.activeSaveId);
+  const upgradeTierMutation = useUpgradeCompanyTierMutation();
+  const isBackendOnline = backendStatus === "online" && Boolean(activeSaveId);
   const [buttonUpInterpriseAudio] = useSound(upInterpriseAudio);
   const [unlocking, setUnlocking] = useState(false);
 
@@ -145,8 +153,35 @@ export const BusinessLicence = ({ setor, nomeLicenca, index }) => {
     return String(num);
   };
 
-  const comprarLicenca = () => {
+  const comprarLicenca = async () => {
     if (!podeComprar) return;
+
+    if (isBackendOnline && activeSaveId) {
+      if (upgradeTierMutation.isPending) return;
+      try {
+        const res = await upgradeTierMutation.mutateAsync({
+          saveId: activeSaveId,
+          targetTierKey: nivelEmpresa.chave,
+        });
+        buttonUpInterpriseAudio();
+        setUnlocking(true);
+        setTimeout(() => setUnlocking(false), 1400);
+        applyAuthoritativeSaveToLegacyStores(res.save, {
+          updateCentralStore: (updater) => {
+            useCentralStore.setState(updater);
+          },
+          setEconomiaSetores,
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Erro ao evoluir porte da empresa.";
+        atualizarDados("modalAlert", {
+          estadoModal: true,
+          head: "Upgrade recusado",
+          content: message,
+        });
+      }
+      return;
+    }
 
     buttonUpInterpriseAudio();
     setUnlocking(true);

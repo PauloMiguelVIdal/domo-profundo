@@ -12,12 +12,24 @@ import {
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import backButton from "../../public/outrasImagens/back-button.png";
 import { useCentralStore } from "../stores/useCentralStore";
+import { useUiStore } from "../stores/uiStore";
 import { DEFAULT_NEW_GAME_CONFIG } from "../config/newGameConfig";
 import {
   CREDIT_LIMIT_MULTIPLIERS,
   calcularLimiteCredito,
   calcularProximoLimiteCredito,
 } from "../config/bankingRules";
+import {
+  useAddInvestmentFundsMutation,
+  useCloseBankContractMutation,
+  useCreateInvestmentMutation,
+  usePayLoanEarlyMutation,
+  usePayLoanInstallmentMutation,
+  useRedeemInvestmentMutation,
+  useTakeLoanMutation,
+} from "../hooks/useGameApi";
+import { reaisNumberToCentsString } from "../lib/catalogBridge";
+import { applyAuthoritativeSaveToLegacyStores } from "../lib/stateAdapter";
 
 
 const BankInterface = () => {
@@ -25,13 +37,25 @@ const BankInterface = () => {
   const [currentTab, setCurrentTab] = useState("overview");
   const [loanAmount, setLoanAmount] = useState(0);
   // const { dados, atualizarDados } = useContext(CentraldeDadosContext);
-  const { economiaSetores, atualizarEco, atualizarEcoCallback } = useContext(
+  const { economiaSetores, setEconomiaSetores, atualizarEco, atualizarEcoCallback } = useContext(
     DadosEconomyGlobalContext
   );
   const atualizarDados = useCentralStore((s) => s.atualizarDados);
   const dia = useCentralStore((s) => s.dia);
   const vision = useCentralStore((s) => s.vision?.visionAtual ?? "dashboard");
   const nomeEmpresa = useCentralStore((s) => s.inicioGame.nomeEmpresa);
+
+  // ── Backend autoritativo (Fase 5C) ────────────────────────
+  const backendStatus = useUiStore((s) => s.backendStatus);
+  const activeSaveId = useUiStore((s) => s.activeSaveId);
+  const isBackendOnline = backendStatus === "online" && Boolean(activeSaveId);
+  const closeContractMutation = useCloseBankContractMutation();
+  const takeLoanMutation = useTakeLoanMutation();
+  const payInstallmentMutation = usePayLoanInstallmentMutation();
+  const payEarlyMutation = usePayLoanEarlyMutation();
+  const createInvestmentMutation = useCreateInvestmentMutation();
+  const addFundsMutation = useAddInvestmentFundsMutation();
+  const redeemInvestmentMutation = useRedeemInvestmentMutation();
 
 
   const constratoSelecionado = economiaSetores.idContrato;
@@ -60,6 +84,7 @@ const BankInterface = () => {
   };
 
   useEffect(() => {
+    if (isBackendOnline) return;
     if (!activeLoans) return;
 
     Object.values(activeLoans).forEach((loan) => {
@@ -72,10 +97,11 @@ const BankInterface = () => {
         });
       }
     });
-  }, [diaAtualJogo]);
+  }, [isBackendOnline, diaAtualJogo]);
 
   // Atualização automática do limite de empréstimo a cada 120 dias (regra oficial 0,1x–0,3x patrimônio)
   useEffect(() => {
+    if (isBackendOnline) return;
     if (!contrato1) return;
 
     const ultimaAtualizacaoLimite = economiaSetores.ultimaAtualizacaoLimite || {};
@@ -399,7 +425,41 @@ const BankInterface = () => {
   );
 
 
-  const handleEncerrarContrato = () => {
+  const hydrateBankingSave = (save) => {
+    applyAuthoritativeSaveToLegacyStores(save, {
+      updateCentralStore: (updater) => {
+        useCentralStore.setState(updater);
+      },
+      setEconomiaSetores,
+    });
+  };
+
+  const showBankingError = (head, err, fallback) => {
+    const message = err instanceof Error ? err.message : fallback;
+    atualizarDados("modalAlert", {
+      estadoModal: true,
+      head,
+      content: message,
+    });
+  };
+
+  const handleEncerrarContrato = async () => {
+    if (isBackendOnline && activeSaveId && contrato1?.serverContractId) {
+      if (closeContractMutation.isPending) return;
+      try {
+        const res = await closeContractMutation.mutateAsync({
+          saveId: activeSaveId,
+          contractId: contrato1.serverContractId,
+        });
+        hydrateBankingSave(res.save);
+        setShowModal(false);
+        setVision("dashboard");
+      } catch (err) {
+        showBankingError("Não foi possível encerrar", err, "Erro ao encerrar contrato bancário.");
+      }
+      return;
+    }
+
     // CORREÇÃO: Manter como ARRAY
     const contratosAtuais = Array.isArray(economiaSetores.contratosBancos)
       ? [...economiaSetores.contratosBancos]
@@ -434,8 +494,22 @@ const BankInterface = () => {
   };
 
   // Paga a parcela atual quando o jogador aperta o botão (somente se estiver vencida)
-  const handlePayInstallment = () => {
+  const handlePayInstallment = async () => {
     if (!activeLoan) return;
+
+    if (isBackendOnline && activeSaveId && activeLoan.serverLoanId) {
+      if (payInstallmentMutation.isPending) return;
+      try {
+        const res = await payInstallmentMutation.mutateAsync({
+          saveId: activeSaveId,
+          loanId: activeLoan.serverLoanId,
+        });
+        hydrateBankingSave(res.save);
+      } catch (err) {
+        showBankingError("Pagamento recusado", err, "Erro ao pagar parcela do empréstimo.");
+      }
+      return;
+    }
 
     const saldoAtual = economiaSetores.saldo ?? 0;
     const valorParcela = activeLoan.valorParcela ?? 0;
@@ -488,8 +562,8 @@ const BankInterface = () => {
     return multiplicadores[nivelJuros]?.[parcelas] || 1.0;
   };
 
-  const calcularJurosTotal = (valor, nivelEmprestimo, nivelJuros, parcelas) => {
-    const taxaBase = config.juros[nivelEmprestimo] / 100;
+  const calcularJurosTotal = (valor, _nivelEmprestimo, nivelJuros, parcelas) => {
+    const taxaBase = config.juros[nivelJuros] / 100;
     const multiplicador = calcularMultiplicadorJuros(nivelJuros, parcelas);
     const taxaMensal = taxaBase * multiplicador;
     const montante = valor * Math.pow(1 + taxaMensal, parcelas);
@@ -506,8 +580,25 @@ const BankInterface = () => {
   const valorParcelaSimulacao =
     loanAmount > 0 ? dadosSimulacao.montante / selectedInstallments : 0;
 
-  const handleRequestLoan = () => {
+  const handleRequestLoan = async () => {
     if (activeLoan || loanAmount <= 0 || loanAmount > availableLoan) return;
+
+    if (isBackendOnline && activeSaveId && contrato1?.serverContractId) {
+      if (takeLoanMutation.isPending) return;
+      try {
+        const res = await takeLoanMutation.mutateAsync({
+          saveId: activeSaveId,
+          contractId: contrato1.serverContractId,
+          principalCents: reaisNumberToCentsString(loanAmount),
+          installments: selectedInstallments,
+        });
+        hydrateBankingSave(res.save);
+        setLoanAmount(0);
+      } catch (err) {
+        showBankingError("Empréstimo recusado", err, "Erro ao contratar empréstimo.");
+      }
+      return;
+    }
 
     const { montante, jurosTotal, taxaMensal } = calcularJurosTotal(
       loanAmount,
@@ -548,8 +639,22 @@ const BankInterface = () => {
     setLoanAmount(0);
   };
 
-  const handlePayEarly = () => {
+  const handlePayEarly = async () => {
     if (!activeLoan) return;
+
+    if (isBackendOnline && activeSaveId && activeLoan.serverLoanId) {
+      if (payEarlyMutation.isPending) return;
+      try {
+        const res = await payEarlyMutation.mutateAsync({
+          saveId: activeSaveId,
+          loanId: activeLoan.serverLoanId,
+        });
+        hydrateBankingSave(res.save);
+      } catch (err) {
+        showBankingError("Quitação recusada", err, "Erro ao quitar empréstimo antecipadamente.");
+      }
+      return;
+    }
 
     atualizarEco("saldo", saldoBancario - activeLoan.saldoDevedor);
 
@@ -639,8 +744,26 @@ const BankInterface = () => {
       : config.investimentos.pre[contrato.investimento] || [];
   };
 
-  const handleInvest = () => {
+  const handleInvest = async () => {
     if (investmentAmount <= 0 || investmentAmount > saldoBancario) return;
+
+    if (isBackendOnline && activeSaveId && contrato1?.serverContractId) {
+      if (createInvestmentMutation.isPending) return;
+      try {
+        const res = await createInvestmentMutation.mutateAsync({
+          saveId: activeSaveId,
+          contractId: contrato1.serverContractId,
+          type: investmentType,
+          amountCents: reaisNumberToCentsString(investmentAmount),
+          ...(investmentType === "pre" ? { lockDays: investmentDays } : {}),
+        });
+        hydrateBankingSave(res.save);
+        setInvestmentAmount(0);
+      } catch (err) {
+        showBankingError("Investimento recusado", err, "Erro ao criar investimento.");
+      }
+      return;
+    }
 
     const newInvestment = {
       id: Date.now(),
@@ -658,9 +781,23 @@ const BankInterface = () => {
     setInvestmentAmount(0);
   };
 
-  const handleWithdraw = (investmentId) => {
+  const handleWithdraw = async (investmentId) => {
     const investment = activeInvestments.find((inv) => inv.id === investmentId);
     if (!investment) return;
+
+    if (isBackendOnline && activeSaveId && investment.serverInvestmentId) {
+      if (redeemInvestmentMutation.isPending) return;
+      try {
+        const res = await redeemInvestmentMutation.mutateAsync({
+          saveId: activeSaveId,
+          investmentId: investment.serverInvestmentId,
+        });
+        hydrateBankingSave(res.save);
+      } catch (err) {
+        showBankingError("Resgate recusado", err, "Erro ao resgatar investimento.");
+      }
+      return;
+    }
     let valorResgate = 0;
     const diasDecorridos = diaAtualJogo - investment.diaInicio;
     const mesesCompletos = Math.floor(diasDecorridos / 30);
@@ -690,7 +827,7 @@ const BankInterface = () => {
     );
   };
 
-  const handleAddFunds = (investmentId) => {
+  const handleAddFunds = async (investmentId) => {
     const investment = activeInvestments.find((inv) => inv.id === investmentId);
     if (!investment || investment.type !== "pos") return;
 
@@ -703,6 +840,21 @@ const BankInterface = () => {
       additionalAmount > saldoBancario
     )
       return;
+
+    if (isBackendOnline && activeSaveId && investment.serverInvestmentId) {
+      if (addFundsMutation.isPending) return;
+      try {
+        const res = await addFundsMutation.mutateAsync({
+          saveId: activeSaveId,
+          investmentId: investment.serverInvestmentId,
+          amountCents: reaisNumberToCentsString(additionalAmount),
+        });
+        hydrateBankingSave(res.save);
+      } catch (err) {
+        showBankingError("Aporte recusado", err, "Erro ao adicionar fundos ao investimento.");
+      }
+      return;
+    }
 
     atualizarEco("saldo", saldoBancario - additionalAmount);
     atualizarEco(

@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { BANKS_CATALOG, LICENSES_CATALOG, PRODUCTS_CATALOG } from "@domo/game-engine";
 import {
   applyAuthoritativeSaveToLegacyStores,
   buildCentralStorePatchFromSave,
   buildEconomyContextPatchFromSave,
+  buildLegacyInventoryFromSave,
+  buildLegacyMarketTransactionsFromSave,
   centsStringToReais,
   getBlockedReasonFeedback,
   mapEconomyStateToLegacyLabel,
@@ -254,5 +257,149 @@ describe("stateAdapter", () => {
       true,
       true,
     ]);
+  });
+
+  it("hydrates inventory, market orders, buildings, licenses, and banking while preserving card visuals", () => {
+    const bank = BANKS_CATALOG[0]!;
+    const card = bank.cards[0]!;
+    const sectorLicense = LICENSES_CATALOG.find(
+      (l) => l.kind === "sector" && l.sector === "agricultura"
+    )!;
+    const sectorLicenseIdx = sectorLicense.legacySectorIndex ?? 0;
+    const product = PRODUCTS_CATALOG.find((p) => p.id === "semente_milho")!;
+
+    const save = makeSampleSave();
+    save.state.unlockedLicenses = [sectorLicense.id];
+    save.state.buildings = { silo: 2 };
+    save.state.inventory = { [product.id]: 15 };
+    save.state.marketOrders = [
+      {
+        id: "ord-1",
+        side: "buy",
+        productId: product.id,
+        quantity: 5,
+        totalCents: "25000",
+        remainingDays: 10,
+        createdAtDay: 30,
+      },
+    ];
+    save.state.bankContracts = [
+      {
+        id: "bc-server-1",
+        bankId: bank.id,
+        cardId: card.id,
+        creditTier: card.creditTier,
+        interestTier: card.interestTier,
+        investmentTier: card.investmentTier,
+        creditLimitCents: "1200000",
+        availableLimitCents: "800000",
+        startDay: 30,
+        endDay: 210,
+        lastLimitReviewDay: 30,
+      },
+    ];
+    save.state.loans = [
+      {
+        id: "loan-1",
+        contractId: "bc-server-1",
+        principalCents: "400000",
+        totalWithInterestCents: "460000",
+        remainingCents: "460000",
+        installmentCents: "153334",
+        totalInstallments: 3,
+        currentInstallment: 1,
+        nextDueDay: 60,
+        startDay: 30,
+        isPaid: false,
+      },
+    ];
+    save.state.investments = [
+      {
+        id: "inv-1",
+        contractId: "bc-server-1",
+        type: "pos",
+        amountCents: "500000",
+        monthlyRateBps: 300,
+        startDay: 30,
+        maturityDay: null,
+        isRedeemed: false,
+      },
+    ];
+
+    expect(buildLegacyInventoryFromSave(save)).toEqual({ [product.legacyId]: 15 });
+    expect(buildLegacyMarketTransactionsFromSave(save)).toEqual([
+      {
+        id: "ord-1",
+        tipo: "buy",
+        produtoId: product.legacyId,
+        quantidade: 5,
+        valorTotal: 250,
+        diasRestantes: 10,
+      },
+    ]);
+
+    const centralDraft = {
+      dia: 1,
+      edificiosBase: {
+        terrenos: { quantidade: 0 },
+        lojasP: { quantidade: 0 },
+        lojasM: { quantidade: 0 },
+        lojasG: { quantidade: 0 },
+      },
+      edificiosFinais: {
+        agricultura: {
+          edificios: Array.from({ length: 10 }, () => ({
+            quantidade: 0,
+            licençaLiberado: { liberado: false },
+          })),
+        },
+      },
+      licençasStatus: {
+        agricultura: Array.from({ length: sectorLicenseIdx + 1 }, () => ({ status: false })),
+      },
+      despesas: { despesasPagas: true },
+    };
+
+    let ecoState: Record<string, unknown> = {
+      idContrato: 0,
+      contratosBancos: [
+        {
+          serverContractId: "bc-server-1",
+          bancoId: bank.legacyId,
+          cartaoId: card.legacyId,
+          cor1: "#111111",
+          cor2: "#222222",
+          design: "custom-gold",
+        },
+      ],
+      carteira: { carteiraAtual: [] },
+    };
+
+    applyAuthoritativeSaveToLegacyStores(save, {
+      updateCentralStore: (updater) => updater(centralDraft),
+      setEconomiaSetores: (updater) => {
+        ecoState = updater(ecoState);
+      },
+    });
+
+    expect(centralDraft.licençasStatus.agricultura[sectorLicenseIdx]?.status).toBe(true);
+    expect(centralDraft.edificiosFinais.agricultura.edificios[5]?.quantidade).toBe(2);
+    expect(
+      (ecoState.carteira as { carteiraAtual: Array<Array<{ nome: string; quantidade: number }>> })
+        .carteiraAtual[0]
+    ).toEqual([{ nome: "Silo", quantidade: 2 }]);
+
+    const contracts = ecoState.contratosBancos as Array<Record<string, unknown>>;
+    expect(contracts).toHaveLength(1);
+    expect(contracts[0]?.design).toBe("custom-gold");
+    expect(contracts[0]?.cor1).toBe("#111111");
+    expect(contracts[0]?.limiteEmprestimo).toBe(12000);
+    expect((ecoState.availableLoans as Record<number, number>)[0]).toBe(8000);
+    expect((ecoState.activeLoans as Record<number, { serverLoanId: string }>)[0]?.serverLoanId).toBe(
+      "loan-1"
+    );
+    expect((ecoState.activeInvestments as Array<{ serverInvestmentId: string }>)[0]?.serverInvestmentId).toBe(
+      "inv-1"
+    );
   });
 });

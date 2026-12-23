@@ -1,5 +1,21 @@
 import { SECTOR_CODES, type BaseBuildingId, type EconomyState, type SectorCode } from "@domo/contracts";
 import type { AdvanceDayEventsDto, GameSaveDto } from "../services/gameApi";
+import {
+  findBankAndCardByCanonical,
+  getBuildingLegacyLocation,
+  getLicenseByCanonicalId,
+  toLegacyProductId,
+} from "./catalogBridge";
+
+// Legacy carteira.carteiraAtual order (comercio is index 2, industria is index 3)
+export const LEGACY_CARTEIRA_SECTOR_ORDER: readonly SectorCode[] = Object.freeze([
+  "agricultura",
+  "tecnologia",
+  "comercio",
+  "industria",
+  "imobiliario",
+  "energia",
+]);
 
 const LEGACY_ECONOMY_LABELS: Readonly<Record<EconomyState, string>> = Object.freeze({
   recessao: "recessão",
@@ -57,6 +73,37 @@ export function getBlockedReasonFeedback(
         content: `Não foi possível avançar o dia (${blockedReason}).`,
       };
   }
+}
+
+export interface LegacyMarketTransaction {
+  id: string;
+  tipo: "buy" | "sell";
+  produtoId: string;
+  quantidade: number;
+  valorTotal: number;
+  diasRestantes: number;
+}
+
+export function buildLegacyInventoryFromSave(save: GameSaveDto): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [canonicalId, qty] of Object.entries(save.state.inventory)) {
+    if (qty <= 0) continue;
+    out[toLegacyProductId(canonicalId)] = qty;
+  }
+  return out;
+}
+
+export function buildLegacyMarketTransactionsFromSave(
+  save: GameSaveDto
+): LegacyMarketTransaction[] {
+  return save.state.marketOrders.map((o) => ({
+    id: o.id,
+    tipo: o.side,
+    produtoId: toLegacyProductId(o.productId),
+    quantidade: o.quantity,
+    valorTotal: centsStringToReais(o.totalCents),
+    diasRestantes: o.remainingDays,
+  }));
 }
 
 export interface CentralStorePatch {
@@ -153,6 +200,29 @@ interface LegacyTierEntry {
   status?: boolean;
 }
 
+interface LegacyBankContract {
+  serverContractId?: string;
+  bancoId?: number | string;
+  bancoNome?: string;
+  bancoCor?: string;
+  design?: string;
+  cor1?: string;
+  cor2?: string;
+  cor3?: string;
+  cor4?: string;
+  cartaoId?: number | string;
+  cartaoNome?: string;
+  numeroCard?: string;
+  relacionamento?: number;
+  juros?: string;
+  emprestimo?: string;
+  investimento?: string;
+  limiteEmprestimo?: number;
+  cashback?: { tipo: string; setor: string | null };
+  dataInicio?: number;
+  dataFim?: number;
+}
+
 interface LegacyEconomyState {
   saldo?: number;
   fimGame?: boolean;
@@ -160,6 +230,15 @@ interface LegacyEconomyState {
   valorImpostoAnual?: number;
   patrimonio?: number;
   patrimonioGlobal?: number;
+  idContrato?: number;
+  contratosBancos?: Array<LegacyBankContract | null>;
+  activeLoans?: Record<string | number, unknown>;
+  availableLoans?: Record<string | number, number>;
+  activeInvestments?: Array<Record<string, unknown>>;
+  carteira?: {
+    carteiraAtual?: Array<Array<{ nome: string; quantidade: number }>>;
+    [key: string]: unknown;
+  };
   imposto?: Record<string, unknown>;
   despesasEmprestimo?: Record<string, unknown>;
   despesasImpostoAnual?: {
@@ -173,6 +252,9 @@ interface LegacyEconomyState {
     quantidadeSetoresMax?: number;
     quantidadeDiversosEdificiosMax?: number;
     quantidadeEdificiosMax?: number;
+    quantidadeSetoresAtual?: number;
+    QuantidadeEdifíciosAtual?: number;
+    QuantidadeDiversosEdificiosAtual?: number;
   };
   porteEmpresa?: LegacyTierEntry[];
   [sector: string]: unknown;
@@ -195,6 +277,17 @@ interface LegacyCentralDraft {
     [key: string]: unknown;
   };
   edificiosBase: Record<BaseBuildingId, { quantidade: number }>;
+  edificiosFinais?: Record<
+    string,
+    {
+      edificios?: Array<{
+        quantidade: number;
+        licençaLiberado?: { liberado: boolean };
+        [key: string]: unknown;
+      }>;
+    }
+  >;
+  licençasStatus?: Record<string, Array<{ status: boolean }>>;
   despesas: {
     despesasPagas: boolean;
     diaPagarDespesas?: boolean;
@@ -209,6 +302,11 @@ export interface LegacyHydrationDeps {
   setEconomiaSetores: (updater: (prev: LegacyEconomyState) => LegacyEconomyState) => void;
 }
 
+export interface HydrationExtras {
+  cardVisuals?: Partial<LegacyBankContract>;
+  cardVisualsKey?: { bankId: number; cardId: number };
+}
+
 /**
  * Hydrates legacy Zustand/Context stores from an authoritative backend GameSaveDto
  * while keeping existing UI components intact during incremental Phase 5 migration.
@@ -216,7 +314,8 @@ export interface LegacyHydrationDeps {
 export function applyAuthoritativeSaveToLegacyStores(
   save: GameSaveDto,
   deps: LegacyHydrationDeps,
-  tickEvents?: AdvanceDayEventsDto
+  tickEvents?: AdvanceDayEventsDto,
+  extras?: HydrationExtras
 ): void {
   const centralPatch = buildCentralStorePatchFromSave(save);
   const economyPatch = buildEconomyContextPatchFromSave(save);
@@ -239,6 +338,41 @@ export function applyAuthoritativeSaveToLegacyStores(
     if (draft.edificiosBase?.lojasG) {
       draft.edificiosBase.lojasG.quantidade = centralPatch.baseBuildingQuantities.lojasG;
     }
+
+    // Hydrate final building quantities and license unlocks
+    if (draft.edificiosFinais) {
+      for (const sector of SECTOR_CODES) {
+        const list = draft.edificiosFinais[sector]?.edificios;
+        if (!Array.isArray(list)) continue;
+        for (const entry of list) {
+          if (entry) entry.quantidade = 0;
+        }
+      }
+
+      for (const [buildingId, qty] of Object.entries(save.state.buildings)) {
+        if (qty <= 0) continue;
+        const loc = getBuildingLegacyLocation(buildingId);
+        if (!loc) continue;
+        const entry = draft.edificiosFinais[loc.sector]?.edificios?.[loc.legacySectorIndex];
+        if (entry) entry.quantidade = qty;
+      }
+
+      for (const licenseId of save.state.unlockedLicenses) {
+        const lic = getLicenseByCanonicalId(licenseId);
+        if (!lic) continue;
+        if (lic.kind === "sector" && lic.legacySectorIndex !== null) {
+          const statusEntry = draft.licençasStatus?.[lic.sector]?.[lic.legacySectorIndex];
+          if (statusEntry) statusEntry.status = true;
+        }
+        for (const buildingId of lic.unlockedBuildingIds) {
+          const loc = getBuildingLegacyLocation(buildingId);
+          if (!loc) continue;
+          const entry = draft.edificiosFinais[loc.sector]?.edificios?.[loc.legacySectorIndex];
+          if (entry?.licençaLiberado) entry.licençaLiberado.liberado = true;
+        }
+      }
+    }
+
     if (draft.despesas) {
       draft.despesas.despesasPagas = centralPatch.monthlyExpensesPaid;
       draft.despesas.diaPagarDespesas = centralPatch.diaPagarDespesas;
@@ -258,6 +392,122 @@ export function applyAuthoritativeSaveToLegacyStores(
   });
 
   deps.setEconomiaSetores((prev) => {
+    // Rebuild carteira.carteiraAtual in legacy sector order
+    const carteiraAtual: Array<Array<{ nome: string; quantidade: number }>> =
+      LEGACY_CARTEIRA_SECTOR_ORDER.map(() => []);
+    let totalBuildings = 0;
+    const distinctNames = new Set<string>();
+    for (const [buildingId, qty] of Object.entries(save.state.buildings)) {
+      if (qty <= 0) continue;
+      const loc = getBuildingLegacyLocation(buildingId);
+      if (!loc) continue;
+      const sectorIdx = LEGACY_CARTEIRA_SECTOR_ORDER.indexOf(loc.sector);
+      if (sectorIdx >= 0 && carteiraAtual[sectorIdx]) {
+        carteiraAtual[sectorIdx].push({ nome: loc.legacyName, quantidade: qty });
+        totalBuildings += qty;
+        distinctNames.add(loc.legacyName);
+      }
+    }
+    const activeSectorsCount = carteiraAtual.reduce((acc, arr) => acc + (arr.length > 0 ? 1 : 0), 0);
+
+    // Rebuild banking contracts preserving existing card visual styles
+    const prevContracts = Array.isArray(prev.contratosBancos)
+      ? prev.contratosBancos.filter((c): c is LegacyBankContract => Boolean(c))
+      : [];
+
+    const nextContracts: LegacyBankContract[] = [];
+    const nextAvailableLoans: Record<number, number> = {};
+    const contractIndexByServerId = new Map<string, number>();
+
+    save.state.bankContracts.forEach((c, idx) => {
+      const resolved = findBankAndCardByCanonical(c.bankId, c.cardId);
+      const legacyBankId = resolved?.bank.legacyId ?? c.bankId;
+      const legacyCardId = resolved?.card.legacyId ?? c.cardId;
+
+      const existingStyle = prevContracts.find(
+        (pc) =>
+          pc.serverContractId === c.id ||
+          (pc.bancoId === legacyBankId && pc.cartaoId === legacyCardId)
+      );
+      const extraStyle =
+        extras?.cardVisuals &&
+        extras.cardVisualsKey?.bankId === legacyBankId &&
+        extras.cardVisualsKey?.cardId === legacyCardId
+          ? extras.cardVisuals
+          : undefined;
+
+      contractIndexByServerId.set(c.id, idx);
+      nextAvailableLoans[idx] = centsStringToReais(c.availableLimitCents);
+
+      nextContracts.push({
+        design: "classic",
+        cor1: "#2d1470",
+        cor2: "#4C14A9",
+        cor3: "#7B2FFF",
+        cor4: "#934CFF",
+        bancoCor: "#6411D9",
+        numeroCard: "0000 0000 0000 0000",
+        ...existingStyle,
+        ...extraStyle,
+        serverContractId: c.id,
+        bancoId: legacyBankId,
+        bancoNome: resolved?.bank.name ?? existingStyle?.bancoNome ?? c.bankId,
+        cartaoId: legacyCardId,
+        cartaoNome: resolved?.card.name ?? existingStyle?.cartaoNome ?? c.cardId,
+        relacionamento: Math.max(0, c.endDay - c.startDay),
+        juros: c.interestTier,
+        emprestimo: c.creditTier,
+        investimento: c.investmentTier,
+        limiteEmprestimo: centsStringToReais(c.creditLimitCents),
+        cashback: resolved?.card
+          ? { tipo: resolved.card.cashbackType, setor: resolved.card.cashbackSector }
+          : existingStyle?.cashback ?? { tipo: "nenhum", setor: null },
+        dataInicio: c.startDay,
+        dataFim: c.endDay,
+      });
+    });
+
+    const nextActiveLoans: Record<number, Record<string, unknown>> = {};
+    for (const loan of save.state.loans) {
+      if (loan.isPaid) continue;
+      const idx = contractIndexByServerId.get(loan.contractId);
+      if (idx === undefined) continue;
+      const principal = centsStringToReais(loan.principalCents);
+      const totalWithInterest = centsStringToReais(loan.totalWithInterestCents);
+      nextActiveLoans[idx] = {
+        serverLoanId: loan.id,
+        idBanco: idx,
+        valorOriginal: principal,
+        totalComJuros: totalWithInterest,
+        jurosTotal: totalWithInterest - principal,
+        parcelas: loan.totalInstallments,
+        valorParcela: centsStringToReais(loan.installmentCents),
+        parcelaAtual: loan.currentInstallment,
+        saldoDevedor: centsStringToReais(loan.remainingCents),
+        diaInicio: loan.startDay,
+        proximoVencimento: loan.nextDueDay,
+        dataFinal: loan.startDay + 30 * loan.totalInstallments,
+      };
+    }
+
+    const nextActiveInvestments = save.state.investments
+      .filter((inv) => !inv.isRedeemed)
+      .map((inv) => ({
+        id: inv.id,
+        serverInvestmentId: inv.id,
+        contractId: inv.contractId,
+        type: inv.type,
+        amount: centsStringToReais(inv.amountCents),
+        days: inv.maturityDay !== null ? inv.maturityDay - inv.startDay : null,
+        diaInicio: inv.startDay,
+        diaVencimento: inv.maturityDay,
+        periodosProcessados: 0,
+      }));
+
+    const prevIdContrato = prev.idContrato ?? 0;
+    const nextIdContrato =
+      prevIdContrato >= 0 && prevIdContrato < nextContracts.length ? prevIdContrato : 0;
+
     const next: LegacyEconomyState = {
       ...prev,
       saldo: economyPatch.saldo,
@@ -266,6 +516,15 @@ export function applyAuthoritativeSaveToLegacyStores(
       patrimonio: economyPatch.patrimonio,
       patrimonioGlobal: economyPatch.patrimonioGlobal,
       valorImpostoAnual: economyPatch.annualTaxDue,
+      idContrato: nextIdContrato,
+      contratosBancos: nextContracts,
+      activeLoans: nextActiveLoans,
+      availableLoans: nextAvailableLoans,
+      activeInvestments: nextActiveInvestments,
+      carteira: {
+        ...prev.carteira,
+        carteiraAtual,
+      },
       imposto: {
         ...prev.imposto,
         impostoMensal: economyPatch.monthlyExpensesDue,
@@ -279,6 +538,12 @@ export function applyAuthoritativeSaveToLegacyStores(
         diaPagarImpostoAnual: economyPatch.diaPagarImpostoAnual,
         impostoAnualPago: economyPatch.annualTaxPaid,
         proximoPagamento: economyPatch.proximoPagamentoAnual,
+      },
+      centralEdificios: {
+        ...prev.centralEdificios,
+        quantidadeSetoresAtual: activeSectorsCount,
+        QuantidadeEdifíciosAtual: totalBuildings,
+        QuantidadeDiversosEdificiosAtual: distinctNames.size,
       },
     };
 
@@ -295,7 +560,7 @@ export function applyAuthoritativeSaveToLegacyStores(
         next.porteEmpresa = nextPorte;
         if (activeTier) {
           next.centralEdificios = {
-            ...prev.centralEdificios,
+            ...next.centralEdificios,
             classificacaoPorteEmpresa:
               activeTier.nome ?? prev.centralEdificios?.classificacaoPorteEmpresa,
             quantidadeUnicoMax:

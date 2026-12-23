@@ -1,6 +1,10 @@
 import React, { useContext, useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCentralStore, EDIFICIOS_FINAIS_DINAMICOS_INICIAL } from "../stores/useCentralStore";
+import { useUiStore } from "../stores/uiStore";
+import { useBuyLicenseMutation } from "../hooks/useGameApi";
+import { toCanonicalSectorLicenseId } from "../lib/catalogBridge";
+import { applyAuthoritativeSaveToLegacyStores } from "../lib/stateAdapter";
 import { EDIFICIOS_BASE_ESTATICOS, EDIFICIOS_FINAIS_ESTATICOS, LICENCAS_ESTATICAS } from "../stores/dadosEstáticos";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import { Localizador } from "./localizador";
@@ -32,12 +36,19 @@ export const LicenseModal = ({ setor, nomeLicença, index }) => {
   const licençasStatus = useCentralStore((s) => s.licençasStatus);
   const edificioBase = useCentralStore((s) => s.edificiosBase);
   const atualizarLote = useCentralStore((s) => s.atualizarLote);
+  const atualizarDados = useCentralStore((s) => s.atualizarDados);
   const atualizarEdificio = useCentralStore((s) => s.atualizarEdificio);
   const atualizarLicença = useCentralStore((s) => s.atualizarLicença);
   const garantirEstruturaSetor = useCentralStore((s) => s.garantirEstruturaSetor);
 
+  // ── Backend autoritativo (Fase 5C) ────────────────────────
+  const backendStatus = useUiStore((s) => s.backendStatus);
+  const activeSaveId = useUiStore((s) => s.activeSaveId);
+  const buyLicenseMutation = useBuyLicenseMutation();
+  const isBackendOnline = backendStatus === "online" && Boolean(activeSaveId);
+
   // ── Economy Context ───────────────────────────────────────
-  const { economiaSetores, atualizarEco } = useContext(DadosEconomyGlobalContext);
+  const { economiaSetores, setEconomiaSetores, atualizarEco } = useContext(DadosEconomyGlobalContext);
 
   const [buttonUpInterpriseAudio] = useSound(upInterpriseAudio);
   const [unlockAnim, setUnlockAnim] = useState(false);
@@ -66,8 +77,42 @@ export const LicenseModal = ({ setor, nomeLicença, index }) => {
   const getImageUrl = (nome) => `/imagens/${nome}.png`;
 
   // ── comprarLicença ────────────────────────────────────────
-  const comprarLicença = () => {
+  const comprarLicença = async () => {
     if (jaComprado || !podeComprar || !licencaEstatica) return;
+
+    if (isBackendOnline && activeSaveId) {
+      if (buyLicenseMutation.isPending) return;
+      const licenseId = toCanonicalSectorLicenseId(setor, Number(index), licencaEstatica?.nome);
+      if (!licenseId) {
+        atualizarDados("modalAlert", {
+          estadoModal: true,
+          head: "Licença inválida",
+          content: "Não foi possível identificar esta licença no catálogo do servidor.",
+        });
+        return;
+      }
+      try {
+        const res = await buyLicenseMutation.mutateAsync({ saveId: activeSaveId, licenseId });
+        buttonUpInterpriseAudio();
+        setUnlockAnim(true);
+        setTimeout(() => setUnlockAnim(false), 1200);
+        applyAuthoritativeSaveToLegacyStores(res.save, {
+          updateCentralStore: (updater) => {
+            useCentralStore.setState(updater);
+          },
+          setEconomiaSetores,
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Erro ao comprar licença.";
+        atualizarDados("modalAlert", {
+          estadoModal: true,
+          head: "Compra recusada",
+          content: message,
+        });
+      }
+      return;
+    }
+
     buttonUpInterpriseAudio();
     setUnlockAnim(true);
     setTimeout(() => setUnlockAnim(false), 1200);

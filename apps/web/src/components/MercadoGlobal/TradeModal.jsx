@@ -1,11 +1,23 @@
 // MercadoGlobal/TradeModal.jsx
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import { productsCatalog } from '../TablePrice';
 import { useGame } from '../GameContext';
+import { DadosEconomyGlobalContext } from '../../dadosEconomyGlobal';
+import { useCentralStore } from '../../stores/useCentralStore';
+import { useUiStore } from '../../stores/uiStore';
+import { usePlaceMarketOrderMutation } from '../../hooks/useGameApi';
+import { toCanonicalProductId } from '../../lib/catalogBridge';
+import { applyAuthoritativeSaveToLegacyStores } from '../../lib/stateAdapter';
 
 export function TradeModal({ produtoId, lado, ctx, onClose }) {
   const [qtd, setQtd] = useState(1);
+  const [erroServidor, setErroServidor] = useState(null);
   const { registrarCompraMercado, registrarVendaMercado, marketTransactions } = useGame();
+  const { setEconomiaSetores } = useContext(DadosEconomyGlobalContext);
+  const backendStatus = useUiStore((s) => s.backendStatus);
+  const activeSaveId = useUiStore((s) => s.activeSaveId);
+  const placeMarketOrderMutation = usePlaceMarketOrderMutation();
+  const isBackendOnline = backendStatus === 'online' && Boolean(activeSaveId);
   const produto = productsCatalog[produtoId];
 
   if (!produto) return null;
@@ -35,7 +47,35 @@ export function TradeModal({ produtoId, lado, ctx, onClose }) {
     : maxVender;
   const valorTotal = qtd * preco;
 
-  function confirmar() {
+  async function confirmar() {
+    setErroServidor(null);
+    if (isBackendOnline && activeSaveId) {
+      if (placeMarketOrderMutation.isPending) return;
+      const canonicalProductId = toCanonicalProductId(produtoId);
+      if (!canonicalProductId) {
+        setErroServidor('Produto não encontrado no catálogo do servidor.');
+        return;
+      }
+      try {
+        const res = await placeMarketOrderMutation.mutateAsync({
+          saveId: activeSaveId,
+          productId: canonicalProductId,
+          side: lado,
+          quantity: qtd,
+        });
+        applyAuthoritativeSaveToLegacyStores(res.save, {
+          updateCentralStore: (updater) => {
+            useCentralStore.setState(updater);
+          },
+          setEconomiaSetores,
+        });
+        onClose();
+      } catch (err) {
+        setErroServidor(err instanceof Error ? err.message : 'Erro ao registrar ordem no mercado.');
+      }
+      return;
+    }
+
     const ok = lado === 'buy'
       ? registrarCompraMercado(produtoId, qtd, valorTotal)
       : registrarVendaMercado(produtoId, qtd, valorTotal);
@@ -105,6 +145,16 @@ export function TradeModal({ produtoId, lado, ctx, onClose }) {
           </div>
         </div>
 
+        {erroServidor && (
+          <div style={{
+            background: 'rgba(255,80,80,.12)', border: '1px solid rgba(255,80,80,.4)',
+            borderRadius: 8, padding: '6px 10px', fontSize: 10, color: '#ff9090',
+            marginBottom: 12,
+          }}>
+            {erroServidor}
+          </div>
+        )}
+
         <div style={{ display: 'flex', gap: 8 }}>
           <button onClick={onClose} style={{
             flex: 1, padding: 10, borderRadius: 8,
@@ -112,14 +162,18 @@ export function TradeModal({ produtoId, lado, ctx, onClose }) {
             color: 'rgba(255,255,255,.6)', fontSize: 12, fontWeight: 700, cursor: 'pointer',
             fontFamily: 'inherit',
           }}>Cancelar</button>
-          <button onClick={confirmar} disabled={qtd > max || qtd < 1 || max === 0} style={{
-            flex: 2, padding: 10, borderRadius: 8,
-            background: lado === 'buy' ? 'rgba(122,200,255,.3)' : 'rgba(122,255,154,.3)',
-            border: `1px solid ${lado === 'buy' ? '#7ac8ff' : '#7aff9a'}`,
-            color: lado === 'buy' ? '#7ac8ff' : '#7aff9a',
-            fontSize: 12, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit',
-            opacity: (qtd > max || qtd < 1 || max === 0) ? 0.4 : 1,
-          }}>Confirmar {lado === 'buy' ? 'compra' : 'venda'}</button>
+          <button
+            onClick={() => void confirmar()}
+            disabled={qtd > max || qtd < 1 || max === 0 || placeMarketOrderMutation.isPending}
+            style={{
+              flex: 2, padding: 10, borderRadius: 8,
+              background: lado === 'buy' ? 'rgba(122,200,255,.3)' : 'rgba(122,255,154,.3)',
+              border: `1px solid ${lado === 'buy' ? '#7ac8ff' : '#7aff9a'}`,
+              color: lado === 'buy' ? '#7ac8ff' : '#7aff9a',
+              fontSize: 12, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit',
+              opacity: (qtd > max || qtd < 1 || max === 0 || placeMarketOrderMutation.isPending) ? 0.4 : 1,
+            }}
+          >Confirmar {lado === 'buy' ? 'compra' : 'venda'}</button>
         </div>
       </div>
     </div>

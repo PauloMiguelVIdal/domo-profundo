@@ -1,5 +1,9 @@
 import React, { useEffect, useMemo, useCallback, useContext, useState, useRef } from "react";
 import { useCentralStore, EDIFICIOS_BASE_DINAMICOS, EDIFICIOS_FINAIS_DINAMICOS_INICIAL, LICENCAS_DINAMICAS_GLOBAIS } from "../stores/useCentralStore";
+import { useUiStore } from "../stores/uiStore";
+import { useBuyBuildingMutation } from "../hooks/useGameApi";
+import { toCanonicalBuildingId } from "../lib/catalogBridge";
+import { applyAuthoritativeSaveToLegacyStores } from "../lib/stateAdapter";
 import {
   EDIFICIOS_FINAIS_ESTATICOS,
   LICENCAS_ESTATICAS,
@@ -304,7 +308,11 @@ const TooltipCustom = React.memo(({ text, children }) => {
 // ═══════════════════════════════════════════════════════════
 const CardModalBase = ({ index }) => {
   // ── DadosEconomyGlobalContext ─────────────────────────────
-  const { economiaSetores, atualizarEco, verificarLimites } = useContext(DadosEconomyGlobalContext);
+  const { economiaSetores, setEconomiaSetores, atualizarEco, verificarLimites } = useContext(DadosEconomyGlobalContext);
+  const backendStatus = useUiStore((s) => s.backendStatus);
+  const activeSaveId = useUiStore((s) => s.activeSaveId);
+  const buyBuildingMutation = useBuyBuildingMutation();
+  const isBackendOnline = backendStatus === "online" && Boolean(activeSaveId);
 
   // ── Zustand — seletores granulares ───────────────────────
   const setorAtivo     = useCentralStore((s) => s.setorAtivo);
@@ -582,11 +590,47 @@ const CardModalBase = ({ index }) => {
   ]);
 
   // ── comprarCard ───────────────────────────────────────────
-  const comprarCard = useCallback(() => {
+  const comprarCard = useCallback(async () => {
     if (!edificioEstatico) {
       atualizarDados("modalAlert", { estadoModal: true, head: "Erro", content: "Edifício não encontrado." });
       return;
     }
+
+    if (isBackendOnline && activeSaveId) {
+      if (buyBuildingMutation.isPending) return;
+      const buildingId = toCanonicalBuildingId(edificioEstatico.nome);
+      if (!buildingId) {
+        atualizarDados("modalAlert", {
+          estadoModal: true,
+          head: "Edifício inválido",
+          content: "Não foi possível identificar este edifício no catálogo do servidor.",
+        });
+        return;
+      }
+      try {
+        const res = await buyBuildingMutation.mutateAsync({
+          saveId: activeSaveId,
+          buildingId,
+          quantity: 1,
+        });
+        buttonPurchaseEdifAudio();
+        applyAuthoritativeSaveToLegacyStores(res.save, {
+          updateCentralStore: (updater) => {
+            useCentralStore.setState(updater);
+          },
+          setEconomiaSetores,
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Erro ao construir edifício no servidor.";
+        atualizarDados("modalAlert", {
+          estadoModal: true,
+          head: "Construção recusada",
+          content: message,
+        });
+      }
+      return;
+    }
+
     const carteira = economiaSetores?.carteira?.carteiraAtual ?? [];
     if (verificarLimites('edificiosFinais', setorAtivo, carteira) !== true) return;
 
@@ -669,6 +713,7 @@ const CardModalBase = ({ index }) => {
       QuantidadeDiversosEdificiosAtual: nomesSet.size,
     });
   }, [
+    isBackendOnline, activeSaveId, buyBuildingMutation, setEconomiaSetores,
     edificioEstatico, economiaSetores, verificarLimites, setorAtivo,
     edificioBase, tNec, pNec, mNec, gNec, tPC, pPC, mPC, gPC, tQNT, mQNT, gQNT,
     quantidadeAtivoAtual, index, booleanPreReq, buttonPurchaseEdifAudio,
