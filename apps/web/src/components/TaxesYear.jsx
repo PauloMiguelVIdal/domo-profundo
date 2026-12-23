@@ -6,7 +6,10 @@ import audioCoin from "../../public/sounds/cash-register-kaching-376867.mp3";
 import { Tooltip } from "react-tooltip";
 import "react-tooltip/dist/react-tooltip.css";
 import { useCentralStore } from "../stores/useCentralStore";
+import { useUiStore } from "../stores/uiStore";
 import { EDIFICIOS_FINAIS_ESTATICOS } from "../stores/dadosEstáticos";
+import { usePayAnnualTaxMutation } from "../hooks/useGameApi";
+import { applyAuthoritativeSaveToLegacyStores } from "../lib/stateAdapter";
 
 const SETORES_ARR = ["agricultura", "tecnologia", "comercio", "industria", "imobiliario", "energia"];
 
@@ -235,9 +238,16 @@ export function TaxesYear() {
   const dia = useCentralStore((s) => s.dia);
   const edificiosFinais = useCentralStore((s) => s.edificiosFinais);
   const edificiosBase = useCentralStore((s) => s.edificiosBase);
+  const atualizarDados = useCentralStore((s) => s.atualizarDados);
+
+  const backendStatus = useUiStore((s) => s.backendStatus);
+  const activeSaveId = useUiStore((s) => s.activeSaveId);
+  const payAnnualMutation = usePayAnnualTaxMutation();
+  const isBackendOnline = backendStatus === "online" && Boolean(activeSaveId);
 
   const {
     economiaSetores,
+    setEconomiaSetores,
     atualizarEcoProf,
     atualizarEcoSafely,
     atualizarEcoCallback,
@@ -304,8 +314,9 @@ export function TaxesYear() {
     return partes.join("|");
   }, [edificiosFinais]);
 
-  // ─── EFEITO 1: recalcular patrimônio (sempre) ───────────────────────────
+  // ─── EFEITO 1: recalcular patrimônio (apenas modo offline) ──────────────
   useEffect(() => {
+    if (isBackendOnline) return;
     let patrimonioGlobal = 0;
     let setoresGravados = 0;
 
@@ -344,11 +355,11 @@ export function TaxesYear() {
         `[TaxesYear] patrimônio recalculado — global: ${patrimonioGlobal} | setores: ${setoresGravados}`
       );
     }
-  }, [assinaturaCarteira, assinaturaEdificios, dia, precos]);
+  }, [isBackendOnline, assinaturaCarteira, assinaturaEdificios, dia, precos]);
 
-  // ─── EFEITO 2: acúmulo mensal (a partir do dia 270) ─────────────────────
+  // ─── EFEITO 2: acúmulo mensal (apenas modo offline, a partir do dia 270) ─
   useEffect(() => {
-    if (dia < 270) return;
+    if (isBackendOnline || dia < 270) return;
     if (dia % 30 !== 0) return;
 
     let impostoTotalMes = 0;
@@ -418,10 +429,32 @@ export function TaxesYear() {
         proximoPagamento: 0,
       });
     }
-  }, [dia]);
+  }, [isBackendOnline, dia]);
 
   // ─── Pagamento ──────────────────────────────────────────────────────────
-  const pagarImpostoAnual = () => {
+  const pagarImpostoAnual = async () => {
+    if (isBackendOnline && activeSaveId) {
+      if (payAnnualMutation.isPending) return;
+      try {
+        const res = await payAnnualMutation.mutateAsync({ saveId: activeSaveId });
+        applyAuthoritativeSaveToLegacyStores(res.save, {
+          updateCentralStore: (updater) => {
+            useCentralStore.setState(updater);
+          },
+          setEconomiaSetores,
+        });
+        audioPay();
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Erro ao pagar imposto anual.";
+        atualizarDados("modalAlert", {
+          estadoModal: true,
+          head: "Pagamento recusado",
+          content: message,
+        });
+      }
+      return;
+    }
+
     if (dia % 360 !== 0) return;
 
     const valor = economiaSetores?.valorImpostoAnual || 0;
@@ -455,7 +488,10 @@ export function TaxesYear() {
   };
 
   const isPending =
-    dia % 360 === 0 && !economiaSetores?.despesasImpostoAnual?.impostoAnualPago;
+    dia >= 270 &&
+    dia % 360 === 0 &&
+    !economiaSetores?.despesasImpostoAnual?.impostoAnualPago &&
+    (economiaSetores?.valorImpostoAnual || 0) > 0;
   const isNear = proximoDia(dia) <= 30 && !isPending;
 
   if (dia < 270) return null;

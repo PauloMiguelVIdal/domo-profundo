@@ -5,6 +5,7 @@ import Converter from "./Converter";
 import { Tooltip } from "react-tooltip";
 import "react-tooltip/dist/react-tooltip.css";
 import { useCentralStore } from "../stores/useCentralStore";
+import { useUiStore } from "../stores/uiStore";
 
 // ── fora do componente ─────────────────────────────────────
 const estadosEconômicos = ["recessão", "declinio", "estável", "progressiva", "aquecida"];
@@ -26,6 +27,11 @@ export default function EconomyGlobal() {
   const modalEconomiaGlobal = useCentralStore((s) => s.modalEconomiaGlobal);
   const atualizarDados   = useCentralStore((s) => s.atualizarDados);
 
+  // ── Backend autoritativo (Fase 5B) ────────────────────────
+  const backendStatus    = useUiStore((s) => s.backendStatus);
+  const activeSaveId     = useUiStore((s) => s.activeSaveId);
+  const isBackendOnline  = backendStatus === "online" && Boolean(activeSaveId);
+
   // ── Economy Context ───────────────────────────────────────
   const { economiaSetores, atualizarDadosEconomy, atualizarEco } = useContext(DadosEconomyGlobalContext);
 
@@ -33,8 +39,11 @@ export default function EconomyGlobal() {
 
   const corClasse = {
     recessão:    "bg-[#FF0000]",
+    recessao:    "bg-[#FF0000]",
+    declínio:    "bg-[#FF8000]",
     declinio:    "bg-[#FF8000]",
     estável:     "bg-[#EEAD2D]",
+    estavel:     "bg-[#EEAD2D]",
     progressiva: "bg-[#9ACD32]",
     aquecida:    "bg-[#006400]",
   }[economiaAtual] || "bg-black";
@@ -42,8 +51,9 @@ export default function EconomyGlobal() {
   // ✅ CORREÇÃO: guarda contra dupla execução no mesmo dia (StrictMode/remontagem)
   const ultimoDiaProcessado = useRef(-1);
 
-  // ── Economia global pré-270 ───────────────────────────────
+  // ── Economia global pré-270 (apenas modo offline) ────────────────────────
   useEffect(() => {
+    if (isBackendOnline) return;
     if (dia % 90 !== 0 || dia > 269 || dia <= 0) return;
     if (ultimoDiaProcessado.current === dia) return;
     ultimoDiaProcessado.current = dia;
@@ -52,10 +62,11 @@ export default function EconomyGlobal() {
     atualizarDados("modalEconomiaGlobal", { ...modalEconomiaGlobal, estadoModal: true });
     atualizarEco("economiaGlobal", novaEconomia);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dia]);
+  }, [isBackendOnline, dia]);
 
-  // ── Economia por setor pós-270 ────────────────────────────
+  // ── Economia por setor pós-270 (apenas modo offline) ─────────────────────
   useEffect(() => {
+    if (isBackendOnline) return;
     if (dia % 90 !== 0 || dia < 270 || dia <= 0) return;
     if (ultimoDiaProcessado.current === dia) return;
     ultimoDiaProcessado.current = dia;

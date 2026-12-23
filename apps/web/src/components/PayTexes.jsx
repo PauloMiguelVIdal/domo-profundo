@@ -7,7 +7,10 @@ import useSound from "use-sound";
 import audioCoin from "../../public/sounds/cash-register-kaching-376867.mp3";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useCentralStore } from "../stores/useCentralStore";
+import { useUiStore } from "../stores/uiStore";
 import { EDIFICIOS_FINAIS_ESTATICOS, EDIFICIOS_BASE_ESTATICOS } from "../stores/dadosEstáticos";
+import { usePayMonthlyExpensesMutation } from "../hooks/useGameApi";
+import { applyAuthoritativeSaveToLegacyStores } from "../lib/stateAdapter";
 
 // ── Constantes estáticas — fora do componente ─────────────────────────────────
 const SETORES_ARR = ["agricultura", "tecnologia", "comercio", "industria", "imobiliario", "energia"];
@@ -56,10 +59,17 @@ export default function PayTexes() {
   // ── Economy Context ───────────────────────────────────────
   const {
     economiaSetores,
+    setEconomiaSetores,
     atualizarEcoSafely,
     atualizarEco,
     atualizarEcoCallback,
   } = useContext(DadosEconomyGlobalContext);
+
+  // ── Backend autoritativo (Fase 5B) ────────────────────────
+  const backendStatus = useUiStore((s) => s.backendStatus);
+  const activeSaveId = useUiStore((s) => s.activeSaveId);
+  const payMonthlyMutation = usePayMonthlyExpensesMutation();
+  const isBackendOnline = backendStatus === "online" && Boolean(activeSaveId);
 
   const [isNKeyDown, setIsNKeyDown] = useState(false);
   const [audioPay] = useSound(audioCoin);
@@ -67,9 +77,8 @@ export default function PayTexes() {
   const diaPag = dia % 30 === 0;
 
   const realizarPag = () => {
-    if (despesas.despesasPagas) return;
-    PagarDespesas();
-    audioPay();
+    if (despesas.despesasPagas || payMonthlyMutation.isPending) return;
+    void PagarDespesas();
   };
 
   // ── Hotkey S ──────────────────────────────────────────────
@@ -99,9 +108,9 @@ export default function PayTexes() {
     enableOnTags: ["INPUT", "TEXTAREA", "SELECT"],
   });
 
-  // ── Cálculo de impostos diário/mensal pré-270 ─────────────
+  // ── Cálculo de impostos diário/mensal pré-270 (apenas modo offline) ──────
   useEffect(() => {
-    if (dia >= 270) return;
+    if (isBackendOnline || dia >= 270) return;
 
     let impostoFixoTotal = 0;
     let impostoFaturamentoMensal = 0;
@@ -148,9 +157,9 @@ export default function PayTexes() {
     });
   }, [dia]);
 
-  // ── Zerando dados das lojas base no dia 269 ───────────────
+  // ── Zerando dados das lojas base no dia 269 (apenas modo offline) ────────
   useEffect(() => {
-    if (dia !== 269) return;
+    if (isBackendOnline || dia !== 269) return;
     const updates = TODAS_LOJAS.map((loja) => [
       ["edificiosBase", loja],
       {
@@ -164,8 +173,9 @@ export default function PayTexes() {
     atualizarLote(updates);
   }, [dia]);
 
-  // ── Gatilho de despesas mensais ───────────────────────────
+  // ── Gatilho de despesas mensais (apenas modo offline) ────────────────────
   useEffect(() => {
+    if (isBackendOnline) return;
     if (dia % 30 === 0) {
       atualizarDados("despesas", {
         ...despesas,
@@ -174,23 +184,28 @@ export default function PayTexes() {
         proximoPagamento: "30",
       });
     }
-  }, [despesas.proximoPagamento]);
+  }, [isBackendOnline, despesas.proximoPagamento]);
 
   useEffect(() => {
-    if (dia % 30 === 0 && !despesas.despesasPagas) {
+    if (
+      dia % 30 === 0 &&
+      !despesas.despesasPagas &&
+      (economiaSetores.imposto?.impostoMensal ?? 0) > 0
+    ) {
       atualizarDados("modalDespesas", { ...modalDespesas, estadoModal: true });
     }
-  }, [dia, despesas.despesasPagas]);
+  }, [dia, despesas.despesasPagas, economiaSetores.imposto?.impostoMensal]);
 
-  // ── Contador de dias para próximo pagamento ───────────────
+  // ── Contador de dias para próximo pagamento (apenas modo offline) ────────
   useEffect(() => {
+    if (isBackendOnline) return;
     const proximoDia = dia % 30 === 0 ? 0 : 30 - (dia % 30);
     atualizarDados("despesas", { ...despesas, proximoPagamento: proximoDia });
-  }, [dia]);
+  }, [isBackendOnline, dia]);
 
-  // ── Faturamento + impostos pós-270 ────────────────────────
+  // ── Faturamento + impostos pós-270 (apenas modo offline) ─────────────────
   useEffect(() => {
-    if (dia < 270) return;
+    if (isBackendOnline || dia < 270) return;
 
     let faturamentoTotalDiario = 0;
     let impostoDiarioTotal = 0;
@@ -342,14 +357,36 @@ export default function PayTexes() {
   }, [dia]);
 
   // ── Pagar despesas mensais ────────────────────────────────
-  const PagarDespesas = () => {
+  const PagarDespesas = async () => {
     if (despesas.despesasPagas) return;
+
+    if (isBackendOnline && activeSaveId) {
+      try {
+        const res = await payMonthlyMutation.mutateAsync({ saveId: activeSaveId });
+        applyAuthoritativeSaveToLegacyStores(res.save, {
+          updateCentralStore: (updater) => {
+            useCentralStore.setState(updater);
+          },
+          setEconomiaSetores,
+        });
+        audioPay();
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Erro ao pagar despesas mensais.";
+        atualizarDados("modalAlert", {
+          estadoModal: true,
+          head: "Pagamento recusado",
+          content: message,
+        });
+      }
+      return;
+    }
 
     const impostoMensal = economiaSetores.imposto?.impostoMensal ?? 0;
 
     atualizarEcoCallback("saldo", (saldoAtual) => (saldoAtual ?? 0) - impostoMensal);
 
     atualizarDados("despesas", { ...despesas, despesasPagas: true });
+    audioPay();
     if (dia === 270) atualizarEco("imposto", { impostoMensal: 0 });
   };
 

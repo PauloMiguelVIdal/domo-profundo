@@ -9,7 +9,13 @@ import newStageAudio from "../../public/sounds/newStageAudio.mp3";
 import { useHotkeys } from "react-hotkeys-hook";
 
 import { useCentralStore } from "../stores/useCentralStore";
+import { useUiStore } from "../stores/uiStore";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
+import { useAdvanceDayMutation } from "../hooks/useGameApi";
+import {
+  applyAuthoritativeSaveToLegacyStores,
+  getBlockedReasonFeedback,
+} from "../lib/stateAdapter";
 
 import { usePipeline } from "./PipelineContext";
 import { useGame } from "../components/GameContext";
@@ -36,13 +42,21 @@ const TODAS_LOJAS = ["terrenos", "lojasP", "lojasM", "lojasG"];
 export function NextDay() {
   // ── Zustand ──
   const dia = useCentralStore((s) => s.dia);
+  const despesasPagas = useCentralStore((s) => s.despesas.despesasPagas);
   const atualizarDados = useCentralStore((s) => s.atualizarDados);
   const atualizarLote = useCentralStore((s) => s.atualizarLote);
   const algumModalAberto = useCentralStore((s) => s.algumModalAberto);
 
+  // ── Backend autoritativo (Fase 5B) ──
+  const backendStatus = useUiStore((s) => s.backendStatus);
+  const activeSaveId = useUiStore((s) => s.activeSaveId);
+  const advanceDayMutation = useAdvanceDayMutation();
+  const isBackendOnline = backendStatus === "online" && Boolean(activeSaveId);
+
   // ── Context ──
   const {
     economiaSetores,
+    setEconomiaSetores,
     atualizarEco,
     atualizarEcoCallback,
   } = useContext(DadosEconomyGlobalContext);
@@ -76,9 +90,9 @@ export function NextDay() {
   }, [dia, executouAudio270]);
 
   // ─── PERSISTIR ECONOMIA APÓS CRÉDITO ───────────────
-  // Sempre que o saldo mudar, persiste no storage.
-  // Isso resolve o problema de salvar o saldo ANTES do setState commitar.
+  // Sempre que o saldo mudar no modo offline, persiste no storage.
   useEffect(() => {
+    if (isBackendOnline) return;
     if (!salvarPendenteRef.current) return;
     salvarPendenteRef.current = false;
     salvarNoStorage(
@@ -87,7 +101,7 @@ export function NextDay() {
       economiaSetores,
       getPipelinesParaSalvar()
     );
-  }, [economiaSetores.saldo]);
+  }, [isBackendOnline, economiaSetores.saldo]);
 
   // ─── FATURAMENTO PRÉ-270 ───────────────────────────
   // Só roda até o dia 269 (inclusive). A partir do dia 270
@@ -148,8 +162,50 @@ export function NextDay() {
   }, [atualizarLote]);
 
   // ─── NEXT DAY ──────────────────────────────────────
-  const ProximoDia = useCallback(() => {
+  const ProximoDia = useCallback(async () => {
     const state = useCentralStore.getState();
+
+    if (isBackendOnline && activeSaveId) {
+      if (advanceDayMutation.isPending || algumModalAberto()) return;
+      try {
+        const res = await advanceDayMutation.mutateAsync({ saveId: activeSaveId });
+        applyAuthoritativeSaveToLegacyStores(
+          res.save,
+          {
+            updateCentralStore: (updater) => {
+              useCentralStore.setState(updater);
+            },
+            setEconomiaSetores,
+          },
+          res.events
+        );
+
+        if (res.advanced) {
+          buttonNextDayAudio();
+        } else {
+          const feedback = getBlockedReasonFeedback(res.blockedReason);
+          if (feedback?.markBankrupt) {
+            atualizarEco("fimGame", true);
+          } else if (feedback?.openMonthlyModal) {
+            atualizarDados("modalDespesas", { ...state.modalDespesas, estadoModal: true });
+          } else if (feedback) {
+            atualizarDados("modalAlert", {
+              estadoModal: true,
+              head: feedback.head,
+              content: feedback.content,
+            });
+          }
+        }
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Erro ao avançar dia no servidor.";
+        atualizarDados("modalAlert", {
+          estadoModal: true,
+          head: "Erro ao avançar dia",
+          content: message,
+        });
+      }
+      return;
+    }
 
     console.log("▶️ Tentando avançar dia:", state.dia);
 
@@ -234,6 +290,10 @@ export function NextDay() {
       getPipelinesParaSalvar()
     );
   }, [
+    isBackendOnline,
+    activeSaveId,
+    advanceDayMutation,
+    setEconomiaSetores,
     atualizarDados,
     economiaSetores,
     atualizarEco,
@@ -258,7 +318,8 @@ export function NextDay() {
       if (
         state.dia <= 1 ||
         algumModalAberto() ||
-        state.dia % 30 === 0 ||
+        advanceDayMutation.isPending ||
+        (state.dia % 30 === 0 && !state.despesas.despesasPagas) ||
         isNKeyDown
       ) {
         console.log("⛔ Hotkey bloqueado");
@@ -266,7 +327,7 @@ export function NextDay() {
       }
 
       setIsNKeyDown(true);
-      ProximoDia();
+      void ProximoDia();
     },
     { keydown: true }
   );
@@ -274,9 +335,8 @@ export function NextDay() {
   useHotkeys("d", () => setIsNKeyDown(false), { keyup: true });
 
   // ─── UI ───────────────────────────────────────────
-  const bloqueadoPorDespesas =
-    dia % 30 === 0 &&
-    !useCentralStore.getState().despesas.despesasPagas;
+  const bloqueadoPorDespesas = dia % 30 === 0 && !despesasPagas;
+  const botaoDesabilitado = bloqueadoPorDespesas || advanceDayMutation.isPending;
 
   return (
     <div className="flex">
@@ -288,12 +348,12 @@ export function NextDay() {
             : "Avança para o próximo dia (D)"
         }
         className={`h-[50px] aspect-square rounded-[10px] flex items-center justify-center transition-transform ${
-          bloqueadoPorDespesas
+          botaoDesabilitado
             ? "bg-[#ebac75ff] cursor-not-allowed"
             : "bg-laranja hover:bg-[#E56100] active:scale-95 hover:scale-[1.05]"
         }`}
-        onClick={ProximoDia}
-        disabled={bloqueadoPorDespesas}
+        onClick={() => void ProximoDia()}
+        disabled={botaoDesabilitado}
       >
         <img className="w-[60%]" src={PróximoImg} alt="Próximo" />
       </button>
