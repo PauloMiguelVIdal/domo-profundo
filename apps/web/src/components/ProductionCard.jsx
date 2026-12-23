@@ -1,12 +1,24 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useContext } from "react";
 import { Plus, Minus, AlertCircle, ArrowRight } from "lucide-react";
 import { useGame } from "../components/GameContext";
 import { useBuildingFromFormula } from "./useBuildingFromFormula";
 import { productsCatalog } from "../components/TablePrice";
+import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
+import { useCentralStore } from "../stores/useCentralStore";
+import { useUiStore } from "../stores/uiStore";
+import { useStartProductionMutation } from "../hooks/useGameApi";
+import { toCanonicalRecipeId } from "../lib/catalogBridge";
+import { applyAuthoritativeSaveToLegacyStores } from "../lib/stateAdapter";
 
 export default function ProductionCard({ formula, quantidadeReal }) { // <-- Adicionado prop
   const { stock, startProduction, productionQueue } = useGame();
+  const { setEconomiaSetores } = useContext(DadosEconomyGlobalContext);
+  const backendStatus = useUiStore((s) => s.backendStatus);
+  const activeSaveId = useUiStore((s) => s.activeSaveId);
+  const startProductionMutation = useStartProductionMutation();
+  const isBackendOnline = backendStatus === "online" && Boolean(activeSaveId);
   const [quantidade, setQuantidade] = useState(1);
+  const [erroServidor, setErroServidor] = useState(null);
 
   // Passa a quantidadeReal para o hook
   const { quantidadeAtiva, nivel, maxAcoesSimultaneas, edificio } = useBuildingFromFormula(
@@ -41,8 +53,36 @@ export default function ProductionCard({ formula, quantidadeReal }) { // <-- Adi
   const maximo = calcularMaximo();
   const podeIniciar = producoesAtivas < maxAcoesSimultaneas && maximo >= quantidade && quantidadeAtiva > 0;
 
-  function iniciar() {
+  async function iniciar() {
     if (!podeIniciar) return;
+    setErroServidor(null);
+
+    if (isBackendOnline && activeSaveId) {
+      if (startProductionMutation.isPending) return;
+      const recipeId = toCanonicalRecipeId(formula.id, edificio?.nomeEdificio);
+      if (!recipeId) {
+        setErroServidor("Receita não encontrada no catálogo do servidor.");
+        return;
+      }
+      try {
+        const res = await startProductionMutation.mutateAsync({
+          saveId: activeSaveId,
+          recipeId,
+          batches: quantidade,
+        });
+        applyAuthoritativeSaveToLegacyStores(res.save, {
+          updateCentralStore: (updater) => {
+            useCentralStore.setState(updater);
+          },
+          setEconomiaSetores,
+        });
+        setQuantidade(1);
+      } catch (err) {
+        setErroServidor(err instanceof Error ? err.message : "Erro ao iniciar produção.");
+      }
+      return;
+    }
+
     startProduction({ formula, quantidade, buildingCount: quantidadeAtiva });
     setQuantidade(1);
   }
@@ -175,10 +215,16 @@ export default function ProductionCard({ formula, quantidadeReal }) { // <-- Adi
         </button>
       </div>
 
+      {erroServidor && (
+        <div className="mb-3 rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-[11px] text-red-300">
+          {erroServidor}
+        </div>
+      )}
+
       {/* BOTÃO */}
       <button
-        onClick={iniciar}
-        disabled={!podeIniciar}
+        onClick={() => void iniciar()}
+        disabled={!podeIniciar || startProductionMutation.isPending}
         className={`
           w-full py-3 rounded-2xl font-bold text-xs uppercase tracking-[0.15em] transition-all duration-300
           flex items-center justify-center gap-2

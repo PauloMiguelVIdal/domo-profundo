@@ -1,12 +1,16 @@
-import { useMemo, useState, useEffect,useContext } from "react";
+import { useMemo, useRef, useEffect, useContext } from "react";
 import { useGame } from "./GameContext";
 import { productsCatalog } from "./TablePrice";
 import { SALES_EDIFICIOS } from "./salesFormulasConfig";
 import SellCard from "./SellCard";
 import { ArrowLeft, Box, Factory } from "lucide-react";
 import { generateSalesContracts } from "./salesContractsConfig";
-// import { CentraldeDadosContext } from "../centralDeDadosContext";
+import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import { useCentralStore, EDIFICIOS_BASE_DINAMICOS, EDIFICIOS_FINAIS_DINAMICOS_INICIAL,LICENCAS_DINAMICAS_GLOBAIS } from "../stores/useCentralStore";
+import { useUiStore } from "../stores/uiStore";
+import { useGenerateSalesContractsMutation } from "../hooks/useGameApi";
+import { toCanonicalBuildingId } from "../lib/catalogBridge";
+import { applyAuthoritativeSaveToLegacyStores } from "../lib/stateAdapter";
 import {
   EDIFICIOS_FINAIS_ESTATICOS,
   LICENCAS_ESTATICAS,
@@ -17,14 +21,54 @@ import {
 
 export default function ManagerSellPanel({ edificioId, onBack }) {
   const { stock,contratosEdificios, getOuGerarContratos  } = useGame();
-// const { dados } = useContext(CentraldeDadosContext);
+  const { setEconomiaSetores } = useContext(DadosEconomyGlobalContext);
   const edificiosFinais = useCentralStore((s) => s.edificiosFinais);
   const dia = useCentralStore((s) => s.dia);
+  const backendStatus = useUiStore((s) => s.backendStatus);
+  const activeSaveId = useUiStore((s) => s.activeSaveId);
+  const generateContractsMutation = useGenerateSalesContractsMutation();
+  const isBackendOnline = backendStatus === "online" && Boolean(activeSaveId);
+  const requestedKeyRef = useRef(null);
 
   // 1. AJUSTE VITAL: Localizar o edifício dentro do Array usando .find()
   const edificioConfig = useMemo(() =>
      SALES_EDIFICIOS.find(e => e.edificioId === edificioId),
    [edificioId]);
+
+  useEffect(() => {
+    if (!isBackendOnline || !activeSaveId || !edificioConfig) return;
+    const existente = contratosEdificios[edificioId];
+    if (existente && dia < existente.validadeAte) return;
+    const canonicalBuildingId = toCanonicalBuildingId(edificioConfig.nomeEdificio);
+    if (!canonicalBuildingId) return;
+
+    const requestKey = `${activeSaveId}:${canonicalBuildingId}:${dia}`;
+    if (requestedKeyRef.current === requestKey || generateContractsMutation.isPending) return;
+    requestedKeyRef.current = requestKey;
+
+    generateContractsMutation.mutate(
+      { saveId: activeSaveId, buildingId: canonicalBuildingId },
+      {
+        onSuccess: (res) => {
+          applyAuthoritativeSaveToLegacyStores(res.save, {
+            updateCentralStore: (updater) => {
+              useCentralStore.setState(updater);
+            },
+            setEconomiaSetores,
+          });
+        },
+      }
+    );
+  }, [
+    isBackendOnline,
+    activeSaveId,
+    edificioConfig,
+    edificioId,
+    contratosEdificios,
+    dia,
+    generateContractsMutation,
+    setEconomiaSetores,
+  ]);
 
   const contratos = useMemo(() => {
     if (!edificioConfig) return [];

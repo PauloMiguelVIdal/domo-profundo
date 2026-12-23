@@ -9,6 +9,21 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: domo
+          POSTGRES_PASSWORD: domo_dev
+          POSTGRES_DB: domo_profundo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U domo -d domo_profundo"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=5
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -27,6 +42,14 @@ jobs:
           DATABASE_URL: "postgresql://domo:domo_dev@localhost:5432/domo_profundo?schema=public"
         run: npm run db:validate
 
+      - name: Generate Prisma client
+        run: npm run db:generate
+
+      - name: Apply Prisma migrations
+        env:
+          DATABASE_URL: "postgresql://domo:domo_dev@localhost:5432/domo_profundo?schema=public"
+        run: npm run db:migrate:deploy
+
       - name: Build all workspaces
         run: npm run build
 
@@ -35,3 +58,8 @@ jobs:
 
       - name: Run automated tests
         run: npm run test
+
+      - name: Run PostgreSQL integration tests
+        env:
+          DATABASE_URL: "postgresql://domo:domo_dev@localhost:5432/domo_profundo?schema=public"
+        run: npm run test:db

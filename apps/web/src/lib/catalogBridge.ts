@@ -6,8 +6,11 @@ import {
   BUILDINGS_BY_LEGACY_NAME,
   LICENSES_BY_ID,
   LICENSES_CATALOG,
+  PRODUCTION_RECIPES_BY_ID,
+  PRODUCTION_RECIPES_CATALOG,
   PRODUCTS_BY_ID,
   PRODUCTS_BY_LEGACY_ID,
+  SALES_FORMULAS_BY_ID,
 } from "@domo/game-engine";
 
 const SECTOR_LICENSES_BY_KEY = new Map(
@@ -117,4 +120,62 @@ export function reaisNumberToCentsString(reais: number): string {
     throw new Error("O valor monetário deve ser maior que zero.");
   }
   return BigInt(cents).toString();
+}
+
+const RECIPES_BY_BUILDING_AND_LEGACY_ID = new Map(
+  PRODUCTION_RECIPES_CATALOG.map((r) => [`${r.buildingId}:${r.legacyId}`, r])
+);
+
+const UNIQUE_RECIPES_BY_LEGACY_ID = new Map<string, string>();
+const legacyRecipeCounts = new Map<string, number>();
+for (const r of PRODUCTION_RECIPES_CATALOG) {
+  legacyRecipeCounts.set(r.legacyId, (legacyRecipeCounts.get(r.legacyId) ?? 0) + 1);
+}
+for (const r of PRODUCTION_RECIPES_CATALOG) {
+  if (legacyRecipeCounts.get(r.legacyId) === 1) {
+    UNIQUE_RECIPES_BY_LEGACY_ID.set(r.legacyId, r.id);
+  }
+}
+
+export function toLegacyBuildingName(canonicalBuildingId: string): string {
+  return BUILDINGS_BY_ID.get(canonicalBuildingId)?.legacyName ?? canonicalBuildingId;
+}
+
+/**
+ * Resolves a legacy or canonical recipe ID to its canonical ID.
+ * When `buildingLegacyNameOrId` is provided, disambiguates duplicate legacy recipe IDs.
+ */
+export function toCanonicalRecipeId(
+  legacyOrCanonicalId: string,
+  buildingLegacyNameOrId?: string
+): string | null {
+  if (buildingLegacyNameOrId) {
+    const canonicalBuildingId = toCanonicalBuildingId(buildingLegacyNameOrId);
+    if (canonicalBuildingId) {
+      const byBuilding = RECIPES_BY_BUILDING_AND_LEGACY_ID.get(
+        `${canonicalBuildingId}:${legacyOrCanonicalId}`
+      );
+      if (byBuilding) return byBuilding.id;
+    }
+  }
+  if (PRODUCTION_RECIPES_BY_ID.has(legacyOrCanonicalId)) {
+    return legacyOrCanonicalId;
+  }
+  return UNIQUE_RECIPES_BY_LEGACY_ID.get(legacyOrCanonicalId) ?? null;
+}
+
+export function toLegacyRecipeId(canonicalRecipeId: string): string {
+  return PRODUCTION_RECIPES_BY_ID.get(canonicalRecipeId)?.legacyId ?? canonicalRecipeId;
+}
+
+export function getProductionRecipeByCanonicalId(canonicalRecipeId: string) {
+  return PRODUCTION_RECIPES_BY_ID.get(canonicalRecipeId) ?? null;
+}
+
+export function toLegacySalesFormulaId(canonicalFormulaId: string): string {
+  return SALES_FORMULAS_BY_ID.get(canonicalFormulaId)?.legacyId ?? canonicalFormulaId;
+}
+
+export function getSalesFormulaByCanonicalId(canonicalFormulaId: string) {
+  return SALES_FORMULAS_BY_ID.get(canonicalFormulaId) ?? null;
 }

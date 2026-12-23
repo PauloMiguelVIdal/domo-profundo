@@ -1,11 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { BANKS_CATALOG, LICENSES_CATALOG, PRODUCTS_CATALOG } from "@domo/game-engine";
+import {
+  BANKS_CATALOG,
+  LICENSES_CATALOG,
+  PRODUCTION_RECIPES_CATALOG,
+  PRODUCTS_CATALOG,
+  SALES_FORMULAS_CATALOG,
+} from "@domo/game-engine";
 import {
   applyAuthoritativeSaveToLegacyStores,
   buildCentralStorePatchFromSave,
   buildEconomyContextPatchFromSave,
   buildLegacyInventoryFromSave,
   buildLegacyMarketTransactionsFromSave,
+  buildLegacyProductionQueueFromSave,
+  buildLegacySalesContractsByBuildingFromSave,
+  buildLegacySellQueueFromSave,
   centsStringToReais,
   getBlockedReasonFeedback,
   mapEconomyStateToLegacyLabel,
@@ -401,5 +410,89 @@ describe("stateAdapter", () => {
     expect((ecoState.activeInvestments as Array<{ serverInvestmentId: string }>)[0]?.serverInvestmentId).toBe(
       "inv-1"
     );
+  });
+
+  it("maps production jobs, sales contracts, and sales jobs to legacy shapes", () => {
+    const recipe = PRODUCTION_RECIPES_CATALOG[0]!;
+    const formula = SALES_FORMULAS_CATALOG[0]!;
+    const product = PRODUCTS_CATALOG.find((p) => p.id === formula.productId)!;
+
+    const save = makeSampleSave();
+    save.state.productionJobs = [
+      {
+        id: "pj-1",
+        buildingId: recipe.buildingId,
+        recipeId: recipe.id,
+        batches: 2,
+        remainingDays: 3,
+        outputs: { [product.id]: 10 },
+      },
+    ];
+    save.state.salesContracts = [
+      {
+        id: "sc-1",
+        buildingId: formula.buildingId,
+        formulaId: formula.id,
+        productId: product.id,
+        quantity: 4,
+        totalCents: "300000",
+        durationDays: 12,
+        expiresAtDay: 45,
+      },
+    ];
+    save.state.salesJobs = [
+      {
+        id: "sj-1",
+        contractId: "sc-1",
+        buildingId: formula.buildingId,
+        formulaId: formula.id,
+        productId: product.id,
+        quantity: 4,
+        totalCents: "300000",
+        remainingDays: 12,
+      },
+    ];
+
+    const prodQueue = buildLegacyProductionQueueFromSave(save);
+    expect(prodQueue).toEqual([
+      {
+        id: "pj-1",
+        formulaId: recipe.legacyId,
+        nome: recipe.name,
+        diasRestantes: 3,
+        quantidade: 2,
+        status: "ativa",
+        output: { [product.legacyId]: 10 },
+      },
+    ]);
+
+    const contractsByBuilding = buildLegacySalesContractsByBuildingFromSave(save);
+    const bucket = Object.values(contractsByBuilding)[0]!;
+    expect(bucket.validadeAte).toBe(45);
+    expect(bucket.contratos[0]).toMatchObject({
+      id: "sc-1",
+      serverContractId: "sc-1",
+      formulaId: formula.legacyId,
+      productId: product.legacyId,
+      quantidade: 4,
+      valorTotal: 3000,
+      prazoDias: 12,
+    });
+
+    const sellQueue = buildLegacySellQueueFromSave(save);
+    expect(sellQueue).toEqual([
+      {
+        id: "sj-1",
+        contractId: "sc-1",
+        formulaId: formula.legacyId,
+        produto: product.legacyId,
+        produtoId: product.legacyId,
+        quantidade: 4,
+        valorTotal: 3000,
+        diasRestantes: 12,
+        duracaoInicial: 12,
+        tipo: "venda",
+      },
+    ]);
   });
 });

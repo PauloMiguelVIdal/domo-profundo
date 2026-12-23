@@ -2,11 +2,22 @@
 import { useGame } from "./GameContext";
 import { productsCatalog } from "./TablePrice";
 import { Clock, Box, TrendingUp } from "lucide-react";
-import React, { useState } from "react";
+import React, { useContext, useState } from "react";
+import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
+import { useCentralStore } from "../stores/useCentralStore";
+import { useUiStore } from "../stores/uiStore";
+import { useAcceptSalesContractMutation } from "../hooks/useGameApi";
+import { applyAuthoritativeSaveToLegacyStores } from "../lib/stateAdapter";
 
 export default function SellCard({ contrato, edificio }) {
   const { stock, startSale, sellQueue } = useGame();
-   const [aceito, setAceito] = useState(false); 
+  const { setEconomiaSetores } = useContext(DadosEconomyGlobalContext);
+  const backendStatus = useUiStore((s) => s.backendStatus);
+  const activeSaveId = useUiStore((s) => s.activeSaveId);
+  const acceptContractMutation = useAcceptSalesContractMutation();
+  const isBackendOnline = backendStatus === "online" && Boolean(activeSaveId);
+  const [aceito, setAceito] = useState(false);
+  const [erroServidor, setErroServidor] = useState(null); 
   const produtoInfo = productsCatalog[contrato.productId];
   const estoqueAtual = stock[contrato.productId] || 0;
   
@@ -43,12 +54,38 @@ export default function SellCard({ contrato, edificio }) {
         </div>
       </div>
 
+      {erroServidor && (
+        <div className="mb-2 rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-1.5 text-[10px] text-red-300">
+          {erroServidor}
+        </div>
+      )}
+
 <button
-  onClick={() => {
+  onClick={async () => {
+    setErroServidor(null);
+    if (isBackendOnline && activeSaveId && contrato.serverContractId) {
+      if (acceptContractMutation.isPending) return;
+      try {
+        const res = await acceptContractMutation.mutateAsync({
+          saveId: activeSaveId,
+          contractId: contrato.serverContractId,
+        });
+        applyAuthoritativeSaveToLegacyStores(res.save, {
+          updateCentralStore: (updater) => {
+            useCentralStore.setState(updater);
+          },
+          setEconomiaSetores,
+        });
+        setAceito(true);
+      } catch (err) {
+        setErroServidor(err instanceof Error ? err.message : "Erro ao assinar contrato.");
+      }
+      return;
+    }
     startSale(contrato);
     setAceito(true);
   }}
-  disabled={!podeVender || aceito}
+  disabled={!podeVender || aceito || acceptContractMutation.isPending}
   className={`w-full py-3 rounded-2xl font-bold text-xs uppercase transition-all ${
     aceito
       ? "bg-yellow-400/10 text-yellow-400 cursor-not-allowed border border-yellow-400/30"

@@ -10,6 +10,9 @@ import { useGameSaveQuery } from "../hooks/useGameApi";
 import {
     buildLegacyInventoryFromSave,
     buildLegacyMarketTransactionsFromSave,
+    buildLegacyProductionQueueFromSave,
+    buildLegacySalesContractsByBuildingFromSave,
+    buildLegacySellQueueFromSave,
 } from "../lib/stateAdapter";
 import {
   EDIFICIOS_FINAIS_ESTATICOS,
@@ -904,6 +907,10 @@ export function GameProvider({ children }) {
         const id = edificioConfig.edificioId;
         const existente = contratosEdificios[id];
 
+        if (isBackendOnline) {
+            return existente?.contratos ?? [];
+        }
+
         if (existente && diaAtual < existente.validadeAte) {
             return existente.contratos;
         }
@@ -1030,6 +1037,9 @@ export function GameProvider({ children }) {
         const syncedOrders = buildLegacyMarketTransactionsFromSave(save);
         marketTransactionsRef.current = syncedOrders;
         setMarketTransactions(syncedOrders);
+        setProductionQueue(buildLegacyProductionQueueFromSave(save));
+        setSellQueue(buildLegacySellQueueFromSave(save));
+        setContratosEdificios(buildLegacySalesContractsByBuildingFromSave(save));
     }, [isBackendOnline, saveQuery.data]);
 
    

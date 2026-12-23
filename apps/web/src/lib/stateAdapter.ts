@@ -4,7 +4,12 @@ import {
   findBankAndCardByCanonical,
   getBuildingLegacyLocation,
   getLicenseByCanonicalId,
+  getProductionRecipeByCanonicalId,
+  getSalesFormulaByCanonicalId,
+  toLegacyBuildingName,
   toLegacyProductId,
+  toLegacyRecipeId,
+  toLegacySalesFormulaId,
 } from "./catalogBridge";
 
 // Legacy carteira.carteiraAtual order (comercio is index 2, industria is index 3)
@@ -104,6 +109,107 @@ export function buildLegacyMarketTransactionsFromSave(
     valorTotal: centsStringToReais(o.totalCents),
     diasRestantes: o.remainingDays,
   }));
+}
+
+export interface LegacyProductionJob {
+  id: string;
+  formulaId: string;
+  nome: string;
+  diasRestantes: number;
+  quantidade: number;
+  status: "ativa";
+  output: Record<string, number>;
+}
+
+export function buildLegacyProductionQueueFromSave(save: GameSaveDto): LegacyProductionJob[] {
+  return save.state.productionJobs.map((j) => {
+    const recipe = getProductionRecipeByCanonicalId(j.recipeId);
+    const output: Record<string, number> = {};
+    for (const [canonicalProductId, qty] of Object.entries(j.outputs)) {
+      output[toLegacyProductId(canonicalProductId)] = qty;
+    }
+    return {
+      id: j.id,
+      formulaId: toLegacyRecipeId(j.recipeId),
+      nome: recipe?.name ?? j.recipeId,
+      diasRestantes: j.remainingDays,
+      quantidade: j.batches,
+      status: "ativa",
+      output,
+    };
+  });
+}
+
+export interface LegacySalesContract {
+  id: string;
+  serverContractId: string;
+  formulaId: string;
+  productId: string;
+  quantidade: number;
+  valorTotal: number;
+  prazoDias: number;
+  margemAplicada: number;
+}
+
+export function buildLegacySalesContractsByBuildingFromSave(
+  save: GameSaveDto
+): Record<string, { contratos: LegacySalesContract[]; validadeAte: number }> {
+  const grouped: Record<string, { contratos: LegacySalesContract[]; validadeAte: number }> = {};
+
+  for (const c of save.state.salesContracts) {
+    const legacyBuildingName = toLegacyBuildingName(c.buildingId);
+    const formula = getSalesFormulaByCanonicalId(c.formulaId);
+    if (!grouped[legacyBuildingName]) {
+      grouped[legacyBuildingName] = { contratos: [], validadeAte: c.expiresAtDay };
+    }
+    const bucket = grouped[legacyBuildingName]!;
+    bucket.contratos.push({
+      id: c.id,
+      serverContractId: c.id,
+      formulaId: toLegacySalesFormulaId(c.formulaId),
+      productId: toLegacyProductId(c.productId),
+      quantidade: c.quantity,
+      valorTotal: centsStringToReais(c.totalCents),
+      prazoDias: c.durationDays,
+      margemAplicada: formula?.baseMarginPct ?? 0,
+    });
+    if (c.expiresAtDay > bucket.validadeAte) {
+      bucket.validadeAte = c.expiresAtDay;
+    }
+  }
+
+  return grouped;
+}
+
+export interface LegacySellJob {
+  id: string;
+  contractId: string;
+  formulaId: string;
+  produto: string;
+  produtoId: string;
+  quantidade: number;
+  valorTotal: number;
+  diasRestantes: number;
+  duracaoInicial: number;
+  tipo: "venda";
+}
+
+export function buildLegacySellQueueFromSave(save: GameSaveDto): LegacySellJob[] {
+  return save.state.salesJobs.map((j) => {
+    const legacyProductId = toLegacyProductId(j.productId);
+    return {
+      id: j.id,
+      contractId: j.contractId,
+      formulaId: toLegacySalesFormulaId(j.formulaId),
+      produto: legacyProductId,
+      produtoId: legacyProductId,
+      quantidade: j.quantity,
+      valorTotal: centsStringToReais(j.totalCents),
+      diasRestantes: j.remainingDays,
+      duracaoInicial: j.remainingDays,
+      tipo: "venda",
+    };
+  });
 }
 
 export interface CentralStorePatch {

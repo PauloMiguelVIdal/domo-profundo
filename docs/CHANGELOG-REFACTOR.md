@@ -147,3 +147,14 @@ Este documento registra todas as correções relevantes de bugs, inconsistência
    - Desabilitados os dois `useEffect([diaAtualJogo])` legados de `BankInterface.jsx` quando online para evitar revisão duplicada de limite de crédito.
    - Criado `apps/web/src/__tests__/catalogBridge.test.ts` e expandido `apps/web/src/__tests__/stateAdapter.test.ts`.
 4. **Comportamento oficial:** Construções, vendas, licenças, upgrades de porte, ordens de mercado (10 dias) e operações bancárias (limite `0,1x–0,3x`, empréstimos com `interestTier`, investimentos sem juros retroativos) são autoritativos no backend Express/PostgreSQL quando online.
+
+### [F5-04] Migração Autoritativa de Produção, Contratos de Venda e CI com PostgreSQL Real
+1. **Problema:** Os painéis de produção (`ProductionCard.jsx`), geração de contratos comerciais (`ManagerSellPanel.jsx`) e assinatura de vendas (`SellCard.jsx`) ainda operavam apenas em estado local no navegador, e o workflow de CI (`.github/workflows/ci.yml`) ainda não executava migrations nem a suíte `test:db` contra PostgreSQL real.
+2. **Comportamento anterior:** Filas de produção, contratos de venda e vendas em andamento não eram sincronizados com o backend autoritativo quando online; a validação real com PostgreSQL ocorria apenas localmente.
+3. **Correção realizada:**
+   - Expandido `apps/web/src/lib/catalogBridge.ts` com mapeamento de todas as `176` receitas de produção (com desambiguação por edifício para os 3 IDs legados duplicados) e `38` fórmulas comerciais.
+   - Expandido `apps/web/src/lib/stateAdapter.ts` com `buildLegacyProductionQueueFromSave`, `buildLegacySalesContractsByBuildingFromSave` e `buildLegacySellQueueFromSave`.
+   - Atualizados `GameContext.jsx`, `ProductionCard.jsx`, `ManagerSellPanel.jsx` e `SellCard.jsx` para delegar geração de contratos, início de produção e assinatura de vendas às mutations TanStack Query autoritativas quando online (com guarda contra loops de geração e fallback local offline).
+   - Adicionado service container `postgres:16-alpine` em `.github/workflows/ci.yml` executando `db:generate`, `db:migrate:deploy` e `test:db`.
+   - Expandidos `catalogBridge.test.ts` e `stateAdapter.test.ts`.
+4. **Comportamento oficial:** Todo o ciclo econômico principal (imóveis base, tick diário, impostos, economia macro, edifícios finais, licenças, porte, mercado 10 dias, bancos, produção e contratos de venda) está integrado ao backend Express/PostgreSQL autoritativo, e o CI valida inclusive as migrations e os testes reais de banco.

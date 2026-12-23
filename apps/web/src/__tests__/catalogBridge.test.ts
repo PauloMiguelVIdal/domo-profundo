@@ -3,17 +3,25 @@ import {
   BANKS_CATALOG,
   BUILDINGS_CATALOG,
   LICENSES_CATALOG,
+  PRODUCTION_RECIPES_CATALOG,
   PRODUCTS_CATALOG,
+  SALES_FORMULAS_CATALOG,
 } from "@domo/game-engine";
 import {
   findBankAndCardByCanonical,
   getBuildingLegacyLocation,
+  getProductionRecipeByCanonicalId,
+  getSalesFormulaByCanonicalId,
   reaisNumberToCentsString,
   toCanonicalBankAndCard,
   toCanonicalBuildingId,
   toCanonicalProductId,
+  toCanonicalRecipeId,
   toCanonicalSectorLicenseId,
+  toLegacyBuildingName,
   toLegacyProductId,
+  toLegacyRecipeId,
+  toLegacySalesFormulaId,
 } from "../lib/catalogBridge";
 
 describe("catalogBridge", () => {
@@ -73,5 +81,22 @@ describe("catalogBridge", () => {
     expect(() => reaisNumberToCentsString(0)).toThrow();
     expect(() => reaisNumberToCentsString(-10)).toThrow();
     expect(() => reaisNumberToCentsString(Number.NaN)).toThrow();
+  });
+
+  it("maps all 176 production recipes (disambiguating duplicate legacy IDs) and 38 sales formulas", () => {
+    expect(PRODUCTION_RECIPES_CATALOG).toHaveLength(176);
+    for (const recipe of PRODUCTION_RECIPES_CATALOG) {
+      const legacyBuildingName = toLegacyBuildingName(recipe.buildingId);
+      expect(toCanonicalRecipeId(recipe.legacyId, legacyBuildingName)).toBe(recipe.id);
+      expect(toCanonicalRecipeId(recipe.id)).toBe(recipe.id);
+      expect(toLegacyRecipeId(recipe.id)).toBe(recipe.legacyId);
+      expect(getProductionRecipeByCanonicalId(recipe.id)?.id).toBe(recipe.id);
+    }
+
+    expect(SALES_FORMULAS_CATALOG).toHaveLength(38);
+    for (const formula of SALES_FORMULAS_CATALOG) {
+      expect(toLegacySalesFormulaId(formula.id)).toBe(formula.legacyId);
+      expect(getSalesFormulaByCanonicalId(formula.id)?.id).toBe(formula.id);
+    }
   });
 });
