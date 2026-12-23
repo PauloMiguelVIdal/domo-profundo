@@ -1,0 +1,161 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Single-user evolutive schema (ADR-003):
+// userId defaults to "local-player" so multi-user and multi-save-slot support
+// can be enabled later without breaking migrations.
+model GameSave {
+  id                 String   @id @default(cuid())
+  userId             String   @default("local-player")
+  companyName        String
+  day                Int      @default(1)
+  balanceCents       BigInt   @default(10000000)
+  companyTierKey     String   @default("empreendimento_individual")
+  globalEconomyState String   @default("estavel")
+  isBankrupt         Boolean  @default(false)
+  version            Int      @default(1)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  sectors       SectorState[]
+  buildings     OwnedBuilding[]
+  licenses      OwnedLicense[]
+  inventory     InventoryItem[]
+  marketOrders  MarketOrder[]
+  bankContracts BankContract[]
+  ledgerEntries FinancialLedger[]
+
+  @@index([userId])
+}
+
+model SectorState {
+  id                   String   @id @default(cuid())
+  saveId               String
+  sectorCode           String
+  economyState         String   @default("estavel")
+  annualTaxRateBps     Int      @default(2000)
+  accruedAnnualTaxCents BigInt  @default(0)
+  save                 GameSave @relation(fields: [saveId], references: [id], onDelete: Cascade)
+
+  @@unique([saveId, sectorCode])
+}
+
+model OwnedBuilding {
+  id         String   @id @default(cuid())
+  saveId     String
+  buildingId String
+  sectorCode String
+  quantity   Int      @default(0)
+  gridQ      Int?
+  gridR      Int?
+  save       GameSave @relation(fields: [saveId], references: [id], onDelete: Cascade)
+
+  @@unique([saveId, buildingId])
+  @@index([saveId, sectorCode])
+}
+
+model OwnedLicense {
+  id            String   @id @default(cuid())
+  saveId        String
+  licenseId     String
+  unlockedAtDay Int
+  save          GameSave @relation(fields: [saveId], references: [id], onDelete: Cascade)
+
+  @@unique([saveId, licenseId])
+}
+
+model InventoryItem {
+  id        String   @id @default(cuid())
+  saveId    String
+  productId String
+  quantity  Int      @default(0)
+  save      GameSave @relation(fields: [saveId], references: [id], onDelete: Cascade)
+
+  @@unique([saveId, productId])
+}
+
+model MarketOrder {
+  id            String   @id @default(cuid())
+  saveId        String
+  side          String
+  productId     String
+  quantity      Int
+  totalCents    BigInt
+  remainingDays Int      @default(10)
+  createdAtDay  Int
+  createdAt     DateTime @default(now())
+  save          GameSave @relation(fields: [saveId], references: [id], onDelete: Cascade)
+
+  @@index([saveId, remainingDays])
+}
+
+model BankContract {
+  id                  String       @id @default(cuid())
+  saveId              String
+  bankId              String
+  cardId              String
+  creditTier          String
+  interestTier        String
+  investmentTier      String
+  creditLimitCents    BigInt       @default(0)
+  availableLimitCents BigInt       @default(0)
+  startDay            Int
+  endDay              Int
+  lastLimitReviewDay  Int
+  save                GameSave     @relation(fields: [saveId], references: [id], onDelete: Cascade)
+  loans               Loan[]
+  investments         Investment[]
+
+  @@index([saveId])
+}
+
+model Loan {
+  id                    String       @id @default(cuid())
+  contractId            String
+  principalCents        BigInt
+  totalWithInterestCents BigInt
+  remainingCents        BigInt
+  installmentCents      BigInt
+  totalInstallments     Int
+  currentInstallment    Int          @default(1)
+  nextDueDay            Int
+  startDay              Int
+  isPaid                Boolean      @default(false)
+  contract              BankContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId, isPaid])
+}
+
+model Investment {
+  id             String       @id @default(cuid())
+  contractId     String
+  type           String
+  amountCents    BigInt
+  monthlyRateBps Int
+  startDay       Int
+  maturityDay    Int?
+  isRedeemed     Boolean      @default(false)
+  contract       BankContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId, isRedeemed])
+}
+
+model FinancialLedger {
+  id                String   @id @default(cuid())
+  saveId            String
+  day               Int
+  category          String
+  amountCents       BigInt
+  balanceAfterCents BigInt
+  referenceId       String?
+  createdAt         DateTime @default(now())
+  save              GameSave @relation(fields: [saveId], references: [id], onDelete: Cascade)
+
+  @@index([saveId, day])
+}

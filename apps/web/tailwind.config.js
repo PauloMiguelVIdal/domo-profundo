@@ -24,7 +24,7 @@ module.exports = {
         '80': '80px',
         '110': '25rem',
       },
-      heigth: {
+      height: {
         '150': '37.5rem',
         '128': '32rem'
       },
@@ -35,7 +35,6 @@ module.exports = {
         '2xl': '1.563rem',
         '3xl': '1.953rem',
         '4xl': '2.441rem',
-        '5xl': '3.052rem',
         '5xl': '3.052rem',
         '6xl': '3.125rem',
       },

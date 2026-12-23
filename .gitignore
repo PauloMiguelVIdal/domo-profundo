@@ -10,7 +10,12 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+apps/*/dist
+packages/*/dist
+coverage/
 *.local
+.env
+prisma/*.db
 
 # Editor directories and files
 .vscode/*
