@@ -11,37 +11,51 @@ datasource db {
 // userId defaults to "local-player" so multi-user and multi-save-slot support
 // can be enabled later without breaking migrations.
 model GameSave {
-  id                 String   @id @default(cuid())
-  userId             String   @default("local-player")
-  companyName        String
-  day                Int      @default(1)
-  balanceCents       BigInt   @default(10000000)
-  companyTierKey     String   @default("empreendimento_individual")
-  globalEconomyState String   @default("estavel")
-  isBankrupt         Boolean  @default(false)
-  version            Int      @default(1)
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  id                      String   @id @default(cuid())
+  userId                  String   @default("local-player")
+  companyName             String
+  day                     Int      @default(1)
+  balanceCents            BigInt   @default(10000000)
+  companyTierKey          String   @default("empreendimento_individual")
+  globalEconomyState      String   @default("estavel")
+  isBankrupt              Boolean  @default(false)
+  stage2Converted         Boolean  @default(false)
+  baseTerrains            Int      @default(0)
+  baseLojasP              Int      @default(0)
+  baseLojasM              Int      @default(0)
+  baseLojasG              Int      @default(0)
+  monthlyExpensesDueCents BigInt   @default(0)
+  monthlyExpensesPaid     Boolean  @default(true)
+  annualTaxDueCents       BigInt   @default(0)
+  annualTaxPaid           Boolean  @default(true)
+  version                 Int      @default(1)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
 
-  sectors       SectorState[]
-  buildings     OwnedBuilding[]
-  licenses      OwnedLicense[]
-  inventory     InventoryItem[]
-  marketOrders  MarketOrder[]
-  bankContracts BankContract[]
-  ledgerEntries FinancialLedger[]
+  sectors        SectorState[]
+  buildings      OwnedBuilding[]
+  licenses       OwnedLicense[]
+  inventory      InventoryItem[]
+  marketOrders   MarketOrder[]
+  productionJobs ProductionJob[]
+  salesContracts SalesContract[]
+  salesJobs      SalesJob[]
+  bankContracts  BankContract[]
+  ledgerEntries  FinancialLedger[]
 
   @@index([userId])
 }
 
 model SectorState {
-  id                   String   @id @default(cuid())
-  saveId               String
-  sectorCode           String
-  economyState         String   @default("estavel")
-  annualTaxRateBps     Int      @default(2000)
-  accruedAnnualTaxCents BigInt  @default(0)
-  save                 GameSave @relation(fields: [saveId], references: [id], onDelete: Cascade)
+  id                      String   @id @default(cuid())
+  saveId                  String
+  sectorCode              String
+  economyState            String   @default("estavel")
+  annualTaxRateBps        Int      @default(2000)
+  accruedAnnualTaxCents   BigInt   @default(0)
+  monthlyRevenueCents     BigInt   @default(0)
+  dailyRevenueHistoryJson String   @default("[]")
+  save                    GameSave @relation(fields: [saveId], references: [id], onDelete: Cascade)
 
   @@unique([saveId, sectorCode])
 }
@@ -93,6 +107,49 @@ model MarketOrder {
   save          GameSave @relation(fields: [saveId], references: [id], onDelete: Cascade)
 
   @@index([saveId, remainingDays])
+}
+
+model ProductionJob {
+  id            String   @id @default(cuid())
+  saveId        String
+  buildingId    String
+  recipeId      String
+  batches       Int
+  remainingDays Int
+  outputsJson   String
+  save          GameSave @relation(fields: [saveId], references: [id], onDelete: Cascade)
+
+  @@index([saveId])
+}
+
+model SalesContract {
+  id           String   @id @default(cuid())
+  saveId       String
+  buildingId   String
+  formulaId    String
+  productId    String
+  quantity     Int
+  totalCents   BigInt
+  durationDays Int
+  expiresAtDay Int
+  save         GameSave @relation(fields: [saveId], references: [id], onDelete: Cascade)
+
+  @@index([saveId, buildingId])
+}
+
+model SalesJob {
+  id            String   @id @default(cuid())
+  saveId        String
+  contractId    String
+  buildingId    String
+  formulaId     String
+  productId     String
+  quantity      Int
+  totalCents    BigInt
+  remainingDays Int
+  save          GameSave @relation(fields: [saveId], references: [id], onDelete: Cascade)
+
+  @@index([saveId])
 }
 
 model BankContract {
@@ -150,6 +207,7 @@ model FinancialLedger {
   id                String   @id @default(cuid())
   saveId            String
   day               Int
+  entryIndex        Int      @default(0)
   category          String
   amountCents       BigInt
   balanceAfterCents BigInt
@@ -158,4 +216,5 @@ model FinancialLedger {
   save              GameSave @relation(fields: [saveId], references: [id], onDelete: Cascade)
 
   @@index([saveId, day])
+  @@index([saveId, entryIndex])
 }

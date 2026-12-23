@@ -85,3 +85,28 @@ Este documento registra todas as correções relevantes de bugs, inconsistência
    - `modules/taxes.ts` e `engine/advanceDay.ts` (transição única Dia 270, tributação mensal/anual em passagem única e bloqueios oficiais).
    - Cobertos por 6 novas suítes de testes unitários e de regressão em `packages/game-engine/src/__tests__/`.
 4. **Comportamento oficial:** Toda a simulação econômica central do Domo Profundo roda de forma pura, determinística e reproduzível sem React, Express, Prisma ou DOM.
+
+---
+
+## Fase 4 — Backend Autoritativo Express + Prisma + Locking Otimista
+
+### [F4-01] API Transacional Completa e Persistência Relacional (`apps/api` & `prisma/`)
+1. **Problema:** O backend em `apps/api` ainda possuía apenas rotas de leitura/preview (`/health`, `/config/defaults`, `/catalogs/summary`, `/banking/credit-limit/preview`), e o `prisma/schema.prisma` não cobria todo o `GameState` da Fase 3 (edifícios base, conversão Estágio 2, impostos devidos, histórico diário de receita, jobs de produção/venda e contratos de venda).
+2. **Comportamento anterior:** Nenhuma mutação de jogo (criar save, avançar dia, construir, operar mercado, produzir, vender, bancos, impostos) era persistida nem validada autoritativamente no servidor.
+3. **Correção realizada:**
+   - Schema Prisma expandido (`GameSave`, `SectorState`, `FinancialLedger.entryIndex`, novos modelos `ProductionJob`, `SalesContract`, `SalesJob`) e cliente regenerado (`prisma generate`).
+   - Novos contratos Zod em `packages/contracts/src/api.ts` para todas as mutações (todos suportando `expectedVersion` para locking otimista).
+   - Camada de repositório `SaveRepository` com `PrismaSaveRepository` (transações ACID + `updateMany` com guarda de versão) e `InMemorySaveRepository` (clonagem profunda com rollback atômico para testes determinísticos).
+   - Serializador JSON-safe para `BigInt` (`gameStateSerializer.ts`) e middleware centralizado `errorHandler.ts` mapeando erros Zod (`400`), `NotFoundError` (`404`), `VersionConflictError` (`409`) e `DomainError` (`400`/`404`/`409`/`422`).
+   - 7 roteadores modulares em `apps/api/src/modules/` (`saves`, `tick`, `buildings`, `market`, `production`, `banking`, `taxes`), documentação OpenAPI 3.1 atualizada e suíte Supertest `saves.api.test.ts`.
+4. **Comportamento oficial:** O backend Express é a fonte autoritativa de verdade do estado do jogo em modo single-user evolutivo (`userId` padrão `"local-player"`), garantindo atomicidade, validação em runtime via Zod, locking otimista e execução pura das regras em `@domo/game-engine`.
+
+### [F4-02] Migration Inicial Prisma, Correção de FK no Encerramento Bancário e Suíte de Integração PostgreSQL Real
+1. **Problema:** Não existia migration versionada em `prisma/migrations/`, o `PrismaSaveRepository` recriava `Loan`/`Investment` históricos sem filtrar contratos já encerrados (risco de erro de FK `P2003` no PostgreSQL após `closeBankContract`), e ainda não havia testes reais contra PostgreSQL.
+2. **Comportamento anterior:** Apenas `InMemorySaveRepository` era exercitado nos testes automatizados; encerrar um contrato bancário com empréstimo quitado ou investimento resgatado falharia na inserção relacional em PostgreSQL real.
+3. **Correção realizada:**
+   - Criada e aplicada a migration `prisma/migrations/20261223053023_init_phase4_schema` no PostgreSQL local (Docker Compose `domo-profundo-db`).
+   - Em `apps/api/src/repositories/prismaSaveRepository.ts`, filtrado `nextState.loans` e `nextState.investments` pelos `activeContractIds` antes do `createMany`.
+   - Adicionados scripts `db:migrate:status`, `db:migrate:deploy` e `test:db` em `package.json` / `apps/api/package.json` (mantendo `npm run test` isolado de testes `*.integration.test.ts` para CI sem banco).
+   - Criada suíte real `apps/api/src/__tests__/prismaSaveRepository.integration.test.ts` (zero mocks) cobrindo CRUD + cascade delete, round-trip completo de `GameState` com `BigInt` e ordenação de ledger, locking otimista + corrida concorrente + rollback ACID, regressão `P2003` em `closeBankContract`, e fluxo HTTP end-to-end via Supertest + PostgreSQL.
+4. **Comportamento oficial:** A persistência relacional em PostgreSQL é validada por migrations versionadas e testes reais de integração sem mocks, preservando integridade referencial, locking otimista e atomicidade ACID.

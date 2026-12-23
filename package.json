@@ -15,7 +15,10 @@
     "test": "npm run test -w @domo/contracts && npm run test -w @domo/game-engine && npm run test -w @domo/api",
     "lint": "npm run lint -w @domo/web",
     "db:validate": "npx prisma validate",
-    "db:generate": "npx prisma generate"
+    "db:generate": "npx prisma generate",
+    "db:migrate:status": "npx prisma migrate status",
+    "db:migrate:deploy": "npx prisma migrate deploy",
+    "test:db": "npm run test:db -w @domo/api"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
