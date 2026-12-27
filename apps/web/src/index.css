@@ -1,127 +1,93 @@
+:root {
+  /* Superfícies */
+  --surface-base: 18 8 38;        /* #120826 */
+  --surface-panel: 53 9 115;      /* #350973 */
+  --surface-card: 34 19 67;       /* #221343 */
+  --surface-overlay: 12 8 34;     /* #0C0822 */
+  --surface-deep: 11 7 23;        /* #0B0717 */
+  --surface-modal-dark: 26 14 46; /* #1A0E2E */
+  --surface-header-dark: 42 20 80;/* #2A1450 */
 
+  /* Estrutura / Marca */
+  --brand-electric: 106 0 255;    /* #6A00FF */
+  --brand-shell: 76 20 169;       /* #4C14A9 */
+  --brand-vivid: 147 76 255;      /* #934CFF */
 
+  /* Bordas e Texto */
+  --border-subtle: 255 255 255;
+  --text-primary: 255 255 255;    /* #FFFFFF */
+  --text-muted: 196 190 230;      /* #C4BEE6 */
 
-@import url('https://fonts.googleapis.com/css2?family=Fira+Sans:ital@1&family=Inter:wght@200;300;400;600&family=Noto+Serif:ital,wght@1,700&display=swap');
-.largura{
-  width: calc(100vw - 15%);
+  /* Ação e Destaques */
+  --accent: 242 116 5;            /* #F27405 */
+  --accent-hover: 229 97 0;       /* #E56100 */
+  --accent-strong: 100 17 217;    /* #6411D9 */
+  --accent-kpi: 200 122 255;      /* #C87AFF */
+  --accent-lavender: 199 159 255; /* #C79FFF */
+
+  /* Semântica / Sinais / Financeiro */
+  --state-locked: 140 134 170;    /* #8C86AA */
+  --state-active: 52 199 120;     /* #34C778 */
+  --state-danger: 255 0 0;        /* #FF0000 */
+  --signal-info: 122 200 255;     /* #7AC8FF */
+  --signal-warning: 255 215 0;    /* #FFD700 */
+  --money-positive: 122 255 154;  /* #7AFF9A */
+  --money-negative: 255 107 107;  /* #FF6B6B */
+  --money-negative-soft: 255 144 144; /* #FF9090 */
+
+  /* Camadas z-index */
+  --z-base: 0;
+  --z-panel: 10;
+  --z-sidebar: 20;
+  --z-topbar: 30;
+  --z-modal-backdrop: 40;
+  --z-modal: 50;
+  --z-popover: 60;
+  --z-tooltip: 70;
+  --z-toast: 80;
 }
 
-.altura{
-  height: calc(100vh - 15%);
-}
-
-.box{
-  box-shadow: 0px 4px 4px 0px rgba(0, 0, 0, 0.25);
-}
-
-.box2{
-  box-shadow: 0px 4px 4px 0px rgba(0, 0, 0, 0.25), 0px 4px 4px 0px rgba(0, 0, 0, 0.25);
-}
-.box3{
-  box-shadow: rgba(0, 0, 0, 0.4) 0px 2px 4px, rgba(0, 0, 0, 0.3) 0px 7px 13px -3px, rgba(255, 255, 255, 0.2) 0px -3px 0px inset;
-}
-
-.box3:hover{
-  box-shadow: rgba(242, 116, 5, 0.4) 5px 5px, rgba(242, 116, 5, 0.3) 10px 10px, rgba(242, 116, 5, 0.2) 15px 15px, rgba(242, 116, 5, 0.1) 20px 20px, rgba(242, 116, 5, 0.05) 25px 25px;
-margin-top: -40px;
-}
-
-.box4{
-  box-shadow: rgba(51, 27, 140, 0.4) 5px 5px, rgba(51, 27, 140, 0.3) 10px 10px, rgba(51, 27, 140, 0.2) 15px 15px, rgba(51, 27, 140, 0.1) 20px 20px, rgba(51, 27, 140, 0.05) 25px 25px;
-  border-radius: 360px;
-}
-
-.box5{
-  box-shadow: rgba(242, 116, 5, 0.4) 5px 5px, rgba(242, 116, 5, 0.3) 10px 10px;
-margin-top: -40px;
-}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 .sombra{
  box-shadow: 0 2px 5px rgba(60, 64, 67, 0.1),
             0 1px 3px rgba(60, 64, 67, 0.08);
 }
 
-
-.fonteBold{
-  font-family: 'Inter', sans-serif;
-  font-weight:700;
-}
-.fonteLight{
-  font-family: 'Inter', serif;
-  font-weight:300;
-}
-.fonteRegular{
-  font-family: 'Inter', serif;
-  font-weight:400;
-}
-.linkTexto{
-  position: relative;
-  text-decoration: none;
-  color: aqua; /* Cor do texto */
-  overflow: hidden;
-}
-
-
-.linkTexto::before{
-  content: "";
-    position: absolute;
-    width: 0;
-    height:4px; /* Altura do sublinhado */
-    background-color: #F27405; /* Cor do sublinhado */
-    bottom: 0;
-    left: 0;
-    transition: width 0.3s ease; /* Adiciona uma transição à propriedade width */
-}
-
-.linkTexto:hover::before {
-  width: 100%; /* Expandir o sublinhado ao passar o mouse */
-}
-
-.navbarHover{
-margin: 0px 48px 0px 48px;
-cursor: pointer;
-}
-
-.navbarHover:hover{
-  padding: 0px 33px 0px 33px;
-  margin: 0px 15px 0px 15px;
-  background-color: #331B8C;
-  border-radius: 10px;
-  cursor: pointer;
-  
-}
-
-/* Scroll personalizado */
-/* .scrollbar-custom {
-  scrollbar-width: thin;              
-  scrollbar-color: #6A00FF #350973;     
-} */
-/* Para WebKit (Chrome, Edge, etc.) */ /* Firefox *//* Firefox */
-
-/* .scrollbar-custom::-webkit-scrollbar {
-  width: 8px;
-}
-.scrollbar-custom::-webkit-scrollbar-track {
-  background: #350973;
-  border-radius: 10px;
-}
-.scrollbar-custom::-webkit-scrollbar-thumb {
-  background-color: #350973;
-  border-radius: 10px;
-  border: 2px solid transparent;
-  background-clip: content-box;
-}
-.scrollbar-custom::-webkit-scrollbar-thumb:hover {
-  background-color: #350973;
-} */
-
-@keyframes pulse {
+@keyframes domo-ambient-pulse {
   0%, 100% {
     opacity: 0.3;
   }
   50% {
     opacity: 0.6;
   }
+}
+
+@keyframes rainbow-shift {
+  0% { filter: hue-rotate(0deg); }
+  25% { filter: hue-rotate(90deg); }
+  50% { filter: hue-rotate(180deg); }
+  75% { filter: hue-rotate(270deg); }
+  100% { filter: hue-rotate(360deg); }
+}
+
+.animate-rainbow-shift {
+  animation: rainbow-shift 2s infinite;
+}
+
+@keyframes geometric-pulse {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.1) rotate(5deg); }
+}
+
+.animate-geometric-pulse {
+  animation: geometric-pulse 1.5s ease-in-out infinite;
+}
+
+.hover\:animate-geometric-pulse:hover {
+  animation: geometric-pulse 1.5s ease-in-out infinite;
 }
 
 /* Scrollbar customizada para combinar com o tema */
@@ -131,27 +97,24 @@ cursor: pointer;
 }
 
 .scrollbar-custom::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgb(var(--border-subtle) / 0.05);
   border-radius: 10px;
 }
 
 .scrollbar-custom::-webkit-scrollbar-thumb {
-  background: rgba(106, 0, 255, 0.5);
+  background: rgb(var(--brand-electric) / 0.5);
   border-radius: 10px;
   backdrop-filter: blur(10px);
 }
 
 .scrollbar-custom::-webkit-scrollbar-thumb:hover {
-  background: rgba(147, 76, 255, 0.7);
+  background: rgb(var(--brand-vivid) / 0.7);
 }
 
-@keyframes cardFloat {
-  0%   { opacity: 0;  transform: translateY(30px)  rotate(var(--r, 0deg)); }
-  10%  { opacity: .5; }
-  90%  { opacity: .5; }
-  100% { opacity: 0;  transform: translateY(-30px) rotate(calc(var(--r, 0deg) + 8deg)); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
-
-@tailwind base;
-@tailwind components;
-@tailwind utilities;

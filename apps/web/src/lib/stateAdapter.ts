@@ -1,4 +1,5 @@
 import { SECTOR_CODES, type BaseBuildingId, type EconomyState, type SectorCode } from "@domo/contracts";
+import { calculateSectorPatrimonioCents } from "@domo/game-engine";
 import type { AdvanceDayEventsDto, GameSaveDto } from "../services/gameApi";
 import {
   findBankAndCardByCanonical,
@@ -246,6 +247,7 @@ export function buildCentralStorePatchFromSave(save: GameSaveDto): CentralStoreP
 export interface EconomyContextPatch {
   saldo: number;
   fimGame: boolean;
+  stage2Converted: boolean;
   economiaGlobal: string;
   patrimonio: number;
   patrimonioGlobal: number;
@@ -261,6 +263,7 @@ export interface EconomyContextPatch {
     {
       estadoAtual: string;
       valorImpostoAnualAtual: number;
+      patrimonio: number;
     }
   >;
 }
@@ -272,15 +275,21 @@ export function buildEconomyContextPatchFromSave(save: GameSaveDto): EconomyCont
   const sectors = {} as EconomyContextPatch["sectors"];
   for (const sector of SECTOR_CODES) {
     const s = save.state.sectors[sector];
+    const sectorPatrimonioCents = calculateSectorPatrimonioCents(
+      { buildings: save.state.buildings },
+      sector
+    );
     sectors[sector] = {
       estadoAtual: mapEconomyStateToLegacyLabel(s.economyState),
       valorImpostoAnualAtual: centsStringToReais(s.accruedAnnualTaxCents),
+      patrimonio: centsStringToReais(sectorPatrimonioCents.toString()),
     };
   }
 
   return {
     saldo: centsStringToReais(save.state.balanceCents),
     fimGame: save.state.isBankrupt,
+    stage2Converted: save.state.stage2Converted,
     economiaGlobal: mapEconomyStateToLegacyLabel(save.state.globalEconomy),
     patrimonio,
     patrimonioGlobal: patrimonio,
@@ -332,6 +341,7 @@ interface LegacyBankContract {
 interface LegacyEconomyState {
   saldo?: number;
   fimGame?: boolean;
+  stage2Converted?: boolean;
   economiaGlobal?: string;
   valorImpostoAnual?: number;
   patrimonio?: number;
@@ -359,8 +369,8 @@ interface LegacyEconomyState {
     quantidadeDiversosEdificiosMax?: number;
     quantidadeEdificiosMax?: number;
     quantidadeSetoresAtual?: number;
-    QuantidadeEdifíciosAtual?: number;
-    QuantidadeDiversosEdificiosAtual?: number;
+    quantidadeEdificiosAtual?: number;
+    quantidadeDiversosEdificiosAtual?: number;
   };
   porteEmpresa?: LegacyTierEntry[];
   [sector: string]: unknown;
@@ -368,6 +378,8 @@ interface LegacyEconomyState {
 
 interface LegacyCentralDraft {
   dia: number;
+  fimGame?: boolean;
+  economiaGlobal?: string;
   proximaEconomia?: number;
   inicioGame?: {
     nomeEmpresa?: string;
@@ -428,6 +440,8 @@ export function applyAuthoritativeSaveToLegacyStores(
 
   deps.updateCentralStore((draft) => {
     draft.dia = centralPatch.dia;
+    draft.fimGame = economyPatch.fimGame;
+    draft.economiaGlobal = economyPatch.economiaGlobal;
     draft.proximaEconomia = centralPatch.proximaEconomia;
     if (draft.inicioGame) {
       draft.inicioGame.nomeEmpresa = centralPatch.companyName;
@@ -445,13 +459,15 @@ export function applyAuthoritativeSaveToLegacyStores(
       draft.edificiosBase.lojasG.quantidade = centralPatch.baseBuildingQuantities.lojasG;
     }
 
-    // Hydrate final building quantities and license unlocks
+    // Reset and hydrate final building quantities and license unlock flags
     if (draft.edificiosFinais) {
       for (const sector of SECTOR_CODES) {
         const list = draft.edificiosFinais[sector]?.edificios;
         if (!Array.isArray(list)) continue;
         for (const entry of list) {
-          if (entry) entry.quantidade = 0;
+          if (!entry) continue;
+          entry.quantidade = 0;
+          if (entry.licençaLiberado) entry.licençaLiberado.liberado = false;
         }
       }
 
@@ -462,14 +478,26 @@ export function applyAuthoritativeSaveToLegacyStores(
         const entry = draft.edificiosFinais[loc.sector]?.edificios?.[loc.legacySectorIndex];
         if (entry) entry.quantidade = qty;
       }
+    }
 
-      for (const licenseId of save.state.unlockedLicenses) {
-        const lic = getLicenseByCanonicalId(licenseId);
-        if (!lic) continue;
-        if (lic.kind === "sector" && lic.legacySectorIndex !== null) {
-          const statusEntry = draft.licençasStatus?.[lic.sector]?.[lic.legacySectorIndex];
-          if (statusEntry) statusEntry.status = true;
+    if (draft.licençasStatus) {
+      for (const sector of SECTOR_CODES) {
+        const statusList = draft.licençasStatus[sector];
+        if (!Array.isArray(statusList)) continue;
+        for (const statusEntry of statusList) {
+          if (statusEntry) statusEntry.status = false;
         }
+      }
+    }
+
+    for (const licenseId of save.state.unlockedLicenses) {
+      const lic = getLicenseByCanonicalId(licenseId);
+      if (!lic) continue;
+      if (lic.legacySectorIndex !== null) {
+        const statusEntry = draft.licençasStatus?.[lic.sector]?.[lic.legacySectorIndex];
+        if (statusEntry) statusEntry.status = true;
+      }
+      if (draft.edificiosFinais) {
         for (const buildingId of lic.unlockedBuildingIds) {
           const loc = getBuildingLegacyLocation(buildingId);
           if (!loc) continue;
@@ -618,6 +646,7 @@ export function applyAuthoritativeSaveToLegacyStores(
       ...prev,
       saldo: economyPatch.saldo,
       fimGame: economyPatch.fimGame,
+      stage2Converted: economyPatch.stage2Converted,
       economiaGlobal: economyPatch.economiaGlobal,
       patrimonio: economyPatch.patrimonio,
       patrimonioGlobal: economyPatch.patrimonioGlobal,
@@ -648,8 +677,8 @@ export function applyAuthoritativeSaveToLegacyStores(
       centralEdificios: {
         ...prev.centralEdificios,
         quantidadeSetoresAtual: activeSectorsCount,
-        QuantidadeEdifíciosAtual: totalBuildings,
-        QuantidadeDiversosEdificiosAtual: distinctNames.size,
+        quantidadeEdificiosAtual: totalBuildings,
+        quantidadeDiversosEdificiosAtual: distinctNames.size,
       },
     };
 
@@ -693,6 +722,7 @@ export function applyAuthoritativeSaveToLegacyStores(
           ...existingSector.economiaSetor,
           estadoAtual: economyPatch.sectors[sector].estadoAtual,
           valorImpostoAnualAtual: economyPatch.sectors[sector].valorImpostoAnualAtual,
+          patrimonio: economyPatch.sectors[sector].patrimonio,
         },
       };
     }

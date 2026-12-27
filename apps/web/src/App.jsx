@@ -1,5 +1,6 @@
 import React, { useRef, useState, useEffect } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { MotionConfig } from "framer-motion";
 import Interface from "./interface";
 import { DadosEconomyGlobalProvider } from "./dadosEconomyGlobal";
 import { BackendSyncBridge } from "./components/BackendSyncBridge";
@@ -60,7 +61,8 @@ function App() {
   }, []);
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <MotionConfig reducedMotion="user">
+      <QueryClientProvider client={queryClient}>
       <DadosEconomyGlobalProvider>
         <BackendSyncBridge />
         <GameProvider>
@@ -70,25 +72,26 @@ function App() {
               ref={containerRef}
               className="h-[100vh] w-[100vw] relative bg-gray-900"
             >
-              {/* Botão de Tela Cheia */}
-          <button
-  onClick={toggleFullscreen}
-  className="absolute top-2 right-5 z-[9999]"
->
+              {/* Seu jogo */}
+              <Interface />
+
+              {/* Botão de Tela Cheia (após Interface para ficar acima da Topbar e abaixo de modais) */}
+              <button
+                onClick={toggleFullscreen}
+                className="absolute top-2 right-5 z-topbar"
+              >
                 <img
                   className="w-[30px] h-[30px]"
                   src={isFullscreen ? reduzirTela : telaCheia}
                   alt={isFullscreen ? "Sair da Tela Cheia" : "Tela Cheia"}
                 />
               </button>
-
-              {/* Seu jogo */}
-              <Interface />
             </div>
           </PipelineProvider>
         </GameProvider>
       </DadosEconomyGlobalProvider>
-    </QueryClientProvider>
+      </QueryClientProvider>
+    </MotionConfig>
   );
 }
 

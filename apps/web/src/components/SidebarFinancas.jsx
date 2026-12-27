@@ -1,5 +1,6 @@
 import React, { useContext, useMemo, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Inbox, Star } from "lucide-react";
+import { StorageCategoryIcon } from "./ui";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 
 import { useGame }                    from "./GameContext";
@@ -14,7 +15,6 @@ import energia     from "../../public/outrasImagens/setores/torre-eletrica.png";
 import useSound from "use-sound";
 import openAudio from "../../public/sounds/openAudio.mp3";
 import { Tooltip } from "react-tooltip";
-import "react-tooltip/dist/react-tooltip.css";
 import { BusinessLicence } from "./BusinessLicence";
 import closeAudio from "../../public/sounds/closeAudio.mp3";
  import fechar from "../../public/outrasImagens/fechar.png";
@@ -28,12 +28,12 @@ import closeAudio from "../../public/sounds/closeAudio.mp3";
     const setores = [
         {
             id: "carteira",
-            corClasse: "bg-[#934CFF]",
+            corClasse: "bg-brand-vivid",
             //   img: Carteira,
-            cor1: "#350973 ",
-            cor2: "#4C14A9 ",
-            cor3: "#6A00FF ",
-            cor4: "#934CFF ",
+            cor1: "rgb(var(--surface-panel))",
+            cor2: "rgb(var(--brand-shell))",
+            cor3: "rgb(var(--brand-electric))",
+            cor4: "rgb(var(--brand-vivid))",
         },
 
         // { id: "mapa", corClasse: "bg-[#E60000]", img: maps, cor1: "#6A00FF ", cor2: "#6A00FF ", cor3:  "bg-gradient-to-br from-[#6A00FF] to-[#E60000]", cor4: "#6A00FF ", },
@@ -47,26 +47,26 @@ import closeAudio from "../../public/sounds/closeAudio.mp3";
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
 const SETORES    = ["agricultura", "tecnologia", "industria", "comercio", "imobiliario", "energia"];
+const withAlpha = (color, hexAlpha) => {
+  if (!color) return color;
+  const m = color.match(/^rgb\(var\((--[\w-]+)\)\)$/);
+  if (m) return `rgb(var(${m[1]}) / ${(parseInt(hexAlpha, 16) / 255).toFixed(4)})`;
+  return `${color}${hexAlpha}`;
+};
 const IMAGENS    = { agricultura, tecnologia, industria, comercio, imobiliario, energia };
+
+const DECLINIO_CFG = { bg: "#FF6B00", label: "Declínio", dot: "#ffaa55" };
 
 const ECO_CONFIG = {
     "recessão":    { bg: "#FF0000", label: "Recessão",    dot: "#ff6666" },
-    "declinio":    { bg: "#FF6B00", label: "Declínio",    dot: "#ffaa55" },
+    "declinio":    DECLINIO_CFG,
+    "declínio":    DECLINIO_CFG,
     "estável":     { bg: "#EEAD2D", label: "Estável",     dot: "#ffe08a" },
     "progressiva": { bg: "#7BC142", label: "Progressiva", dot: "#b8e06a" },
     "aquecida":    { bg: "#00843D", label: "Aquecida",    dot: "#4dd890" },
 };
 
-const CAT_ICONS = {
-    "agrícolas secos":        "🌾", "biomassa / orgânicos":   "🌱",
-    "produtos manufaturados": "📦", animais:                  "🐄",
-    perecíveis:               "🥩", "componentes eletrônicos":"🔌",
-    "bens de alto valor":     "💎", "componentes industriais":"⚙️",
-    químicos:                 "🧪", minério:                  "🪨",
-    fluidos:                  "💧", veículos:                 "🚗",
-    aeronaves:                "✈️", energia:                  "⚡",
-    "produtos digitais":      "💾", "materiais sensíveis":    "⚠️",
-};
+// CAT_ICONS migrado para <StorageCategoryIcon />
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -93,7 +93,7 @@ function Section({ dot, title, badge, children, defaultOpen = true }) {
             <button onClick={() => setOpen(v => !v)} style={{
                 width: "100%", display: "flex", alignItems: "center", gap: 7,
                 padding: "8px 11px", border: "none", cursor: "pointer",
-                background: "rgba(0,0,0,.18)", fontFamily: "inherit",
+                background: "rgba(0,0,0,.18)",
                 borderBottom: open ? "1px solid rgba(255,255,255,.05)" : "none",
             }}>
                 <div style={{
@@ -101,7 +101,7 @@ function Section({ dot, title, badge, children, defaultOpen = true }) {
                     background: dot, boxShadow: `0 0 5px ${dot}`, flexShrink: 0,
                 }} />
                 <span style={{
-                    fontSize: 9, fontWeight: 800, letterSpacing: ".14em",
+                    fontSize: 10, fontWeight: 800, letterSpacing: ".14em",
                     textTransform: "uppercase", color: "rgba(255,255,255,.42)",
                     flex: 1, textAlign: "left",
                 }}>
@@ -109,7 +109,7 @@ function Section({ dot, title, badge, children, defaultOpen = true }) {
                 </span>
                 {badge != null && (
                     <span style={{
-                        fontSize: 8, fontWeight: 900, padding: "1px 6px", borderRadius: 99,
+                        fontSize: 10, fontWeight: 900, padding: "1px 6px", borderRadius: 99,
                         background: "rgba(255,255,255,.08)", color: "rgba(255,255,255,.35)",
                         marginRight: 4,
                     }}>
@@ -129,7 +129,7 @@ function Section({ dot, title, badge, children, defaultOpen = true }) {
 
 function Bar({ value, max, color = "#FFD966" }) {
     const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0;
-    const c   = pct >= 90 ? "#ff4d4d" : pct >= 70 ? "#FFD700" : color;
+    const c   = pct >= 90 ? "#ff4d4d" : pct >= 70 ? "rgb(var(--signal-warning))" : color;
     return (
         <div style={{
             width: "100%", height: 4,
@@ -137,7 +137,7 @@ function Bar({ value, max, color = "#FFD966" }) {
         }}>
             <div style={{
                 width: `${pct}%`, height: "100%", background: c,
-                borderRadius: 99, boxShadow: `0 0 5px ${c}88`, transition: "width .4s",
+                borderRadius: 99, boxShadow: `0 0 5px ${withAlpha(c, '88')}`, transition: "width .4s",
             }} />
         </div>
     );
@@ -195,8 +195,8 @@ const atualizarDados = useCentralStore((s) => s.atualizarDados);
                             </div>
 
                             <Tooltip id={`sb-eco-${setor}`}
-                                style={{ background: "#fff", color: "#350973", borderRadius: 8, fontWeight: 700, fontSize: 12 }}
-                                border="1px solid #350973"
+                                style={{ background: "rgb(var(--text-primary))", color: "rgb(var(--surface-panel))", borderRadius: 8, fontWeight: 700, fontSize: 12 }}
+                                border="1px solid rgb(var(--surface-panel))"
                                 html={`
                                     <b>${setor.charAt(0).toUpperCase() + setor.slice(1)}</b> — ${estado}<br/>
                                     <span style="font-size:11px;opacity:.65">
@@ -229,7 +229,7 @@ function SecaoFinancas({ economiaSetores }) {
         { label: "Faturamento",   value: fmtBRL(fat),    color: "#34d399", sign: "+" },
         { label: "Despesas",      value: fmtBRL(imp),    color: "#f87171", sign: "−" },
         { label: "Lucro líquido", value: fmtBRL(lucro),  color: lucro >= 0 ? "#a78bfa" : "#fb923c", sign: "=" },
-        ...(dia > 270 ? [{ label: "Imposto anual", value: fmtBRL(impAnual), color: "#fbbf24", sign: "★" }] : []),
+        ...(dia > 270 ? [{ label: "Imposto anual", value: fmtBRL(impAnual), color: "#fbbf24", sign: <Star size={9} aria-hidden="true" /> }] : []),
     ];
 
     return (
@@ -253,7 +253,7 @@ function SecaoFinancas({ economiaSetores }) {
                                 {label}
                             </span>
                         </div>
-                        <span style={{ fontSize: 13, fontWeight: 900, color, letterSpacing: "-.01em" }}>
+                        <span style={{ fontSize: 13, fontWeight: 900, color, letterSpacing: "-.01em", fontVariantNumeric: "tabular-nums" }}>
                             {value}
                         </span>
                     </div>
@@ -303,7 +303,7 @@ function SecaoArmazenamento() {
             {/* barra geral */}
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
                 <span style={{
-                    fontSize: 9, color: "rgba(255,255,255,.3)",
+                    fontSize: 10, color: "rgba(255,255,255,.3)",
                     fontWeight: 700, textTransform: "uppercase", letterSpacing: ".1em",
                 }}>
                     Geral
@@ -321,15 +321,15 @@ function SecaoArmazenamento() {
                         <div key={cat}>
                             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 2 }}>
                                 <span style={{
-                                    fontSize: 9, color: "rgba(255,255,255,.4)",
+                                    fontSize: 10, color: "rgba(255,255,255,.4)",
                                     display: "flex", alignItems: "center", gap: 3,
                                 }}>
-                                    {CAT_ICONS[cat] || "📦"}
+                                    <StorageCategoryIcon category={cat} size={10} />
                                     <span style={{ textTransform: "capitalize" }}>{cat}</span>
                                 </span>
                                 <span style={{
-                                    fontSize: 9, fontWeight: 700,
-                                    color: pct >= 90 ? "#ff4d4d" : pct >= 70 ? "#FFD700" : "rgba(255,255,255,.45)",
+                                    fontSize: 10, fontWeight: 700,
+                                    color: pct >= 90 ? "#ff4d4d" : pct >= 70 ? "rgb(var(--signal-warning))" : "rgba(255,255,255,.45)",
                                 }}>
                                     {Math.round(usado)}/{total}
                                 </span>
@@ -338,7 +338,7 @@ function SecaoArmazenamento() {
                         </div>
                     ))}
                     {cats.length > 7 && (
-                        <p style={{ fontSize: 9, color: "rgba(255,255,255,.18)", textAlign: "center", fontStyle: "italic" }}>
+                        <p style={{ fontSize: 10, color: "rgba(255,255,255,.18)", textAlign: "center", fontStyle: "italic" }}>
                             +{cats.length - 7} categorias
                         </p>
                     )}
@@ -364,7 +364,7 @@ function SecaoEvento() {
                     display: "flex", alignItems: "center", gap: 8,
                     padding: "4px 0",
                 }}>
-                    <span style={{ fontSize: 16, opacity: .3 }}>📭</span>
+                    <Inbox size={16} style={{ opacity: .3 }} aria-hidden="true" />
                     <span style={{ fontSize: 10, color: "rgba(255,255,255,.25)", fontWeight: 700 }}>
                         Nenhum evento ativo
                     </span>
@@ -395,13 +395,13 @@ function SecaoEvento() {
                             background: cor, boxShadow: `0 0 6px ${cor}`,
                         }} />
                         <span style={{
-                            fontSize: 9, fontWeight: 900, color: cor,
+                            fontSize: 10, fontWeight: 900, color: cor,
                             textTransform: "uppercase", letterSpacing: ".1em",
                         }}>
                             {setor}
                         </span>
                     </div>
-                    <span style={{ fontSize: 9, color: "rgba(255,255,255,.38)", fontWeight: 700 }}>
+                    <span style={{ fontSize: 10, color: "rgba(255,255,255,.38)", fontWeight: 700 }}>
                         {diasRestantes}d restantes
                     </span>
                 </div>
@@ -427,7 +427,7 @@ function SecaoEvento() {
 
                 {/* encerramento */}
                 <span style={{
-                    fontSize: 9, color: "rgba(255,255,255,.3)", fontWeight: 700,
+                    fontSize: 10, color: "rgba(255,255,255,.3)", fontWeight: 700,
                     alignSelf: "flex-end",
                 }}>
                     Encerra: dia {ev.diaFinal}
@@ -450,7 +450,7 @@ const AlertaExpansao = ({ setBusinessLicenceModal }) => {
     if (!mostrarAviso) return null;
 
     const critico = edRestantes <= 0;
-    const corAlerta = critico ? "#ff4d4d" : "#F27405";
+    const corAlerta = critico ? "#ff4d4d" : "rgb(var(--accent))";
 
     return (
         <Section dot={corAlerta} title="Gestão de Expansão" pulse={true}>
@@ -458,8 +458,8 @@ const AlertaExpansao = ({ setBusinessLicenceModal }) => {
                 onClick={() => setBusinessLicenceModal(true)}
                 className="cursor-pointer hover:brightness-125 transition-all"
                 style={{
-                    background: `${corAlerta}15`,
-                    border: `1px solid ${corAlerta}44`,
+                    background: withAlpha(corAlerta, '15'),
+                    border: `1px solid ${withAlpha(corAlerta, '44')}`,
                     borderRadius: 12, padding: "10px 12px",
                     display: "flex", flexDirection: "column", gap: 8,
                     backdropFilter: "blur(4px)"
@@ -485,7 +485,7 @@ const AlertaExpansao = ({ setBusinessLicenceModal }) => {
                     }} />
                 </div>
 
-                <span style={{ fontSize: 9, color: "rgba(255,255,255,.5)", fontWeight: 700, alignSelf: "flex-end", textTransform: "uppercase" }}>
+                <span style={{ fontSize: 10, color: "rgba(255,255,255,.5)", fontWeight: 700, alignSelf: "flex-end", textTransform: "uppercase" }}>
                     Expandir Empresa →
                 </span>
             </div>
@@ -513,7 +513,7 @@ export default function SidebarFinancas() {
       const [buttonCloseAudio] = useSound(closeAudio);
     if (businessLicenceModal === true) {
         return (
-            <div className="fixed inset-0 flex justify-center items-center z-50 bg-black/90 ">
+            <div className="fixed inset-0 flex justify-center items-center z-modal bg-black/90 ">
                 <motion.div
                     style={{ backgroundColor: setorCarteira.cor4 }}
                     initial={{ opacity: 0, scale: 0.8 }}
@@ -523,7 +523,7 @@ export default function SidebarFinancas() {
                     className="w-[80vw] h-[80vh] bg-[#F52623] p-[20px] gap-[20px] rounded-[10px] flex flex-col items-center relative "
                 >
                     <button
-                        className="bg-laranja absolute top-[-20px] right-[-20px] w-[40px] h-[40px] flex justify-center items-center rounded-[10px] hover:bg-[#E56100] active:scale-95"
+                        className="bg-laranja absolute top-[-20px] right-[-20px] w-[40px] h-[40px] flex justify-center items-center rounded-[10px] hover:bg-accent-hover active:scale-95"
                         onClick={() => {
                             setBusinessLicenceModal(false), buttonCloseAudio();
                         }}
@@ -534,7 +534,7 @@ export default function SidebarFinancas() {
                         style={{ backgroundColor: setorCarteira.cor1 }}
                         className="flex shadow-xl justify-center items-center w-[100%] h-[15%]  rounded-[20px] self-center "
                     >
-                        <h1 className="text-center text-white text-[40px] fonteBold">
+                        <h1 className="text-center text-white text-[40px] font-bold">
                             Licenças empresariais
                         </h1>
                     </div>

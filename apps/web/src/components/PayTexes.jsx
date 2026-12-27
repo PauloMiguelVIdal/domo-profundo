@@ -2,12 +2,16 @@ import { useContext, useEffect, useState } from "react";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import despesasImg from "../../public/outrasImagens/despesas.png";
 import { Tooltip } from "react-tooltip";
-import "react-tooltip/dist/react-tooltip.css";
 import useSound from "use-sound";
 import audioCoin from "../../public/sounds/cash-register-kaching-376867.mp3";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useCentralStore } from "../stores/useCentralStore";
-import { useUiStore } from "../stores/uiStore";
+import {
+  selectIsBackendBootstrapping,
+  selectIsBackendOnline,
+  selectIsOfflineMode,
+  useUiStore,
+} from "../stores/uiStore";
 import { EDIFICIOS_FINAIS_ESTATICOS, EDIFICIOS_BASE_ESTATICOS } from "../stores/dadosEstáticos";
 import { usePayMonthlyExpensesMutation } from "../hooks/useGameApi";
 import { applyAuthoritativeSaveToLegacyStores } from "../lib/stateAdapter";
@@ -30,15 +34,15 @@ const FATOR_ECONOMIA = {
 const fatorEco = (estado) => FATOR_ECONOMIA[(estado || "").toLowerCase()] ?? 1.0;
 
 const tooltipStyle = {
-  backgroundColor: "#FFFFFF",
-  color: "#350973",
+  backgroundColor: "rgb(var(--text-primary))",
+  color: "rgb(var(--surface-panel))",
   borderRadius: "6px",
   padding: "6px 10px",
   fontWeight: "600",
   fontSize: "14px",
 };
 const TooltipPadrao = ({ id }) => (
-  <Tooltip id={id} style={tooltipStyle} border="1px solid #350973" />
+  <Tooltip id={id} style={tooltipStyle} border="1px solid rgb(var(--surface-panel))" />
 );
 
 export default function PayTexes() {
@@ -66,10 +70,11 @@ export default function PayTexes() {
   } = useContext(DadosEconomyGlobalContext);
 
   // ── Backend autoritativo (Fase 5B) ────────────────────────
-  const backendStatus = useUiStore((s) => s.backendStatus);
   const activeSaveId = useUiStore((s) => s.activeSaveId);
   const payMonthlyMutation = usePayMonthlyExpensesMutation();
-  const isBackendOnline = backendStatus === "online" && Boolean(activeSaveId);
+  const isBackendOnline = useUiStore(selectIsBackendOnline);
+  const isOfflineMode = useUiStore(selectIsOfflineMode);
+  const isBackendBootstrapping = useUiStore(selectIsBackendBootstrapping);
 
   const [isNKeyDown, setIsNKeyDown] = useState(false);
   const [audioPay] = useSound(audioCoin);
@@ -110,7 +115,7 @@ export default function PayTexes() {
 
   // ── Cálculo de impostos diário/mensal pré-270 (apenas modo offline) ──────
   useEffect(() => {
-    if (isBackendOnline || dia >= 270) return;
+    if (!isOfflineMode || dia >= 270) return;
 
     let impostoFixoTotal = 0;
     let impostoFaturamentoMensal = 0;
@@ -155,11 +160,11 @@ export default function PayTexes() {
       impostoFaturamentoMensal,
       impostoSobreFaturamentoDiário: impostoDiarioTotal - impostoFixoTotal,
     });
-  }, [dia]);
+  }, [isOfflineMode, dia]);
 
   // ── Zerando dados das lojas base no dia 269 (apenas modo offline) ────────
   useEffect(() => {
-    if (isBackendOnline || dia !== 269) return;
+    if (!isOfflineMode || dia !== 269) return;
     const updates = TODAS_LOJAS.map((loja) => [
       ["edificiosBase", loja],
       {
@@ -171,11 +176,11 @@ export default function PayTexes() {
       },
     ]);
     atualizarLote(updates);
-  }, [dia]);
+  }, [isOfflineMode, dia]);
 
   // ── Gatilho de despesas mensais (apenas modo offline) ────────────────────
   useEffect(() => {
-    if (isBackendOnline) return;
+    if (!isOfflineMode) return;
     if (dia % 30 === 0) {
       atualizarDados("despesas", {
         ...despesas,
@@ -184,7 +189,7 @@ export default function PayTexes() {
         proximoPagamento: "30",
       });
     }
-  }, [isBackendOnline, despesas.proximoPagamento]);
+  }, [isOfflineMode, despesas.proximoPagamento]);
 
   useEffect(() => {
     if (
@@ -198,14 +203,14 @@ export default function PayTexes() {
 
   // ── Contador de dias para próximo pagamento (apenas modo offline) ────────
   useEffect(() => {
-    if (isBackendOnline) return;
+    if (!isOfflineMode) return;
     const proximoDia = dia % 30 === 0 ? 0 : 30 - (dia % 30);
     atualizarDados("despesas", { ...despesas, proximoPagamento: proximoDia });
-  }, [isBackendOnline, dia]);
+  }, [isOfflineMode, dia]);
 
   // ── Faturamento + impostos pós-270 (apenas modo offline) ─────────────────
   useEffect(() => {
-    if (isBackendOnline || dia < 270) return;
+    if (!isOfflineMode || dia < 270) return;
 
     let faturamentoTotalDiario = 0;
     let impostoDiarioTotal = 0;
@@ -354,11 +359,11 @@ export default function PayTexes() {
     if (faturamentoTotalDiario > 0) {
       atualizarEcoCallback("saldo", (saldoAtual) => (saldoAtual ?? 0) + faturamentoTotalDiario);
     }
-  }, [dia]);
+  }, [isOfflineMode, dia]);
 
   // ── Pagar despesas mensais ────────────────────────────────
   const PagarDespesas = async () => {
-    if (despesas.despesasPagas) return;
+    if (despesas.despesasPagas || isBackendBootstrapping) return;
 
     if (isBackendOnline && activeSaveId) {
       try {
@@ -395,16 +400,16 @@ export default function PayTexes() {
   <p>Clique aqui para pagar as despesas mensais. (S)</p>
   <p style="margin-top:4px;">Detalhes dos impostos:</p>
   <p><p/>
-  <p style="margin-left:10px;">Imposto Anual Acumulado: R$ ${(economiaSetores.valorImpostoAnual || 0).toFixed(2)}</p>
-  <p style="margin-left:10px;">Imposto Fixo Mensal: R$ ${(economiaSetores.imposto?.impostoFixoMensal || 0).toFixed(2)}</p>
-  <p style="margin-left:10px;">Imposto sobre Faturamento: R$ ${(economiaSetores.imposto?.impostoFaturamentoMensal || 0).toFixed(2)}</p>
-  <p style="margin-left:10px;">Total Mensal: R$ ${(economiaSetores.imposto?.impostoMensal || 0).toFixed(2)}</p>
+  <p style="margin-left:10px;font-variant-numeric:tabular-nums;">Imposto Anual Acumulado: R$ ${(economiaSetores.valorImpostoAnual || 0).toFixed(2)}</p>
+  <p style="margin-left:10px;font-variant-numeric:tabular-nums;">Imposto Fixo Mensal: R$ ${(economiaSetores.imposto?.impostoFixoMensal || 0).toFixed(2)}</p>
+  <p style="margin-left:10px;font-variant-numeric:tabular-nums;">Imposto sobre Faturamento: R$ ${(economiaSetores.imposto?.impostoFaturamentoMensal || 0).toFixed(2)}</p>
+  <p style="margin-left:10px;font-variant-numeric:tabular-nums;">Total Mensal: R$ ${(economiaSetores.imposto?.impostoMensal || 0).toFixed(2)}</p>
 </div>`;
 
   return (
-    <div className="flex justify-center items-center bg-[#6411D9] w-full rounded-[10px] relative">
+    <div className="flex justify-center items-center bg-accent-strong w-full rounded-[10px] relative">
       <div className="flex justify-center items-center w-[50px]">
-        <h2 className="text-white text-[20px] fonteBold">
+        <h2 className="text-white text-[20px] font-bold">
           {despesas.proximoPagamento}
         </h2>
       </div>
@@ -412,7 +417,7 @@ export default function PayTexes() {
         data-tooltip-id="tooltip-despesas"
         data-tooltip-html={tooltipText}
         className="h-[50px] aspect-square rounded-[10px] flex items-center justify-center"
-        style={{ backgroundColor: diaPag ? "#F27405" : "#ebac75ff" }}
+        style={{ backgroundColor: diaPag ? "rgb(var(--accent))" : "#ebac75ff" }}
         onClick={realizarPag}
       >
         <img className="h-[70%] aspect-square" src={despesasImg} alt="despesas" />
@@ -423,12 +428,12 @@ export default function PayTexes() {
           <span className="relative flex size-3">
             <span
               className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
-                despesas.despesasPagas ? "bg-[#008000]" : "bg-[#FF0000]"
+                despesas.despesasPagas ? "bg-[#008000]" : "bg-state-danger"
               }`}
             />
             <span
               className={`relative inline-flex size-3 rounded-full ${
-                despesas.despesasPagas ? "bg-[#008000]" : "bg-[#FF0000]"
+                despesas.despesasPagas ? "bg-[#008000]" : "bg-state-danger"
               }`}
             />
           </span>

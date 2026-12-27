@@ -100,7 +100,7 @@ export default function HubManagement({ edificioInicial = null }) {
   }
 
   return (
-    <div className="h-[70vh] bg-[#6A00FF] rounded-[1rem]">
+    <div className="h-[70vh] bg-brand-electric rounded-[1rem]">
       <div className="w-full justify-between bg-white/10 backdrop-blur-xl border border-white/20 rounded-[1rem] shadow-2xl overflow-hidden flex flex-col h-full">
         
         {/* HEADER */}
@@ -126,7 +126,7 @@ export default function HubManagement({ edificioInicial = null }) {
                   className={`
                     flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all duration-200
                     ${selectedSector === s.id
-                      ? "bg-white text-[#350973] shadow-md scale-105"
+                      ? "bg-white text-surface-panel shadow-md scale-105"
                       : "text-white/60 hover:text-white hover:bg-white/10"}
                   `}
                 >

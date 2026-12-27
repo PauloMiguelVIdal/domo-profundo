@@ -5,13 +5,11 @@ import LojaMImg from "../../public/outrasImagens/lojaM.png";
 import LojaGImg from "../../public/outrasImagens/lojaG.png";
 import DolarImg from "../../public/outrasImagens/simbolo-do-dolar.png";
 import porcem from "../../public/outrasImagens/simbolo-de-porcentagem.png";
-import mais from "../../public/outrasImagens/botao-de-simbolo-de-mais.png";
-import menos from "../../public/outrasImagens/simbolo-de-menos.png";
+import { Stepper } from "./ui";
 import { Statistic } from "./statistic";
 import SidebarCard from "./SidebarCards";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import { Tooltip } from "react-tooltip";
-import "react-tooltip/dist/react-tooltip.css";
 import useSound from "use-sound";
 import constructorAudio from "../../public/sounds/constructAudio.mp3";
 import alertAudio from "../../public/sounds/alertAudio.mp3";
@@ -37,8 +35,8 @@ const M_NEC_T  = EDIFICIOS_BASE_ESTATICOS.lojasM.quantidadeNecTerreno; // 2
 const G_NEC_T  = EDIFICIOS_BASE_ESTATICOS.lojasG.quantidadeNecTerreno; // 3
 
 const tooltipStyle = {
-  backgroundColor: "#FFFFFF",
-  color: "#350973",
+  backgroundColor: "rgb(var(--text-primary))",
+  color: "rgb(var(--surface-panel))",
   borderRadius: "6px",
   padding: "6px 10px",
   fontWeight: "600",
@@ -46,7 +44,7 @@ const tooltipStyle = {
 };
 
 const TooltipPadrao = ({ id }) => (
-  <Tooltip id={id} style={tooltipStyle} border="1px solid #350973" />
+  <Tooltip id={id} style={tooltipStyle} border="1px solid rgb(var(--surface-panel))" />
 );
 
 const formatarNumero = (num) => {
@@ -60,8 +58,8 @@ const formatarNumero = (num) => {
 
 export function getBotaoCompraStyle({ podeComprar }) {
   return {
-    backgroundColor: podeComprar ? "#F27405" : "#ebac75ff",
-    color: "#fff",
+    backgroundColor: podeComprar ? "rgb(var(--accent))" : "#ebac75ff",
+    color: "rgb(var(--text-primary))",
     border: "none",
     borderRadius: "8px",
     fontWeight: 600,
@@ -73,39 +71,14 @@ export function getBotaoCompraStyle({ podeComprar }) {
 
 function SeletorQuantidade({ quantidade, onDiminuir, onAumentar, prefixoTooltip }) {
   return (
-    <div className="flex items-center mt-1">
-      <div
-        data-tooltip-id={prefixoTooltip ? `${prefixoTooltip}-diminuir` : undefined}
-        data-tooltip-html={prefixoTooltip ? "Diminuir quantidade" : undefined}
-      >
-        <button
-          type="button"
-          onClick={onDiminuir}
-          className="bg-[#6411D9] hover:bg-[#834EDB] w-6 h-6 sm:w-7 sm:h-7 rounded sm:rounded-[5px] flex items-center justify-center cursor-pointer transition-colors"
-        >
-          <img src={menos} width={12} height={12} alt="-" />
-        </button>
-      </div>
-      <div
-        data-tooltip-id={prefixoTooltip ? `${prefixoTooltip}-quantidade` : undefined}
-        data-tooltip-html={prefixoTooltip ? "Quantidade selecionada" : undefined}
-        className="mx-2 bg-[#350973] w-6 h-6 sm:w-7 sm:h-7 rounded sm:rounded-[5px] flex items-center justify-center"
-      >
-        <span className="text-white font-bold text-xs sm:text-sm">{quantidade}</span>
-      </div>
-      <div
-        data-tooltip-id={prefixoTooltip ? `${prefixoTooltip}-aumentar` : undefined}
-        data-tooltip-html={prefixoTooltip ? "Aumentar quantidade" : undefined}
-      >
-        <button
-          type="button"
-          onClick={onAumentar}
-          className="bg-[#6411D9] hover:bg-[#834EDB] w-6 h-6 sm:w-7 sm:h-7 rounded sm:rounded-[5px] flex items-center justify-center cursor-pointer transition-colors"
-        >
-          <img src={mais} width={12} height={12} alt="+" />
-        </button>
-      </div>
-    </div>
+    <Stepper
+      size="compact"
+      value={quantidade}
+      min={1}
+      onDecrement={onDiminuir}
+      onIncrement={onAumentar}
+      tooltipPrefix={prefixoTooltip}
+    />
   );
 }
 
@@ -132,11 +105,11 @@ function CardImovelCompacto({
       <div className="flex-1 flex flex-row">
         <div className="flex-1 mr-4 flex flex-col justify-between">
           <div className="flex justify-between">
-            <div className="w-[70%] bg-[#F27405] rounded-[5px] p-2">
+            <div className="w-[70%] bg-accent rounded-[5px] p-2">
               <span className="text-white font-bold text-base pl-[5px] block">{titulo}</span>
             </div>
             <div
-              className="w-[25%] bg-[#6411D9] rounded-[10px] border-2 border-[#F27405] flex justify-center items-center"
+              className="w-[25%] bg-accent-strong rounded-[10px] border-2 border-accent flex justify-center items-center"
               data-tooltip-id={`${tooltipPrefix}-posse`}
               data-tooltip-html={tooltipPosse}
             >
@@ -146,7 +119,7 @@ function CardImovelCompacto({
 
           <div className="flex justify-between mt-1">
             <div
-              className="w-[50%] mt-1 bg-[#6411D9] rounded-[2px] flex justify-between items-center px-2 py-0.5"
+              className="w-[50%] mt-1 bg-accent-strong rounded-[2px] flex justify-between items-center px-2 py-0.5"
               data-tooltip-id={`${tooltipPrefix}-preco`}
               data-tooltip-html={tooltipPreco}
             >
@@ -218,7 +191,7 @@ function CardImovelPre270({
     <div className="flex flex-col p-4 bg-[#290064] rounded-[20px] mb-4 min-h-[20vh] max-w-[400px] relative w-[90vw] sm:w-[60vw] md:w-[30vw] lg:w-[20vw] shadow-xl">
       <div className="flex-1 flex flex-row">
         <div className="flex-1 mr-4 flex flex-col justify-between">
-          <div className="bg-[#F27405] rounded-[5px] p-2">
+          <div className="bg-accent rounded-[5px] p-2">
             <span className="text-white font-bold text-base block">{titulo}</span>
           </div>
           <div
@@ -226,7 +199,7 @@ function CardImovelPre270({
             data-tooltip-id={`${tooltipPrefix}-preco`}
             data-tooltip-html={tooltipPreco}
           >
-            <div className="bg-[#6411D9] rounded-[2px] flex justify-between items-center px-2 py-0.5">
+            <div className="bg-accent-strong rounded-[2px] flex justify-between items-center px-2 py-0.5">
               <span className="text-white font-bold text-base">{labelPreco}</span>
               <span className="text-white font-bold text-base">{formatarNumero(precoUnitario)}</span>
             </div>
@@ -236,7 +209,7 @@ function CardImovelPre270({
             data-tooltip-id={`${tooltipPrefix}-total`}
             data-tooltip-html={tooltipTotal}
           >
-            <div className="bg-[#350973] rounded-[5px] h-6 sm:h-7 flex justify-between items-center px-2">
+            <div className="bg-surface-panel rounded-[5px] h-6 sm:h-7 flex justify-between items-center px-2">
               <span className="text-white font-bold text-xs sm:text-sm">Valor total</span>
               <span className="text-white font-bold text-xs sm:text-sm">
                 {formatarNumero(precoUnitario * quantidade)}
@@ -269,14 +242,14 @@ function CardImovelPre270({
         </div>
       </div>
 
-      <div className="bg-[#F27405] rounded-[20px] flex justify-between items-center px-4 py-2 mt-2 min-h-[40px]">
+      <div className="bg-accent rounded-[20px] flex justify-between items-center px-4 py-2 mt-2 min-h-[40px]">
         <div
           data-tooltip-id={incluirTooltipsExtras ? `${tooltipPrefix}-faturamento` : undefined}
           data-tooltip-html={incluirTooltipsExtras ? "Valor faturado no dia anterior" : undefined}
           className="flex items-center"
         >
           <img src={DolarImg} width={16} height={16} alt="" />
-          <span className="text-white font-bold text-base ml-2">
+          <span className="text-white font-bold text-base ml-2 tabular-nums">
             {(faturamento || 0).toLocaleString("pt-BR")}
           </span>
         </div>
@@ -285,7 +258,7 @@ function CardImovelPre270({
           data-tooltip-html={incluirTooltipsExtras ? "Rentabilidade atual" : undefined}
           className="flex items-center"
         >
-          <span className="text-white font-bold text-base mr-2">
+          <span className="text-white font-bold text-base mr-2 tabular-nums">
             {(rentabilidade || 0).toFixed(2)}
           </span>
           <img src={porcem} width={14} height={14} alt="%" />
@@ -295,7 +268,7 @@ function CardImovelPre270({
       <div
         data-tooltip-id={incluirTooltipsExtras ? `${tooltipPrefix}-posse` : undefined}
         data-tooltip-html={incluirTooltipsExtras ? "Quantidade que você possui" : undefined}
-        className="bg-[#6411D9] w-10 h-10 sm:w-12 sm:h-12 rounded-[10px] border-2 border-[#F27405] absolute -left-5 sm:-left-6 top-1/2 -translate-y-1/2 flex justify-center items-center"
+        className="bg-accent-strong w-10 h-10 sm:w-12 sm:h-12 rounded-[10px] border-2 border-accent absolute -left-5 sm:-left-6 top-1/2 -translate-y-1/2 flex justify-center items-center"
       >
         <span className="text-white font-bold text-xs sm:text-base">{posse}</span>
       </div>

@@ -7,6 +7,7 @@ import { marketPrices } from "./TablePrice";
 import { useCentralStore, EDIFICIOS_BASE_DINAMICOS, EDIFICIOS_FINAIS_DINAMICOS_INICIAL, LICENCAS_DINAMICAS_GLOBAIS } from "../stores/useCentralStore";
 import { useUiStore } from "../stores/uiStore";
 import { useGameSaveQuery } from "../hooks/useGameApi";
+import { emitVisualEffect } from "../lib/visualEffectsBus";
 import {
     buildLegacyInventoryFromSave,
     buildLegacyMarketTransactionsFromSave,
@@ -14,6 +15,14 @@ import {
     buildLegacySalesContractsByBuildingFromSave,
     buildLegacySellQueueFromSave,
 } from "../lib/stateAdapter";
+import {
+    applyStockOutputs,
+    stepProductionQueueTransition,
+    stepSalesContractsTransition,
+    stepSellQueueTransition,
+    tryAcceptSalesContractTransition,
+    tryStartSaleTransition,
+} from "../lib/gameContextTransitions";
 import {
   EDIFICIOS_FINAIS_ESTATICOS,
   LICENCAS_ESTATICAS,
@@ -44,7 +53,7 @@ export const CUSTO_POR_SLOT = {
 };
 
  export const storageProfiles = {
-        // 🌱 AGRÍCOLA / BIOLÓGICO
+        // AGRÍCOLA / BIOLÓGICO
         plantaçãoDeGrãos: {
             nome: "Plantação De Grãos",
             tipo: "dedicado",
@@ -729,7 +738,7 @@ export function calcularCustoStorageCadeia(slotsNecessarios, EDIFICIOS_BASE_DINA
 
     Object.entries(slotsNecessarios).forEach(([cat, info]) => {
         const slots = info?.slots || 0;
-        const produtos = info?.produtos || []; // ✅ IMPORTANTE
+        const produtos = info?.produtos || []; // IMPORTANTE
 
         const globalCat = storageGlobal[cat] || { total: 0, edificios: [] };
         const capDisp = globalCat.total;
@@ -746,7 +755,7 @@ export function calcularCustoStorageCadeia(slotsNecessarios, EDIFICIOS_BASE_DINA
 
         detalhePorCategoria[cat] = {
             slots,
-            produtos, // ✅ AGORA EXISTE
+            produtos, // AGORA EXISTE
             capDisp,
             proporcao: parseFloat((proporcao * 100).toFixed(1)),
             ok: capDisp >= slots,
@@ -771,12 +780,7 @@ export function calcularStoragePorCadeia(steps, EDIFICIOS_BASE_DINAMICOS, produc
     steps.forEach(step => {
         if (step.tipo !== "producao" || !step.formulaId) return;
 
-        // Resolve fórmula pelo id
-        const FORMULAS_EDIFICIOS_LOCAL = (() => {
-            try { return require ? require("./productionFormulasConfig").FORMULAS_EDIFICIOS : []; } catch { return []; }
-        })();
-
-        // Lookup direto via FORMULAS_EDIFICIOS (importado no GameContext via uso)
+        // Lookup direto via FORMULAS_EDIFICIOS (importado no topo via ESM)
         // Vamos usar apenas productsCatalog que já temos como parâmetro
     });
 
@@ -882,8 +886,6 @@ export function calcularStorageAgregadoCadeias(pipelines, EDIFICIOS_BASE_DINAMIC
 
 
 export function GameProvider({ children }) {
-    const liquidadoRefPersist = useRef(0);
- const outputsPendentesRef = useRef([]);
     // Dentro do GameProvider, adicione:
     // const { dados } = useContext(CentraldeDadosContext);
     const { economiaSetores, setEconomiaSetores, atualizarEco, atualizarEcoCallback } = useContext(
@@ -898,9 +900,17 @@ export function GameProvider({ children }) {
     const [pendingSettlements, setPendingSettlements] = useState([]);
 
     const [productionQueue, setProductionQueue] = useState([]);
+    const productionQueueRef = useRef(productionQueue);
+    productionQueueRef.current = productionQueue;
+
     const [sellQueue, setSellQueue] = useState([]);
+    const sellQueueRef = useRef(sellQueue);
+    sellQueueRef.current = sellQueue;
 
     const [salesContracts, setSalesContracts] = useState({});
+    const salesContractsRef = useRef(salesContracts);
+    salesContractsRef.current = salesContracts;
+
     const [contratosEdificios, setContratosEdificios] = useState({});
 
     function getOuGerarContratos(edificioConfig, diaAtual, buildingCount = 1, level = 1) {
@@ -934,26 +944,20 @@ export function GameProvider({ children }) {
         return novosContratos;
     }
 
-    function acceptSalesContract(type, contract, removeProduct) {
-        setSalesContracts(prev => {
-            const current = prev[type];
+    function acceptSalesContract(type, contract) {
+        const result = tryAcceptSalesContractTransition(
+            salesContractsRef.current,
+            stockRef.current,
+            type,
+            contract
+        );
+        if (!result.accepted) return false;
 
-            if (current.active) return prev;
-
-            removeProduct(contract.productId, contract.quantidade);
-
-            return {
-                ...prev,
-                [type]: {
-                    active: {
-                        ...contract,
-                        diasRestantes: contract.diasTotais,
-                        status: "em_andamento",
-                    },
-                    available: [],
-                },
-            };
-        });
+        stockRef.current = result.nextStock;
+        salesContractsRef.current = result.nextSalesContracts;
+        setStock(result.nextStock);
+        setSalesContracts(result.nextSalesContracts);
+        return true;
     }
 
     function setAvailableSalesContracts(type, contracts) {
@@ -967,28 +971,15 @@ export function GameProvider({ children }) {
     }
 
     function processarContratosVenda() {
-        setSalesContracts(prev => {
-            const next = structuredClone(prev);
-            const settlements = [];
+        const { nextSalesContracts, settlements } = stepSalesContractsTransition(
+            salesContractsRef.current
+        );
+        salesContractsRef.current = nextSalesContracts;
+        setSalesContracts(nextSalesContracts);
 
-            Object.entries(next).forEach(([type, data]) => {
-                const contract = data.active;
-                if (!contract) return;
-
-                if (contract.diasRestantes > 1) {
-                    contract.diasRestantes -= 1;
-                } else {
-                    settlements.push(contract.valorTotal);
-                    data.active = null;
-                }
-            });
-
-            if (settlements.length > 0) {
-                setPendingSettlements(prev => [...prev, ...settlements]);
-            }
-
-            return next;
-        });
+        if (settlements.length > 0) {
+            setPendingSettlements(prev => [...prev, ...settlements]);
+        }
     }
 
     useEffect(() => {
@@ -997,6 +988,7 @@ export function GameProvider({ children }) {
         const total = pendingSettlements.reduce((s, v) => s + v, 0);
 
         atualizarEco("saldo", economiaSetores.saldo + total);
+        if (total > 0) emitVisualEffect("sale:credited", { amount: total });
 
         setPendingSettlements([]);
     }, [pendingSettlements]);
@@ -1013,6 +1005,8 @@ export function GameProvider({ children }) {
         // biomassa: 200,
         // aviao: 1,
     });
+    const stockRef = useRef(stock);
+    stockRef.current = stock;
 
     const [marketTransactions, setMarketTransactions] = useState([]);
     const marketTransactionsRef = useRef(marketTransactions);
@@ -1033,12 +1027,18 @@ export function GameProvider({ children }) {
         if (lastHydratedMarketVersionRef.current === token) return;
         lastHydratedMarketVersionRef.current = token;
 
-        setStock(buildLegacyInventoryFromSave(save));
+        const syncedStock = buildLegacyInventoryFromSave(save);
+        stockRef.current = syncedStock;
+        setStock(syncedStock);
         const syncedOrders = buildLegacyMarketTransactionsFromSave(save);
         marketTransactionsRef.current = syncedOrders;
         setMarketTransactions(syncedOrders);
-        setProductionQueue(buildLegacyProductionQueueFromSave(save));
-        setSellQueue(buildLegacySellQueueFromSave(save));
+        const syncedProductionQueue = buildLegacyProductionQueueFromSave(save);
+        productionQueueRef.current = syncedProductionQueue;
+        setProductionQueue(syncedProductionQueue);
+        const syncedSellQueue = buildLegacySellQueueFromSave(save);
+        sellQueueRef.current = syncedSellQueue;
+        setSellQueue(syncedSellQueue);
         setContratosEdificios(buildLegacySalesContractsByBuildingFromSave(save));
     }, [isBackendOnline, saveQuery.data]);
 
@@ -1490,10 +1490,12 @@ function registrarVendaMercado(produtoId, quantidade, valorTotal) {
     function addProduct(productId, amount = 1) {
         if (!canAddProduct(productId, amount)) return false;
 
-        setStock(prev => ({
-            ...prev,
-            [productId]: (prev[productId] || 0) + amount,
-        }));
+        const nextStock = {
+            ...stockRef.current,
+            [productId]: (stockRef.current[productId] || 0) + amount,
+        };
+        stockRef.current = nextStock;
+        setStock(nextStock);
 
         return true;
     }
@@ -1540,15 +1542,15 @@ function registrarVendaMercado(produtoId, quantidade, valorTotal) {
     }, [stock]);
 
     function removeProduct(productId, amount = 1) {
-        setStock(prev => {
-            const current = prev[productId] || 0;
-            if (current < amount) return prev;
+        const current = stockRef.current[productId] || 0;
+        if (current < amount) return;
 
-            return {
-                ...prev,
-                [productId]: current - amount,
-            };
-        });
+        const nextStock = {
+            ...stockRef.current,
+            [productId]: current - amount,
+        };
+        stockRef.current = nextStock;
+        setStock(nextStock);
     }
 
     /* =========================
@@ -1556,35 +1558,18 @@ function registrarVendaMercado(produtoId, quantidade, valorTotal) {
     ========================= */
     // No GameContext.jsx
     function processSellQueue(faturamentoDiario = 0) {
-        liquidadoRefPersist.current = 0; // reseta antes
+        const { nextSellQueue, totalCredit } = stepSellQueueTransition(sellQueueRef.current);
+        sellQueueRef.current = nextSellQueue;
+        setSellQueue(nextSellQueue);
 
-        setSellQueue(prevSales => {
-            let total = 0;
-            const next = prevSales.reduce((acc, venda) => {
-                if (venda.diasRestantes > 1) {
-                    acc.push({ ...venda, diasRestantes: venda.diasRestantes - 1 });
-                } else {
-                    total += Number(venda.valorTotal) || 0;
-                }
-                return acc;
-            }, []);
-
-            // useRef persiste mesmo com double-invoke do Strict Mode
-            liquidadoRefPersist.current = total;
-            return next;
-        });
-
-        // Usa setTimeout(0) para garantir que o setSellQueue já commitou
-        setTimeout(() => {
-            const totalAdicionar = faturamentoDiario + liquidadoRefPersist.current;
-            console.log("💰 Liquidando:", faturamentoDiario, "+", liquidadoRefPersist.current, "=", totalAdicionar);
-            if (totalAdicionar > 0) {
-                setEconomiaSetores(prev => ({
-                    ...prev,
-                    saldo: prev.saldo + totalAdicionar
-                }));
-            }
-        }, 0);
+        const totalAdicionar = faturamentoDiario + totalCredit;
+        console.log("Liquidando:", faturamentoDiario, "+", totalCredit, "=", totalAdicionar);
+        if (totalAdicionar > 0) {
+            setEconomiaSetores(prev => ({
+                ...prev,
+                saldo: prev.saldo + totalAdicionar,
+            }));
+        }
     }
     function iniciarVendaComercial(formula, quantidade) {
         const produto = productsCatalog[formula.produto];
@@ -1660,169 +1645,101 @@ function registrarVendaMercado(produtoId, quantidade, valorTotal) {
     
     // Substitua sua função processProductions por esta no useGame
     function processarFilaUnificada() {
-        setProductionQueue(prev => {
-            const nextQueue = [];
+        const { nextProductionQueue, totalCredit, outputsToAdd } = stepProductionQueueTransition(
+            productionQueueRef.current
+        );
+        productionQueueRef.current = nextProductionQueue;
+        setProductionQueue(nextProductionQueue);
 
-            prev.forEach(item => {
-                if (item.diasRestantes > 1) {
-                    // Ainda em tempo de espera: apenas reduz o dia
-                    nextQueue.push({ ...item, diasRestantes: item.diasRestantes - 1 });
-                } else {
-                    // O dia chegou a 0: Liquidação
-                    if (item.tipo === "venda") {
-                        // LIQUIDAÇÃO DE VENDA: Adiciona ao saldo
-                        const valorAReceber = Number(item.valorTotal) || 0;
+        if (totalCredit > 0) {
+            setEconomiaSetores(prevEco => ({
+                ...prevEco,
+                saldo: prevEco.saldo + totalCredit,
+            }));
+            console.log(`Contrato de venda finalizado: +$${totalCredit}`);
+        }
 
-                        // Usando a função de atualização de saldo do seu sistema
-                        setEconomiaSetores(prevEco => ({
-                            ...prevEco,
-                            saldo: prevEco.saldo + valorAReceber
-                        }));
-
-                        console.log(`Contrato de venda finalizado: +$${valorAReceber}`);
-                    } else {
-                        // LIQUIDAÇÃO DE PRODUÇÃO: Adiciona itens ao estoque
-                        if (item.output) {
-                            Object.entries(item.output).forEach(([prodId, qtd]) => {
-                                addProduct(prodId, qtd);
-                            });
-                        }
-                    }
-                    // Nota: Ao não dar "push" no nextQueue, o item é removido da fila
-                }
-            });
-
-            return nextQueue;
-        });
+        if (Object.keys(outputsToAdd).length > 0) {
+            const nextStock = applyStockOutputs(stockRef.current, outputsToAdd);
+            stockRef.current = nextStock;
+            setStock(nextStock);
+        }
     }
 
 
     // GameContext.jsx
 
 function startSale(contrato) {
-    if (!contrato) return;
+    const result = tryStartSaleTransition(sellQueueRef.current, stockRef.current, contrato);
+    if (!result.accepted) {
+        if (result.reason === "insufficient_stock" && contrato) {
+            const atual = stockRef.current[contrato.productId] || 0;
+            console.warn(`[startSale] Estoque insuficiente: ${atual} < ${contrato.quantidade}`);
+        }
+        return false;
+    }
 
-    setSellQueue(prev => {
-        // Impede duplicata pelo mesmo id
-        if (prev.some(v => v.id === contrato.id)) return prev;
-
-        const novaVenda = {
-            id: contrato.id,
-            formulaId: contrato.formulaId,
-            produto: contrato.productId,
-            produtoId: contrato.productId,   // ← garante ambos os campos
-            quantidade: contrato.quantidade,
-            valorTotal: contrato.valorTotal,
-            diasRestantes: contrato.prazoDias,
-            duracaoInicial: contrato.prazoDias,
-            tipo: "venda"
-        };
-
-        // Remove do estoque dentro do mesmo ciclo de estado
-        setStock(prevStock => {
-            const atual = prevStock[contrato.productId] || 0;
-            if (atual < contrato.quantidade) {
-                console.warn(`[startSale] Estoque insuficiente: ${atual} < ${contrato.quantidade}`);
-                return prevStock; // não remove se não tem estoque
-            }
-            return {
-                ...prevStock,
-                [contrato.productId]: atual - contrato.quantidade,
-            };
-        });
-
-        console.log(`✅ Contrato fechado: ${contrato.quantidade}x ${contrato.productId} — R$${contrato.valorTotal} em ${contrato.prazoDias}d`);
-        return [...prev, novaVenda];
-    });
+    stockRef.current = result.nextStock;
+    sellQueueRef.current = result.nextSellQueue;
+    setStock(result.nextStock);
+    setSellQueue(result.nextSellQueue);
+    console.log(`Contrato fechado: ${contrato.quantidade}x ${contrato.productId} — R$${contrato.valorTotal} em ${contrato.prazoDias}d`);
+    return true;
 }
 
     const processarVendas = () => {
-        setSellQueue(prev => {
-            const remaining = [];
-            prev.forEach(venda => {
-                if (venda.diasRestantes > 1) {
-                    remaining.push({ ...venda, diasRestantes: venda.diasRestantes - 1 });
-                } else {
-                    // Aqui o valorTotal DEVE existir no objeto
-                    const valorParaAdicionar = Number(venda.valorTotal) || 0;
+        const { nextSellQueue, totalCredit } = stepSellQueueTransition(sellQueueRef.current);
+        sellQueueRef.current = nextSellQueue;
+        setSellQueue(nextSellQueue);
 
-                    // Atualiza o saldo global
-                    setEconomiaSetores(prevEco => ({
-                        ...prevEco,
-                        saldo: prevEco.saldo + valorParaAdicionar
-                    }));
-
-                    console.log(`Venda finalizada: +$${valorParaAdicionar}`);
-                }
-            });
-            return remaining;
-        });
+        if (totalCredit > 0) {
+            setEconomiaSetores(prevEco => ({
+                ...prevEco,
+                saldo: prevEco.saldo + totalCredit,
+            }));
+            console.log(`Venda finalizada: +$${totalCredit}`);
+        }
     };
 
 
 
 
 function processProductions() {
-    outputsPendentesRef.current = []; // limpa antes
+    const { nextProductionQueue, outputsToAdd } = stepProductionQueueTransition(
+        productionQueueRef.current
+    );
+    productionQueueRef.current = nextProductionQueue;
+    setProductionQueue(nextProductionQueue);
 
-    setProductionQueue(prev => {
-        const next = [];
-        const outputs = [];
-
-        prev.forEach(prod => {
-            if (prod.diasRestantes > 1) {
-                next.push({ ...prod, diasRestantes: prod.diasRestantes - 1 });
-            } else {
-                outputs.push(prod.output || {});
-            }
-        });
-
-        outputsPendentesRef.current = outputs; // salva na ref
-        return next;
-    });
-
-    // Aplica o estoque usando a ref — fora do setter da fila
-    setStock(prevStock => {
-        const novoStock = { ...prevStock };
-        outputsPendentesRef.current.forEach(output => {
-            Object.entries(output).forEach(([produtoId, qtd]) => {
-                novoStock[produtoId] = (novoStock[produtoId] || 0) + qtd;
-            });
-        });
-        return novoStock;
-    });
+    if (Object.keys(outputsToAdd).length > 0) {
+        const nextStock = applyStockOutputs(stockRef.current, outputsToAdd);
+        stockRef.current = nextStock;
+        setStock(nextStock);
+    }
 
     return true;
 }
 
     function processSell() {
-        setProductionQueue(prev => {
-            const next = [];
+        const { nextProductionQueue, totalCredit, outputsToAdd } = stepProductionQueueTransition(
+            productionQueueRef.current
+        );
+        productionQueueRef.current = nextProductionQueue;
+        setProductionQueue(nextProductionQueue);
 
-            prev.forEach(prod => {
-                if (prod.diasRestantes > 1) {
-                    // Ainda em andamento
-                    next.push({ ...prod, diasRestantes: prod.diasRestantes - 1 });
-                } else {
-                    // Finalizando hoje
-                    if (prod.tipo === "venda") {
-                        // USE UMA FUNÇÃO AQUI para não pegar saldo desatualizado
-                        setEconomiaSetores(prevEco => ({
-                            ...prevEco,
-                            saldo: prevEco.saldo + (prod.valorTotal || 0)
-                        }));
-                        console.log("Venda concluída, saldo atualizado!");
-                    } else {
-                        // Produção normal
-                        Object.entries(prod.output || {}).forEach(([produto, qtd]) => {
-                            addProduct(produto, qtd);
-                        });
-                    }
-                }
-            });
+        if (totalCredit > 0) {
+            setEconomiaSetores(prevEco => ({
+                ...prevEco,
+                saldo: prevEco.saldo + totalCredit,
+            }));
+            console.log("Venda concluída, saldo atualizado!");
+        }
 
-            return next;
-        });
+        if (Object.keys(outputsToAdd).length > 0) {
+            const nextStock = applyStockOutputs(stockRef.current, outputsToAdd);
+            stockRef.current = nextStock;
+            setStock(nextStock);
+        }
     }
 
 
@@ -1887,6 +1804,7 @@ function processProductions() {
         });
 
         atualizarEco("saldo", economiaSetores.saldo + totalRecebido);
+        if (totalRecebido > 0) emitVisualEffect("sale:credited", { amount: totalRecebido });
     }
 
     function getSortedProductionQueue() {

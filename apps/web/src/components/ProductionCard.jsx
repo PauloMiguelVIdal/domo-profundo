@@ -1,5 +1,6 @@
 import { useState, useMemo, useContext } from "react";
-import { Plus, Minus, AlertCircle, ArrowRight } from "lucide-react";
+import { AlertCircle, ArrowRight } from "lucide-react";
+import { Stepper } from "./ui";
 import { useGame } from "../components/GameContext";
 import { useBuildingFromFormula } from "./useBuildingFromFormula";
 import { productsCatalog } from "../components/TablePrice";
@@ -10,7 +11,11 @@ import { useStartProductionMutation } from "../hooks/useGameApi";
 import { toCanonicalRecipeId } from "../lib/catalogBridge";
 import { applyAuthoritativeSaveToLegacyStores } from "../lib/stateAdapter";
 
-export default function ProductionCard({ formula, quantidadeReal }) { // <-- Adicionado prop
+export default function ProductionCard({
+  formula,
+  quantidadeReal,
+  edificioConfig: edificioConfigProp = null,
+}) { // <-- Adicionado prop
   const { stock, startProduction, productionQueue } = useGame();
   const { setEconomiaSetores } = useContext(DadosEconomyGlobalContext);
   const backendStatus = useUiStore((s) => s.backendStatus);
@@ -20,18 +25,23 @@ export default function ProductionCard({ formula, quantidadeReal }) { // <-- Adi
   const [quantidade, setQuantidade] = useState(1);
   const [erroServidor, setErroServidor] = useState(null);
 
-  // Passa a quantidadeReal para o hook
-  const { quantidadeAtiva, nivel, maxAcoesSimultaneas, edificio } = useBuildingFromFormula(
-    formula,
-    quantidadeReal // <-- Passando a quantidade real
-  );
+  // Passa a quantidadeReal e edificioConfig para o hook
+  const { quantidadeAtiva, nivel, maxAcoesSimultaneas, edificio, edificioConfig } =
+    useBuildingFromFormula(
+      formula,
+      quantidadeReal, // <-- Passando a quantidade real
+      edificioConfigProp
+    );
 
   const producoesAtivas = useMemo(() => {
-    if (!productionQueue || !edificio) return 0;
-    return productionQueue.filter(p =>
-      p.formulaId === formula.id && p.status === "ativa"
+    if (!productionQueue) return 0;
+    const formulaIds = new Set(
+      (edificioConfig?.formulas || [formula]).map((f) => f.id)
+    );
+    return productionQueue.filter(
+      (p) => p.status === "ativa" && formulaIds.has(p.formulaId)
     ).length;
-  }, [productionQueue, formula.id, edificio]);
+  }, [productionQueue, formula, edificioConfig]);
 
   const calcularMaximo = () => {
     // Se quantidadeAtiva for 0 (edifício não construído), retorna 0
@@ -59,7 +69,10 @@ export default function ProductionCard({ formula, quantidadeReal }) { // <-- Adi
 
     if (isBackendOnline && activeSaveId) {
       if (startProductionMutation.isPending) return;
-      const recipeId = toCanonicalRecipeId(formula.id, edificio?.nomeEdificio);
+      const recipeId = toCanonicalRecipeId(
+        formula.id,
+        edificioConfig?.nomeEdificio ?? edificio?.nome
+      );
       if (!recipeId) {
         setErroServidor("Receita não encontrada no catálogo do servidor.");
         return;
@@ -110,11 +123,11 @@ export default function ProductionCard({ formula, quantidadeReal }) { // <-- Adi
         </h3>
         <div className="flex gap-4 mt-1">
           <div className="flex flex-col">
-            <span className="text-[8px] text-white/40 uppercase font-bold tracking-widest">Estrutura</span>
+            <span className="text-[10px] text-white/40 uppercase font-bold tracking-widest">Estrutura</span>
             <span className="text-[11px] text-white/90 font-medium">Qtd: {quantidadeAtiva} • Nív: {nivel}</span>
           </div>
           <div className="flex flex-col">
-            <span className="text-[8px] text-white/40 uppercase font-bold tracking-widest">Fila</span>
+            <span className="text-[10px] text-white/40 uppercase font-bold tracking-widest">Fila</span>
             <span className="text-[11px] text-white/90 font-medium">{producoesAtivas} / {maxAcoesSimultaneas}</span>
           </div>
         </div>
@@ -125,7 +138,7 @@ export default function ProductionCard({ formula, quantidadeReal }) { // <-- Adi
 
         {/* ENTRADA */}
         <div className="flex-1 bg-black/20 rounded-xl p-3 border border-white/5">
-          <span className="text-[8px] text-white/30 uppercase font-black tracking-[0.2em] block mb-2">
+          <span className="text-[10px] text-white/30 uppercase font-black tracking-[0.2em] block mb-2">
             Entrada × {quantidade}
           </span>
           <div className="flex flex-col gap-2">
@@ -157,7 +170,7 @@ export default function ProductionCard({ formula, quantidadeReal }) { // <-- Adi
 
         {/* SAÍDA */}
         <div className="flex-1 bg-black/20 rounded-xl p-3 border border-white/5">
-          <span className="text-[8px] text-emerald-400/60 uppercase font-black tracking-[0.2em] block mb-2">
+          <span className="text-[10px] text-emerald-400/60 uppercase font-black tracking-[0.2em] block mb-2">
             Saída × {quantidade}
           </span>
           <div className="flex flex-col gap-2">
@@ -184,36 +197,19 @@ export default function ProductionCard({ formula, quantidadeReal }) { // <-- Adi
       </div>
 
       {/* SELETOR DE QUANTIDADE */}
-      <div className="flex items-center justify-between bg-black/30 rounded-2xl p-2 mb-4 border border-white/5">
-        <button
-          onClick={() => ajustarQuantidade("diminuir")}
-          className="p-2 text-white/50 hover:text-white transition-colors"
-        >
-          <Minus size={18} />
-        </button>
-
-        <div className="flex flex-col items-center">
-          <input
-            type="number"
-            value={quantidade}
-            onChange={e => setQuantidade(Math.max(1, Math.min(maximo, Number(e.target.value))))}
-            className="bg-transparent text-white font-black text-2xl text-center w-20 focus:outline-none"
-          />
-          <button
-            onClick={() => ajustarQuantidade("max")}
-            className="text-[9px] text-white/30 hover:text-yellow-400 font-bold uppercase tracking-widest transition-colors"
-          >
-            Máximo: {maximo}
-          </button>
-        </div>
-
-        <button
-          onClick={() => ajustarQuantidade("aumentar")}
-          className="p-2 text-white/50 hover:text-white transition-colors"
-        >
-          <Plus size={18} />
-        </button>
-      </div>
+      <Stepper
+        size="md"
+        editable
+        value={quantidade}
+        min={1}
+        max={maximo}
+        onDecrement={() => ajustarQuantidade("diminuir")}
+        onIncrement={() => ajustarQuantidade("aumentar")}
+        onChange={setQuantidade}
+        onMax={() => ajustarQuantidade("max")}
+        maxLabel={`Máximo: ${maximo}`}
+        className="mb-4"
+      />
 
       {erroServidor && (
         <div className="mb-3 rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-[11px] text-red-300">
@@ -240,7 +236,7 @@ export default function ProductionCard({ formula, quantidadeReal }) { // <-- Adi
         )}
       </button>
 
-      <p className="text-[8px] text-center text-white/20 mt-3 font-medium uppercase tracking-widest">
+      <p className="text-[10px] text-center text-white/20 mt-3 font-medium uppercase tracking-widest">
         Capacidade: {maxAcoesSimultaneas} ações simultâneas
       </p>
     </div>

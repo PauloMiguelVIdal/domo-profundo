@@ -5,15 +5,16 @@ import { useGame } from '../GameContext';
 
 import { useCentralStore } from '../../stores/useCentralStore';
 import { productsCatalog, getMarketPrice } from '../TablePrice';
+import { BarChart3, Globe, Rocket, Zap } from 'lucide-react';
 import { OportunidadesPanel } from './OportunidadesPanel';
 import { ListaNegociacao } from './ListaNegociacao';
 import { SimuladorRentabilidade } from './SimuladorRentabilidade';
 import { AnaliseEstoque } from './AnaliseEstoque';
 
 const ABAS = [
-  { id: 'explorar', label: 'Explorar Oportunidades', icon: '🚀' },
-  { id: 'negociar', label: 'Negociar', icon: '⚡' },
-  { id: 'analise',  label: 'Análise do Estoque', icon: '📊' },
+  { id: 'explorar', label: 'Explorar Oportunidades', Icon: Rocket },
+  { id: 'negociar', label: 'Negociar', Icon: Zap },
+  { id: 'analise',  label: 'Análise do Estoque', Icon: BarChart3 },
 ];
 
 export default function MercadoGlobal() {
@@ -51,40 +52,39 @@ export default function MercadoGlobal() {
   }), [economiaSetores, stock, edificiosFinais, econGlobal, precos]);
 
   return (
-    <div style={{
+    <div className="font-display" style={{
       width: '100%', height: '100%',
-      background: '#0b0717', color: '#fff',
-      fontFamily: "'Rajdhani','Segoe UI',sans-serif",
+      background: 'rgb(var(--surface-deep))', color: 'rgb(var(--text-primary))',
       display: 'flex', flexDirection: 'column',
       borderRadius: 20, overflow: 'hidden',
     }}>
       {/* HEADER */}
       <header style={{
         padding: '14px 18px',
-        background: 'linear-gradient(135deg, #2a1450 0%, #6A00FF 100%)',
-        borderBottom: '1px solid rgba(255,255,255,.1)',
+        background: 'linear-gradient(135deg, rgb(var(--surface-header-dark)) 0%, rgb(var(--brand-electric)) 100%)',
+        borderBottom: '1px solid rgb(var(--border-subtle) / 0.1)',
         display: 'flex', alignItems: 'center', gap: 12,
         flexShrink: 0,
       }}>
-        <span style={{ fontSize: 26 }}>🌍</span>
+        <Globe size={26} aria-hidden="true" />
         <div>
-          <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: '.04em' }}>
+          <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '.04em' }}>
             Mercado Global
           </div>
           <div style={{ fontSize: 10, opacity: .6, textTransform: 'uppercase', letterSpacing: '.1em' }}>
-            Economia global: <strong style={{ color: '#C87AFF' }}>{econGlobal}</strong>
+            Economia global: <strong style={{ color: 'rgb(var(--accent-kpi))' }}>{econGlobal}</strong>
           </div>
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 4 }}>
           {ABAS.map(a => (
             <button key={a.id} onClick={() => setAba(a.id)} style={{
-              background: aba === a.id ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,.06)',
-              color: aba === a.id ? '#fff' : 'rgba(255,255,255,.55)',
-              border: '1px solid rgba(255,255,255,.1)',
+              background: aba === a.id ? 'rgb(var(--border-subtle) / 0.2)' : 'rgb(var(--border-subtle) / 0.06)',
+              color: aba === a.id ? 'rgb(var(--text-primary))' : 'rgb(var(--text-primary) / 0.55)',
+              border: '1px solid rgb(var(--border-subtle) / 0.1)',
               borderRadius: 8, padding: '8px 14px',
               fontSize: 12, fontWeight: 700, cursor: 'pointer',
-              transition: 'all .15s', fontFamily: 'inherit',
-            }}>{a.icon} {a.label}</button>
+              transition: 'all .15s',
+            }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><a.Icon size={14} aria-hidden="true" />{a.label}</span></button>
           ))}
         </div>
       </header>

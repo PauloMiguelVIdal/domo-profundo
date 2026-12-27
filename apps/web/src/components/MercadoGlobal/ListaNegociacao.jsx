@@ -1,5 +1,6 @@
 // MercadoGlobal/ListaNegociacao.jsx
 import React, { useState, useMemo } from 'react';
+import { Zap } from 'lucide-react';
 import { productsCatalog } from '../TablePrice';
 import { getProdutosVinculados } from './economyHelpers';
 import { TradeModal } from './TradeModal';
@@ -61,14 +62,13 @@ export function ListaNegociacao({ ctx }) {
     }}>
       <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
         <input
-          placeholder="🔍 Buscar produto..."
+          placeholder="Buscar produto..."
           value={busca}
           onChange={e => setBusca(e.target.value)}
           style={{
             flex: 1, minWidth: 200, padding: '8px 12px',
             background: 'rgba(0,0,0,.3)', border: '1px solid rgba(255,255,255,.12)',
-            borderRadius: 8, color: '#fff', fontSize: 12, outline: 'none',
-            fontFamily: 'inherit',
+            borderRadius: 8, color: 'rgb(var(--text-primary))', fontSize: 12, outline: 'none',
           }}
         />
         <select value={filtroSetor} onChange={e => setFiltroSetor(e.target.value)} style={selectStyle}>
@@ -79,23 +79,23 @@ export function ListaNegociacao({ ctx }) {
         </select>
         <button onClick={() => setSomenteComEstoque(s => !s)} style={{
           padding: '8px 12px', borderRadius: 8,
-          background: somenteComEstoque ? 'rgba(122,200,255,.25)' : 'rgba(255,255,255,.06)',
-          border: '1px solid rgba(122,200,255,.3)',
-          color: somenteComEstoque ? '#7ac8ff' : 'rgba(255,255,255,.55)',
-          fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+          background: somenteComEstoque ? 'rgb(var(--signal-info) / 0.25)' : 'rgba(255,255,255,.06)',
+          border: '1px solid rgb(var(--signal-info) / 0.3)',
+          color: somenteComEstoque ? 'rgb(var(--signal-info))' : 'rgba(255,255,255,.55)',
+          fontSize: 11, fontWeight: 700, cursor: 'pointer',
         }}>Com estoque</button>
         <button onClick={() => setSomenteVinculados(s => !s)} style={{
           padding: '8px 12px', borderRadius: 8,
           background: somenteVinculados ? 'rgba(124,58,237,.3)' : 'rgba(255,255,255,.06)',
           border: '1px solid rgba(124,58,237,.4)',
           color: somenteVinculados ? '#c4b5fd' : 'rgba(255,255,255,.55)',
-          fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
-        }}>⚡ Meus edifícios ({vinculados.size})</button>
+          fontSize: 11, fontWeight: 700, cursor: 'pointer',
+        }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><Zap size={12} aria-hidden="true" />Meus edifícios ({vinculados.size})</span></button>
       </div>
 
       <div style={{
         display: 'grid', gridTemplateColumns: '1fr 100px 80px 130px',
-        gap: 8, padding: '6px 10px', fontSize: 9, fontWeight: 700,
+        gap: 8, padding: '6px 10px', fontSize: 10, fontWeight: 700,
         textTransform: 'uppercase', color: 'rgba(255,255,255,.35)',
         borderBottom: '1px solid rgba(255,255,255,.08)',
       }}>
@@ -123,23 +123,23 @@ export function ListaNegociacao({ ctx }) {
                   </span>
                   {p.vinculado && (
                     <span style={{
-                      fontSize: 7, fontWeight: 900, padding: '1px 5px', borderRadius: 4,
+                      fontSize: 10, fontWeight: 700, padding: '1px 5px', borderRadius: 4,
                       background: 'rgba(124,58,237,.5)', color: '#c4b5fd',
                       letterSpacing: '.08em',
-                    }}>⚡ VINC</span>
+                    }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><Zap size={10} aria-hidden="true" />VINC</span></span>
                   )}
                 </div>
-                <div style={{ fontSize: 9, color: 'rgba(255,255,255,.35)' }}>
+                <div style={{ fontSize: 10, color: 'rgba(255,255,255,.35)' }}>
                   {p.setor} · {p.unidade}
                 </div>
               </div>
             </div>
-            <div style={{ textAlign: 'right', fontSize: 11, fontWeight: 800, color: '#C87AFF' }}>
+            <div style={{ textAlign: 'right', fontSize: 11, fontWeight: 700, color: 'rgb(var(--accent-kpi))', fontVariantNumeric: 'tabular-nums' }}>
               R$ {p.preco.toLocaleString('pt-BR')}
             </div>
             <div style={{
-              textAlign: 'right', fontSize: 11,
-              color: p.estoque > 0 ? '#7aff9a' : 'rgba(255,255,255,.25)',
+              textAlign: 'right', fontSize: 11, fontVariantNumeric: 'tabular-nums',
+              color: p.estoque > 0 ? 'rgb(var(--money-positive))' : 'rgba(255,255,255,.25)',
             }}>
               {p.estoque}
             </div>
@@ -177,16 +177,16 @@ export function ListaNegociacao({ ctx }) {
 const selectStyle = {
   padding: '8px 12px', borderRadius: 8,
   background: 'rgba(0,0,0,.3)', border: '1px solid rgba(255,255,255,.12)',
-  color: '#fff', fontSize: 11, fontWeight: 600, outline: 'none', fontFamily: 'inherit',
+  color: 'rgb(var(--text-primary))', fontSize: 11, fontWeight: 600, outline: 'none',
 };
 
 const btnBuy = {
   flex: 1, padding: '5px 8px', borderRadius: 6,
-  background: 'rgba(122,200,255,.2)', border: '1px solid rgba(122,200,255,.4)',
-  color: '#7ac8ff', fontSize: 10, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit',
+  background: 'rgb(var(--signal-info) / 0.2)', border: '1px solid rgb(var(--signal-info) / 0.4)',
+  color: 'rgb(var(--signal-info))', fontSize: 10, fontWeight: 700, cursor: 'pointer',
 };
 const btnSell = {
   flex: 1, padding: '5px 8px', borderRadius: 6,
-  background: 'rgba(122,255,154,.2)', border: '1px solid rgba(122,255,154,.4)',
-  color: '#7aff9a', fontSize: 10, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit',
+  background: 'rgb(var(--money-positive) / 0.2)', border: '1px solid rgb(var(--money-positive) / 0.4)',
+  color: 'rgb(var(--money-positive))', fontSize: 10, fontWeight: 700, cursor: 'pointer',
 };

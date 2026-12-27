@@ -49,13 +49,22 @@ describe("catalogBridge", () => {
     expect(toCanonicalBuildingId("Edifício Inexistente")).toBeNull();
   });
 
-  it("maps all 47 sector licenses by sector + legacy index/name", () => {
+  it("maps all 53 licenses (6 global index-0 + 47 sector) by sector + legacy index/name", () => {
+    const globalLicenses = LICENSES_CATALOG.filter((l) => l.kind === "global");
     const sectorLicenses = LICENSES_CATALOG.filter((l) => l.kind === "sector");
+    expect(globalLicenses).toHaveLength(6);
     expect(sectorLicenses).toHaveLength(47);
-    for (const lic of sectorLicenses) {
+    expect(LICENSES_CATALOG).toHaveLength(53);
+
+    for (const lic of LICENSES_CATALOG) {
       expect(
         toCanonicalSectorLicenseId(lic.sector, lic.legacySectorIndex ?? -1, lic.legacyName)
       ).toBe(lic.id);
+      expect(toCanonicalSectorLicenseId(lic.sector, lic.legacySectorIndex ?? -1)).toBe(lic.id);
+    }
+
+    for (const lic of globalLicenses) {
+      expect(lic.legacySectorIndex).toBe(0);
     }
   });
 

@@ -4,9 +4,13 @@ import patrimônio from "../../public/imagens/patrimônio.png";
 import useSound from "use-sound";
 import audioCoin from "../../public/sounds/cash-register-kaching-376867.mp3";
 import { Tooltip } from "react-tooltip";
-import "react-tooltip/dist/react-tooltip.css";
 import { useCentralStore } from "../stores/useCentralStore";
-import { useUiStore } from "../stores/uiStore";
+import {
+  selectIsBackendBootstrapping,
+  selectIsBackendOnline,
+  selectIsOfflineMode,
+  useUiStore,
+} from "../stores/uiStore";
 import { EDIFICIOS_FINAIS_ESTATICOS } from "../stores/dadosEstáticos";
 import { usePayAnnualTaxMutation } from "../hooks/useGameApi";
 import { applyAuthoritativeSaveToLegacyStores } from "../lib/stateAdapter";
@@ -226,12 +230,12 @@ function calcularPatrimonioSetor(setor, carteiraAtual, edificiosFinaisZustand, p
 
 const tooltipStyle = {
   backgroundColor: "#1a053d",
-  color: "#fff",
+  color: "rgb(var(--text-primary))",
   borderRadius: "10px",
   border: "1px solid #FF8A00",
   padding: "10px",
   fontSize: "12px",
-  zIndex: 200,
+  zIndex: "var(--z-tooltip)",
 };
 
 export function TaxesYear() {
@@ -240,10 +244,11 @@ export function TaxesYear() {
   const edificiosBase = useCentralStore((s) => s.edificiosBase);
   const atualizarDados = useCentralStore((s) => s.atualizarDados);
 
-  const backendStatus = useUiStore((s) => s.backendStatus);
   const activeSaveId = useUiStore((s) => s.activeSaveId);
   const payAnnualMutation = usePayAnnualTaxMutation();
-  const isBackendOnline = backendStatus === "online" && Boolean(activeSaveId);
+  const isBackendOnline = useUiStore(selectIsBackendOnline);
+  const isOfflineMode = useUiStore(selectIsOfflineMode);
+  const isBackendBootstrapping = useUiStore(selectIsBackendBootstrapping);
 
   const {
     economiaSetores,
@@ -316,7 +321,7 @@ export function TaxesYear() {
 
   // ─── EFEITO 1: recalcular patrimônio (apenas modo offline) ──────────────
   useEffect(() => {
-    if (isBackendOnline) return;
+    if (!isOfflineMode) return;
     let patrimonioGlobal = 0;
     let setoresGravados = 0;
 
@@ -355,11 +360,11 @@ export function TaxesYear() {
         `[TaxesYear] patrimônio recalculado — global: ${patrimonioGlobal} | setores: ${setoresGravados}`
       );
     }
-  }, [isBackendOnline, assinaturaCarteira, assinaturaEdificios, dia, precos]);
+  }, [isOfflineMode, assinaturaCarteira, assinaturaEdificios, dia, precos]);
 
   // ─── EFEITO 2: acúmulo mensal (apenas modo offline, a partir do dia 270) ─
   useEffect(() => {
-    if (isBackendOnline || dia < 270) return;
+    if (!isOfflineMode || dia < 270) return;
     if (dia % 30 !== 0) return;
 
     let impostoTotalMes = 0;
@@ -429,10 +434,11 @@ export function TaxesYear() {
         proximoPagamento: 0,
       });
     }
-  }, [isBackendOnline, dia]);
+  }, [isOfflineMode, dia]);
 
   // ─── Pagamento ──────────────────────────────────────────────────────────
   const pagarImpostoAnual = async () => {
+    if (isBackendBootstrapping) return;
     if (isBackendOnline && activeSaveId) {
       if (payAnnualMutation.isPending) return;
       try {
@@ -501,7 +507,7 @@ export function TaxesYear() {
       className={`flex items-center justify-between w-full h-[54px] rounded-[12px] p-1 transition-all duration-500 ${
         isPending
           ? "bg-red-600/20 border border-red-500 animate-pulse"
-          : "bg-[#350973]/40 border border-white/10"
+          : "bg-surface-panel/40 border border-white/10"
       }`}
     >
       <div
@@ -519,7 +525,7 @@ export function TaxesYear() {
         }
       >
         <h2
-          className={`text-[20px] fonteBold leading-none ${
+          className={`text-[20px] font-bold leading-none tabular-nums ${
             isNear ? "text-laranja" : "text-white"
           }`}
         >

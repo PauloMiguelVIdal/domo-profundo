@@ -4,6 +4,7 @@ import ReactFlow, {
     Handle, Position, addEdge, useNodesState, useEdgesState, MarkerType,
 } from "reactflow";
 import "reactflow/dist/style.css";
+import { SETOR_PALETA } from "../theme/setores";
 
 import { usePipeline } from "./PipelineContext";
 import {
@@ -43,15 +44,19 @@ const C = {
 };
 
 const SETOR_COR = {
-    agricultura: "#0C9123", industria: "#808080", comercio: "#E60000",
-    tecnologia: "#FF6F00", imobiliario: "#3333CC", energia: "#E6B800",
+    agricultura: SETOR_PALETA.agricultura.cor3,
+    industria: SETOR_PALETA.industria.cor3,
+    comercio: SETOR_PALETA.comercio.cor3,
+    tecnologia: SETOR_PALETA.tecnologia.cor3,
+    imobiliario: SETOR_PALETA.imobiliario.cor3,
+    energia: SETOR_PALETA.energia.cor3,
 };
 
 const TIPO_NÓ = {
-    producao: { label: "Produção", cor: C.purple2, bg: "rgba(124,58,237,0.15)", icone: "🏭" },
-    venda: { label: "Venda final", cor: C.red, bg: "rgba(239,68,68,0.12)", icone: "🏪" },
-    mercado_compra: { label: "Comprar", cor: C.green, bg: "rgba(16,185,129,0.11)", icone: "🌐" },
-    mercado_venda: { label: "Vender", cor: C.teal, bg: "rgba(20,184,166,0.11)", icone: "🌐" },
+    producao: { label: "Produção", cor: C.purple2, bg: "rgba(124,58,237,0.15)", icone: "" },
+    venda: { label: "Venda final", cor: C.red, bg: "rgba(239,68,68,0.12)", icone: "" },
+    mercado_compra: { label: "Comprar", cor: C.green, bg: "rgba(16,185,129,0.11)", icone: "" },
+    mercado_venda: { label: "Vender", cor: C.teal, bg: "rgba(20,184,166,0.11)", icone: "" },
 };
 
 const SETORES = ["agricultura", "industria", "comercio", "tecnologia", "imobiliario", "energia"];
@@ -125,12 +130,12 @@ function stepParaContexto(tipo, buildingName, extras = {}) {
 }
 
 function labelStep(step) {
-    if (!step) return { nome: "?", icon: "❓" };
-    if (step.tipo === "mercado_compra") return { nome: "Mercado Global", icon: "🌐🛒" };
-    if (step.tipo === "mercado_venda") return { nome: "Mercado Global", icon: "🌐💸" };
-    if (step.tipo === "producao") return { nome: step.buildingName || "Produção", icon: "🏭" };
-    if (step.tipo === "venda") return { nome: step.buildingName || "Venda", icon: "🏪" };
-    return { nome: step.buildingName || "?", icon: "📦" };
+    if (!step) return { nome: "?", icon: "" };
+    if (step.tipo === "mercado_compra") return { nome: "Mercado Global", icon: "" };
+    if (step.tipo === "mercado_venda") return { nome: "Mercado Global", icon: "" };
+    if (step.tipo === "producao") return { nome: step.buildingName || "Produção", icon: "" };
+    if (step.tipo === "venda") return { nome: step.buildingName || "Venda", icon: "" };
+    return { nome: step.buildingName || "?", icon: "" };
 }
 
 function iconesProdutosStep(step) {
@@ -170,14 +175,14 @@ const EDIFICIOS_ARMAZENAMENTO = [
 ];
 
 const ICONS_CAT_ARMAZENAMENTO = {
-    "agrícolas secos": "🌾", "biomassa / orgânicos": "🌱",
-    "produtos manufaturados": "📦", "animais": "🐄",
-    "perecíveis": "🥩", "componentes eletrônicos": "🔌",
-    "bens de alto valor": "💎", "componentes industriais": "⚙️",
-    "químicos": "🧪", "minério": "🪨",
-    "fluidos": "💧", "veículos": "🚗",
-    "aeronaves": "✈️", "energia": "⚡",
-    "produtos digitais": "💾", "materiais sensíveis": "⚠️",
+    "agrícolas secos": "", "biomassa / orgânicos": "",
+    "produtos manufaturados": "", "animais": "",
+    "perecíveis": "", "componentes eletrônicos": "",
+    "bens de alto valor": "", "componentes industriais": "",
+    "químicos": "", "minério": "",
+    "fluidos": "", "veículos": "",
+    "aeronaves": "", "energia": "",
+    "produtos digitais": "", "materiais sensíveis": "",
 };
 
 function calcularSlotsNecessarios(steps) {
@@ -316,7 +321,7 @@ function calcularCadeia(steps, stock = {}, economiaSetores = {}, dados = null) {
         const estoqueAtual = stock[pid] || 0;
         const prod = productsCatalog[pid];
         return {
-            pid, qtd, nome: prod?.nome || pid, icon: prod?.icon || "📦",
+            pid, qtd, nome: prod?.nome || pid, icon: prod?.icon || "",
             estoqueAtual, faltando: Math.max(0, qtd - estoqueAtual),
             ok: estoqueAtual >= qtd,
         };
@@ -420,11 +425,11 @@ function calcularMetricasAvancadas(calc, custos, steps, dados) {
 const inputStyle = {
     width: "100%", background: "rgba(255,255,255,.07)",
     border: "1px solid rgba(255,255,255,.2)", borderRadius: 6,
-    color: C.text, padding: "6px 10px", fontSize: 12, outline: "none", fontFamily: "inherit",
+    color: C.text, padding: "6px 10px", fontSize: 12, outline: "none",
 };
 
 function BotaoVoltar({ onClick }) {
-    return <button onClick={onClick} style={{ background: "none", border: "none", color: C.muted, cursor: "pointer", fontSize: 12, fontWeight: 700, display: "flex", alignItems: "center", gap: 6, marginBottom: 20, fontFamily: "inherit", padding: 0 }}>‹ Voltar</button>;
+    return <button onClick={onClick} style={{ background: "none", border: "none", color: C.muted, cursor: "pointer", fontSize: 12, fontWeight: 700, display: "flex", alignItems: "center", gap: 6, marginBottom: 20, padding: 0 }}>‹ Voltar</button>;
 }
 function Titulo({ children }) {
     return <h2 style={{ fontSize: 20, fontWeight: 700, color: C.text, margin: "0 0 8px" }}>{children}</h2>;
@@ -433,7 +438,7 @@ function Subtitulo({ children }) {
     return <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: ".1em", marginBottom: 10 }}>{children}</div>;
 }
 function BotaoPrimario({ onClick, children, disabled, cor }) {
-    return <button onClick={onClick} disabled={disabled} style={{ background: disabled ? "rgba(255,255,255,.08)" : (cor || C.purple), border: "none", borderRadius: 10, color: disabled ? C.muted : "#fff", padding: "10px 24px", fontSize: 13, fontWeight: 700, cursor: disabled ? "not-allowed" : "pointer", fontFamily: "inherit" }}>{children}</button>;
+    return <button onClick={onClick} disabled={disabled} style={{ background: disabled ? "rgba(255,255,255,.08)" : (cor || C.purple), border: "none", borderRadius: 10, color: disabled ? C.muted : "#fff", padding: "10px 24px", fontSize: 13, fontWeight: 700, cursor: disabled ? "not-allowed" : "pointer" }}>{children}</button>;
 }
 
 function ProdChip({ pid, qtd, tipo }) {
@@ -447,7 +452,7 @@ function ProdChip({ pid, qtd, tipo }) {
     };
     return (
         <div style={{ display: "inline-flex", alignItems: "center", gap: 4, background: bgMap[tipo] || bgMap.input, borderRadius: 8, padding: "3px 7px 3px 5px", fontSize: 10, color: corMap[tipo] || corMap.input, fontWeight: 700, margin: "2px 2px 0 0" }}>
-            <span style={{ fontSize: 14 }}>{prod?.icon || "📦"}</span>
+            <span style={{ fontSize: 14 }}>{prod?.icon || ""}</span>
             <span>{prod?.nome || pid}</span>
             {qtd != null && <span style={{ opacity: 0.7 }}>×{qtd}</span>}
         </div>
@@ -464,14 +469,14 @@ const PipelineNóRF = React.memo(({ data, selected }) => {
     const prodMercado = data.produtoId ? productsCatalog[data.produtoId] : null;
 
     return (
-        <div style={{ background: cfg.bg, border: `1.5px solid ${selected ? "#fff" : cfg.cor}`, borderRadius: 14, minWidth: 190, maxWidth: 230, fontFamily: "inherit", boxShadow: selected ? `0 0 0 2px ${cfg.cor}` : "0 3px 14px rgba(0,0,0,.6)", transition: "all .15s" }}>
+        <div style={{ background: cfg.bg, border: `1.5px solid ${selected ? "#fff" : cfg.cor}`, borderRadius: 14, minWidth: 190, maxWidth: 230, boxShadow: selected ? `0 0 0 2px ${cfg.cor}` : "0 3px 14px rgba(0,0,0,.6)", transition: "all .15s" }}>
             <Handle type="target" position={Position.Left} style={{ background: cfg.cor, width: 12, height: 12, border: "2px solid #060014", left: -6 }} />
             <Handle type="source" position={Position.Right} style={{ background: cfg.cor, width: 12, height: 12, border: "2px solid #060014", right: -6 }} />
 
             <div style={{ padding: "10px 12px 8px", borderBottom: "1px solid rgba(255,255,255,.08)", display: "flex", alignItems: "center", gap: 8 }}>
                 <span style={{ fontSize: 22, lineHeight: 1, flexShrink: 0 }}>{cfg.icone}</span>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontSize: 9, fontWeight: 700, color: cfg.cor, textTransform: "uppercase", letterSpacing: ".1em", marginBottom: 2 }}>{cfg.label}</div>
+                    <div style={{ fontSize: 10, fontWeight: 700, color: cfg.cor, textTransform: "uppercase", letterSpacing: ".1em", marginBottom: 2 }}>{cfg.label}</div>
                     <div style={{ fontSize: 12, fontWeight: 700, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {data.buildingName || "Mercado Global"}
                     </div>
@@ -485,7 +490,7 @@ const PipelineNóRF = React.memo(({ data, selected }) => {
 
             {formula && Object.keys(formula.input || {}).length > 0 && (
                 <div style={{ padding: "7px 12px 4px" }}>
-                    <div style={{ fontSize: 8, fontWeight: 700, color: "#93c5fd", textTransform: "uppercase", marginBottom: 4 }}>📥 Consome</div>
+                    <div style={{ fontSize: 10, fontWeight: 700, color: "#93c5fd", textTransform: "uppercase", marginBottom: 4 }}> Consome</div>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
                         {Object.entries(formula.input).map(([pid, qtd]) => (
                             <ProdChip key={pid} pid={pid} qtd={qtd * (data.quantidade || 1)} tipo="input" />
@@ -496,7 +501,7 @@ const PipelineNóRF = React.memo(({ data, selected }) => {
 
             {formula && Object.keys(formula.output || {}).length > 0 && (
                 <div style={{ padding: formula && Object.keys(formula.input || {}).length > 0 ? "4px 12px 8px" : "7px 12px 8px" }}>
-                    <div style={{ fontSize: 8, fontWeight: 700, color: "#6ee7b7", textTransform: "uppercase", marginBottom: 4 }}>📤 Produz</div>
+                    <div style={{ fontSize: 10, fontWeight: 700, color: "#6ee7b7", textTransform: "uppercase", marginBottom: 4 }}> Produz</div>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
                         {Object.entries(formula.output).map(([pid, qtd]) => (
                             <ProdChip key={pid} pid={pid} qtd={qtd * (data.quantidade || 1)} tipo="output" />
@@ -507,17 +512,17 @@ const PipelineNóRF = React.memo(({ data, selected }) => {
 
             {isMercado && data.produtoId && prodMercado && (
                 <div style={{ padding: "7px 12px 8px" }}>
-                    <div style={{ fontSize: 8, fontWeight: 700, color: data.tipo === "mercado_compra" ? "#93c5fd" : "#5eead4", textTransform: "uppercase", marginBottom: 4 }}>
-                        {data.tipo === "mercado_compra" ? "📥 Comprando" : "📤 Vendendo"}
+                    <div style={{ fontSize: 10, fontWeight: 700, color: data.tipo === "mercado_compra" ? "#93c5fd" : "#5eead4", textTransform: "uppercase", marginBottom: 4 }}>
+                        {data.tipo === "mercado_compra" ? " Comprando" : " Vendendo"}
                     </div>
                     <ProdChip pid={data.produtoId} qtd={data.quantidade || 1} tipo={data.tipo === "mercado_compra" ? "compra" : "venda"} />
-                    <div style={{ fontSize: 9, color: C.muted, marginTop: 4 }}>⏳ Delay: 10 dias</div>
+                    <div style={{ fontSize: 10, color: C.muted, marginTop: 4 }}> Delay: 10 dias</div>
                 </div>
             )}
 
             {data.tipo === "venda" && data.formulaId && (
                 <div style={{ padding: "7px 12px 8px" }}>
-                    <div style={{ fontSize: 8, fontWeight: 700, color: "#fca5a5", textTransform: "uppercase", marginBottom: 4 }}>📋 Contrato</div>
+                    <div style={{ fontSize: 10, fontWeight: 700, color: "#fca5a5", textTransform: "uppercase", marginBottom: 4 }}> Contrato</div>
                     {(() => {
                         const sf = SALES_EDIFICIOS.find(e => e.nomeEdificio === data.buildingName)?.formulas?.find(f => f.id === data.formulaId);
                         if (!sf) return null;
@@ -529,11 +534,11 @@ const PipelineNóRF = React.memo(({ data, selected }) => {
             <div style={{ borderTop: "1px solid rgba(255,255,255,.06)", padding: "5px 12px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     {data.quantidade > 0 && (
-                        <span style={{ fontSize: 9, color: C.muted }}>×{data.quantidade} por ciclo</span>
+                        <span style={{ fontSize: 10, color: C.muted }}>×{data.quantidade} por ciclo</span>
                     )}
                     {data.gargalosNó && Object.values(data.gargalosNó).some(g => !g.ok) && (
-                        <span style={{ fontSize: 9, fontWeight: 800, color: "#fbbf24", display: "flex", alignItems: "center", gap: 3 }}>
-                            ⚠️ gargalo
+                        <span style={{ fontSize: 10, fontWeight: 700, color: "#fbbf24", display: "flex", alignItems: "center", gap: 3 }}>
+                             gargalo
                         </span>
                     )}
                 </div>
@@ -549,9 +554,9 @@ const PipelineNóRF = React.memo(({ data, selected }) => {
                                     <div style={{ flex: 1, height: 4, background: "rgba(255,255,255,.08)", borderRadius: 99, overflow: "hidden" }}>
                                         <div style={{ height: "100%", width: `${pct}%`, background: cor, borderRadius: 99, boxShadow: `0 0 4px ${cor}88` }} />
                                     </div>
-                                    <span style={{ fontSize: 8, fontWeight: 700, color: cor, flexShrink: 0, minWidth: 58, textAlign: "right" }}>
+                                    <span style={{ fontSize: 10, fontWeight: 700, color: cor, flexShrink: 0, minWidth: 58, textAlign: "right" }}>
                                         {g.capDisp}/{g.slotsNec}
-                                        {!g.ok && " ⚠️"}
+                                        {!g.ok && " "}
                                     </span>
                                 </div>
                             );
@@ -578,7 +583,7 @@ function stepParaNó(step, index, capArm, stock) {
             const slotsNec = (qtd * (step.quantidade || 1)) * (prod.slotSize || 1);
             const capDisp = capArm?.[cat]?.total || 0;
             if (!gargalosNó[cat] || gargalosNó[cat].slotsNec < slotsNec) {
-                gargalosNó[cat] = { slotsNec, capDisp, ok: capDisp >= slotsNec, icon: ICONS_CAT_ARMAZENAMENTO[cat] || "📦" };
+                gargalosNó[cat] = { slotsNec, capDisp, ok: capDisp >= slotsNec, icon: ICONS_CAT_ARMAZENAMENTO[cat] || "" };
             }
         });
     }
@@ -719,7 +724,7 @@ function PainelCalculadora({ steps, stock }) {
             const ok = capDisp >= slots;
             const falta = Math.max(0, slots - capDisp);
             const custoCat = metricas.custoPorCategoria[cat]?.custo || 0;
-            return { cat, slots, capDisp, ok, falta, edificios, produtos, custoCat, icon: ICONS_CAT_ARMAZENAMENTO[cat] || "📦" };
+            return { cat, slots, capDisp, ok, falta, edificios, produtos, custoCat, icon: ICONS_CAT_ARMAZENAMENTO[cat] || "" };
         }).sort((a, b) => (a.ok ? 1 : -1) - (b.ok ? 1 : -1));
     }, [slotsNec, capArm, metricas.custoPorCategoria]);
 
@@ -739,27 +744,27 @@ function PainelCalculadora({ steps, stock }) {
         <div style={{ background: C.bg3, border: `1px solid ${C.border}`, borderRadius: 14, padding: "14px 16px" }}>
 
             <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: ".1em", marginBottom: 12 }}>
-                📊 Análise da cadeia
+                 Análise da cadeia
             </div>
 
             <div style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: 9, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: ".08em", marginBottom: 8 }}>
-                    💰 Resultado financeiro
+                <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: ".08em", marginBottom: 8 }}>
+                     Resultado financeiro
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, fontVariantNumeric: "tabular-nums" }}>
 
-                    <MetricCard icon="📈" label="Receita estimada" value={fmt(calc.receitaTotal)} color={C.text} />
+                    <MetricCard icon="" label="Receita estimada" value={fmt(calc.receitaTotal)} color={C.text} />
 
-                    <MetricCard icon="🛒" label="Custo insumos" value={fmt(calc.custoInsumos)} color={C.amber} />
+                    <MetricCard icon="" label="Custo insumos" value={fmt(calc.custoInsumos)} color={C.amber} />
 
-                    <MetricCard icon="🏗️" label="Custo armazenamento" value={fmt(calc.custoArmazenamento)} color="#fb923c"
+                    <MetricCard icon="" label="Custo armazenamento" value={fmt(calc.custoArmazenamento)} color="#fb923c"
                         tooltip="Custo mensal de armazenar inputs e outputs deste ciclo" />
 
                     {(custos.impostoFixoTotal > 0 || metricas.impostoArmazens > 0) && (
                         <div style={{ gridColumn: "1 / -1", background: "rgba(251,146,60,.06)", border: "1px solid rgba(251,146,60,.15)", borderRadius: 8, padding: "8px 10px" }}>
-                            <div style={{ fontSize: 8, color: C.muted, marginBottom: 6 }}>🏛️ Impostos/mês (estimativa)</div>
+                            <div style={{ fontSize: 10, color: C.muted, marginBottom: 6 }}> Impostos/mês (estimativa)</div>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                                <div style={{ fontSize: 9, color: C.muted, lineHeight: 1.8 }}>
+                                <div style={{ fontSize: 10, color: C.muted, lineHeight: 1.8 }}>
                                     {custos.impostoFixoTotal > 0 && <div>Produção/venda: <b style={{ color: "#fb923c" }}>{fmt(custos.impostoFixoTotal)}</b></div>}
                                     {metricas.impostoArmazens > 0 && <div>Armazéns: <b style={{ color: "#fb923c" }}>{fmt(metricas.impostoArmazens)}</b></div>}
                                     {custos.faturamentoEsperado > 0 && <div style={{ color: C.muted }}>Fatu. edifícios: <b style={{ color: C.text }}>{fmt(custos.faturamentoEsperado)}</b>/mês</div>}
@@ -771,8 +776,8 @@ function PainelCalculadora({ steps, stock }) {
 
                     <div style={{ gridColumn: "1 / -1", background: viavelReal ? "rgba(16,185,129,.1)" : "rgba(239,68,68,.1)", border: `1px solid ${viavelReal ? "rgba(16,185,129,.3)" : "rgba(239,68,68,.3)"}`, borderRadius: 10, padding: "10px 12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                         <div>
-                            <div style={{ fontSize: 9, color: C.muted, marginBottom: 3 }}>✅ Lucro líquido real</div>
-                            <div style={{ fontSize: 9, color: C.muted, lineHeight: 1.5 }}>
+                            <div style={{ fontSize: 10, color: C.muted, marginBottom: 3 }}> Lucro líquido real</div>
+                            <div style={{ fontSize: 10, color: C.muted, lineHeight: 1.5 }}>
                                 Receita − insumos − arm. − impostos prod./venda − impostos arm. + Fatu. edifícios
                             </div>
                         </div>
@@ -780,51 +785,51 @@ function PainelCalculadora({ steps, stock }) {
                             <div style={{ fontSize: 18, fontWeight: 700, color: corLucroReal }}>
                                 {fmt(metricas.lucroLiquidoReal)}
                             </div>
-                            <div style={{ fontSize: 9, color: C.muted }}>por ciclo</div>
+                            <div style={{ fontSize: 10, color: C.muted }}>por ciclo</div>
                         </div>
                     </div>
 
-                    <MetricCard icon="📊" label="Margem líquida real" value={`${metricas.margemLiquidaReal}%`} color={parseFloat(metricas.margemLiquidaReal) >= 20 ? C.green : parseFloat(metricas.margemLiquidaReal) >= 5 ? C.amber : C.red} />
+                    <MetricCard icon="" label="Margem líquida real" value={`${metricas.margemLiquidaReal}%`} color={parseFloat(metricas.margemLiquidaReal) >= 20 ? C.green : parseFloat(metricas.margemLiquidaReal) >= 5 ? C.amber : C.red} />
 
-                    <MetricCard icon="⏱️" label="Tempo por ciclo" value={`${calc.diasTotal}d`} color={C.blue} />
+                    <MetricCard icon="" label="Tempo por ciclo" value={`${calc.diasTotal}d`} color={C.blue} />
                 </div>
             </div>
 
             <div style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: 9, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: ".08em", marginBottom: 8 }}>
-                    📈 Retorno sobre investimento
+                <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: ".08em", marginBottom: 8 }}>
+                     Retorno sobre investimento
                 </div>
 
                 <div style={{ background: "rgba(255,255,255,.04)", borderRadius: 8, padding: "8px 10px", marginBottom: 6 }}>
-                    <div style={{ fontSize: 8, color: C.muted, marginBottom: 4 }}>
-                        🏦 Capital estimado necessário
+                    <div style={{ fontSize: 10, color: C.muted, marginBottom: 4 }}>
+                         Capital estimado necessário
                         <span style={{ marginLeft: 6, opacity: .6 }}>(insumos 1 ciclo + 3 meses armazém + 1 mês imposto)</span>
                     </div>
                     <div style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{fmt(metricas.investimentoEstimado)}</div>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, fontVariantNumeric: "tabular-nums" }}>
                     <div style={{ background: "rgba(255,255,255,.04)", borderRadius: 8, padding: "8px 10px" }}>
-                        <div style={{ fontSize: 8, color: C.muted, marginBottom: 3 }}>ROE / ciclo</div>
+                        <div style={{ fontSize: 10, color: C.muted, marginBottom: 3 }}>ROE / ciclo</div>
                         <div style={{ fontSize: 16, fontWeight: 700, color: corROE }}>{metricas.roeReal}%</div>
                     </div>
 
                     <div style={{ background: "rgba(255,255,255,.04)", borderRadius: 8, padding: "8px 10px" }}>
-                        <div style={{ fontSize: 8, color: C.muted, marginBottom: 3 }}>
+                        <div style={{ fontSize: 10, color: C.muted, marginBottom: 3 }}>
                             ROE anual <span style={{ opacity: .6 }}>({metricas.ciclosAno} ciclos)</span>
                         </div>
                         <div style={{ fontSize: 16, fontWeight: 700, color: corROE }}>{metricas.roeAnual}%</div>
                     </div>
 
                     <div style={{ background: metricas.breakevenCiclos !== null && metricas.breakevenCiclos <= 10 ? "rgba(16,185,129,.08)" : "rgba(255,255,255,.04)", borderRadius: 8, padding: "8px 10px" }}>
-                        <div style={{ fontSize: 8, color: C.muted, marginBottom: 3 }}>Breakeven (ciclos)</div>
+                        <div style={{ fontSize: 10, color: C.muted, marginBottom: 3 }}>Breakeven (ciclos)</div>
                         <div style={{ fontSize: 16, fontWeight: 700, color: metricas.breakevenCiclos !== null ? (metricas.breakevenCiclos <= 5 ? C.green : metricas.breakevenCiclos <= 15 ? C.amber : C.red) : C.red }}>
                             {metricas.breakevenCiclos !== null ? `${metricas.breakevenCiclos}×` : "∞"}
                         </div>
                     </div>
 
                     <div style={{ background: "rgba(255,255,255,.04)", borderRadius: 8, padding: "8px 10px" }}>
-                        <div style={{ fontSize: 8, color: C.muted, marginBottom: 3 }}>Breakeven (dias)</div>
+                        <div style={{ fontSize: 10, color: C.muted, marginBottom: 3 }}>Breakeven (dias)</div>
                         <div style={{ fontSize: 16, fontWeight: 700, color: metricas.breakevenDias !== null ? (metricas.breakevenDias <= 60 ? C.green : metricas.breakevenDias <= 180 ? C.amber : C.red) : C.red }}>
                             {metricas.breakevenDias !== null ? `${metricas.breakevenDias}d` : "∞"}
                         </div>
@@ -833,7 +838,7 @@ function PainelCalculadora({ steps, stock }) {
 
                 {metricas.breakevenCiclos !== null && (
                     <div style={{ marginTop: 8, background: "rgba(255,255,255,.04)", borderRadius: 8, padding: "8px 10px" }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 8, color: C.muted, marginBottom: 5 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: C.muted, marginBottom: 5 }}>
                             <span>Progresso ao breakeven por ciclo</span>
                             <span>{metricas.breakevenCiclos} ciclos necessários</span>
                         </div>
@@ -846,7 +851,7 @@ function PainelCalculadora({ steps, stock }) {
                                 );
                             })}
                             {metricas.breakevenCiclos > 20 && (
-                                <span style={{ fontSize: 8, color: C.muted, alignSelf: "center" }}>+{metricas.breakevenCiclos - 20} ciclos</span>
+                                <span style={{ fontSize: 10, color: C.muted, alignSelf: "center" }}>+{metricas.breakevenCiclos - 20} ciclos</span>
                             )}
                         </div>
                     </div>
@@ -862,20 +867,20 @@ function PainelCalculadora({ steps, stock }) {
                         <div key={cat} style={{ background: "rgba(255,255,255,.04)", borderRadius: 8, padding: "8px 10px", marginBottom: 5 }}>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
                                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                                    <span style={{ fontSize: 14 }}>{ICONS_CAT_ARMAZENAMENTO[cat] || "📦"}</span>
+                                    <span style={{ fontSize: 14 }}>{ICONS_CAT_ARMAZENAMENTO[cat] || ""}</span>
                                     <span style={{ fontSize: 11, fontWeight: 700, color: C.text }}>{cat}</span>
-                                    <span style={{ fontSize: 8, color: C.muted }}>({detalhe.proporcao}% da cap.)</span>
+                                    <span style={{ fontSize: 10, color: C.muted }}>({detalhe.proporcao}% da cap.)</span>
                                 </div>
                                 <div style={{ textAlign: "right" }}>
                                     <span style={{ fontSize: 12, fontWeight: 700, color: "#fb923c" }}>{fmt(detalhe.custoProportional)}/mês</span>
-                                    <span style={{ fontSize: 9, color: C.muted, display: "block" }}>
+                                    <span style={{ fontSize: 10, color: C.muted, display: "block" }}>
                                         R${custoPorSlot}/slot · {detalhe.slotsNec} slots / {detalhe.capDisp} disp.
                                     </span>
                                 </div>
                             </div>
                             <div style={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
                                 {produtosCat.map((p, i) => (
-                                    <span key={i} style={{ fontSize: 8, padding: "1px 5px", borderRadius: 5, background: "rgba(255,255,255,.06)", color: C.muted }}>
+                                    <span key={i} style={{ fontSize: 10, padding: "1px 5px", borderRadius: 5, background: "rgba(255,255,255,.06)", color: C.muted }}>
                                         {p.icon} {p.nome} ×{p.qtd}
                                     </span>
                                 ))}
@@ -883,8 +888,8 @@ function PainelCalculadora({ steps, stock }) {
                             {detalhe.edificios.length > 0 && (
                                 <div style={{ marginTop: 5, display: "flex", flexWrap: "wrap", gap: 3 }}>
                                     {detalhe.edificios.map((ed, i) => (
-                                        <span key={i} style={{ fontSize: 8, padding: "1px 6px", borderRadius: 5, background: "rgba(124,58,237,.12)", color: C.purple2, border: "1px solid rgba(124,58,237,.2)" }}>
-                                            🏛️ {ed.nome} ×{ed.qtd}
+                                        <span key={i} style={{ fontSize: 10, padding: "1px 6px", borderRadius: 5, background: "rgba(124,58,237,.12)", color: C.purple2, border: "1px solid rgba(124,58,237,.2)" }}>
+                                             {ed.nome} ×{ed.qtd}
                                         </span>
                                     ))}
                                 </div>
@@ -896,12 +901,12 @@ function PainelCalculadora({ steps, stock }) {
             {custoStorageCadeia.gargalos.length > 0 && (
                 <div style={{ marginBottom: 14 }}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-                        <div style={{ fontSize: 9, fontWeight: 700, color: C.muted, textTransform: "uppercase" }}>
-                            📦 Capacidade de armazenamento
+                        <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase" }}>
+                             Capacidade de armazenamento
                         </div>
                         {temGargalo && (
-                            <span style={{ fontSize: 8, fontWeight: 800, padding: "2px 7px", borderRadius: 6, background: "rgba(239,68,68,.2)", color: C.red }}>
-                                ⚠️ Gargalo detectado
+                            <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 7px", borderRadius: 6, background: "rgba(239,68,68,.2)", color: C.red }}>
+                                 Gargalo detectado
                             </span>
                         )}
                     </div>
@@ -916,11 +921,11 @@ function PainelCalculadora({ steps, stock }) {
                                         <span style={{ fontSize: 10, fontWeight: 700, color: C.text }}>{a.cat}</span>
                                     </div>
                                     <div style={{ textAlign: "right" }}>
-                                        <span style={{ fontSize: 9, fontWeight: 700, color: a.ok ? C.green : C.red }}>
+                                        <span style={{ fontSize: 10, fontWeight: 700, color: a.ok ? C.green : C.red }}>
                                             {a.capDisp} / {a.slots} slots
                                         </span>
                                         {a.custoCat > 0 && (
-                                            <span style={{ fontSize: 8, color: "#fb923c", display: "block" }}>
+                                            <span style={{ fontSize: 10, color: "#fb923c", display: "block" }}>
                                                 {fmt(a.custoCat)}/mês
                                             </span>
                                         )}
@@ -931,26 +936,26 @@ function PainelCalculadora({ steps, stock }) {
                                 </div>
                                 <div style={{ display: "flex", flexWrap: "wrap", gap: 3, marginBottom: a.edificios.length > 0 ? 4 : 0 }}>
                                     {a.produtos.map((p, i) => (
-                                        <span key={i} style={{ fontSize: 8, fontWeight: 700, padding: "1px 5px", borderRadius: 5, background: "rgba(255,255,255,.06)", color: C.muted }}>
+                                        <span key={i} style={{ fontSize: 10, fontWeight: 700, padding: "1px 5px", borderRadius: 5, background: "rgba(255,255,255,.06)", color: C.muted }}>
                                             {p.icon} {p.nome} ×{p.qtd}
                                         </span>
                                     ))}
                                 </div>
                                 {a.edificios.length > 0 && (
                                     <div style={{ borderTop: "1px solid rgba(255,255,255,.06)", paddingTop: 4, marginTop: 2 }}>
-                                        <div style={{ fontSize: 8, color: C.muted, marginBottom: 3 }}>📦 Estrutura disponível:</div>
+                                        <div style={{ fontSize: 10, color: C.muted, marginBottom: 3 }}> Estrutura disponível:</div>
                                         <div style={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
                                             {a.edificios.map((ed, i) => (
-                                                <span key={i} style={{ fontSize: 8, fontWeight: 700, padding: "1px 6px", borderRadius: 5, background: "rgba(124,58,237,.15)", color: C.purple2, border: "1px solid rgba(124,58,237,.25)" }}>
-                                                    🏛️ {ed.nome} ×{ed.qtd}
+                                                <span key={i} style={{ fontSize: 10, fontWeight: 700, padding: "1px 6px", borderRadius: 5, background: "rgba(124,58,237,.15)", color: C.purple2, border: "1px solid rgba(124,58,237,.25)" }}>
+                                                     {ed.nome} ×{ed.qtd}
                                                 </span>
                                             ))}
                                         </div>
                                     </div>
                                 )}
                                 {!a.ok && (
-                                    <div style={{ marginTop: 5, fontSize: 9, color: C.red, fontWeight: 700 }}>
-                                        ⚠️ Faltam {a.falta} slots — construa mais armazéns para "{a.cat}"
+                                    <div style={{ marginTop: 5, fontSize: 10, color: C.red, fontWeight: 700 }}>
+                                         Faltam {a.falta} slots — construa mais armazéns para "{a.cat}"
                                     </div>
                                 )}
                             </div>
@@ -961,8 +966,8 @@ function PainelCalculadora({ steps, stock }) {
 
             {calc.insumosDetalhados.length > 0 && (
                 <div>
-                    <div style={{ fontSize: 9, fontWeight: 700, color: C.muted, textTransform: "uppercase", marginBottom: 6 }}>
-                        📦 Insumos necessários
+                    <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", marginBottom: 6 }}>
+                         Insumos necessários
                     </div>
                     {calc.insumosDetalhados.map(ins => (
                         <div key={ins.pid} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4, background: "rgba(255,255,255,.03)", borderRadius: 7, padding: "5px 8px" }}>
@@ -972,8 +977,8 @@ function PainelCalculadora({ steps, stock }) {
                             </div>
                             <div style={{ textAlign: "right" }}>
                                 <div style={{ fontSize: 10, fontWeight: 700, color: ins.ok ? C.green : C.red }}>{ins.qtd} un.</div>
-                                {!ins.ok && <div style={{ fontSize: 8, color: C.red }}>faltam {ins.faltando}</div>}
-                                {ins.ok && <div style={{ fontSize: 8, color: C.green }}>✓ em estoque</div>}
+                                {!ins.ok && <div style={{ fontSize: 10, color: C.red }}>faltam {ins.faltando}</div>}
+                                {ins.ok && <div style={{ fontSize: 10, color: C.green }}> em estoque</div>}
                             </div>
                         </div>
                     ))}
@@ -987,7 +992,7 @@ function PainelCalculadora({ steps, stock }) {
 function MetricCard({ icon, label, value, color, tooltip }) {
     return (
         <div style={{ background: "rgba(255,255,255,.04)", borderRadius: 8, padding: "7px 9px" }} title={tooltip || ""}>
-            <div style={{ fontSize: 8, color: C.muted, marginBottom: 2 }}>{icon} {label}</div>
+            <div style={{ fontSize: 10, color: C.muted, marginBottom: 2 }}>{icon} {label}</div>
             <div style={{ fontSize: 13, fontWeight: 700, color: color || C.text }}>{value}</div>
         </div>
     );
@@ -1076,7 +1081,7 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
 
     if (!stepData) return (
         <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "24px 16px", textAlign: "center" }}>
-            <div style={{ fontSize: 28, marginBottom: 8 }}>👆</div>
+            <div style={{ fontSize: 28, marginBottom: 8 }}></div>
             <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.7 }}>Clique em um edifício para configurá-lo</div>
         </div>
     );
@@ -1093,7 +1098,7 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <span style={{ fontSize: 20 }}>{cfg.icone}</span>
                     <div>
-                        <div style={{ fontSize: 9, fontWeight: 700, color: cfg.cor, textTransform: "uppercase", letterSpacing: ".1em" }}>{cfg.label}</div>
+                        <div style={{ fontSize: 10, fontWeight: 700, color: cfg.cor, textTransform: "uppercase", letterSpacing: ".1em" }}>{cfg.label}</div>
                         <div style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{stepData.buildingName || "Mercado Global"}</div>
                     </div>
                 </div>
@@ -1104,7 +1109,7 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                 {formulasProd.length > 0 && (
                     <div style={{ marginBottom: 14 }}>
                         <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", marginBottom: 8 }}>
-                            🧪 Qual fórmula de produção?
+                             Qual fórmula de produção?
                         </div>
                         {formulasProd.map(f => {
                             const sel = stepData.formulaId === f.id;
@@ -1133,7 +1138,7 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                                     <div style={{ display: "flex", flexWrap: "wrap", gap: 3, marginBottom: 4 }}>
                                         {ins.map(([pid, q]) => <ProdChip key={pid} pid={pid} qtd={q} tipo="input" />)}
                                     </div>
-                                    <div style={{ fontSize: 8, color: C.muted, margin: "4px 0" }}>→ Produz:</div>
+                                    <div style={{ fontSize: 10, color: C.muted, margin: "4px 0" }}>→ Produz:</div>
                                     <div style={{ display: "flex", flexWrap: "wrap", gap: 3, marginBottom: 8 }}>
                                         {outs.map(([pid, q]) => <ProdChip key={pid} pid={pid} qtd={q} tipo="output" />)}
                                     </div>
@@ -1145,7 +1150,7 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                                         gap: 4
                                     }}>
                                         <div style={{ background: "rgba(239,68,68,.1)", borderRadius: 6, padding: "4px 6px", textAlign: "center" }}>
-                                            <div style={{ fontSize: 7, color: "rgba(252,165,165,.7)", marginBottom: 1 }}>💸 Custo/run</div>
+                                            <div style={{ fontSize: 10, color: "rgba(252,165,165,.7)", marginBottom: 1 }}> Custo/run</div>
                                             <div style={{ fontSize: 11, fontWeight: 700, color: "#fca5a5" }}>
                                                 {custoRun >= 1e6 ? `R$${(custoRun / 1e6).toFixed(1)}M`
                                                     : custoRun >= 1e3 ? `R$${Math.round(custoRun / 1e3)}k`
@@ -1153,7 +1158,7 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                                             </div>
                                         </div>
                                         <div style={{ background: "rgba(16,185,129,.1)", borderRadius: 6, padding: "4px 6px", textAlign: "center" }}>
-                                            <div style={{ fontSize: 7, color: "rgba(110,231,183,.7)", marginBottom: 1 }}>📈 Receita/run</div>
+                                            <div style={{ fontSize: 10, color: "rgba(110,231,183,.7)", marginBottom: 1 }}> Receita/run</div>
                                             <div style={{ fontSize: 11, fontWeight: 700, color: "#6ee7b7" }}>
                                                 {receitaRun >= 1e6 ? `R$${(receitaRun / 1e6).toFixed(1)}M`
                                                     : receitaRun >= 1e3 ? `R$${Math.round(receitaRun / 1e3)}k`
@@ -1161,21 +1166,21 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                                             </div>
                                         </div>
                                         <div style={{ background: lucroRun > 0 ? "rgba(16,185,129,.1)" : "rgba(239,68,68,.1)", borderRadius: 6, padding: "4px 6px", textAlign: "center" }}>
-                                            <div style={{ fontSize: 7, color: "rgba(255,255,255,.4)", marginBottom: 1 }}>
-                                                {lucroRun > 0 ? "✅" : "❌"} Lucro
+                                            <div style={{ fontSize: 10, color: "rgba(255,255,255,.4)", marginBottom: 1 }}>
+                                                {lucroRun > 0 ? "" : ""} Lucro
                                             </div>
                                             <div style={{ fontSize: 11, fontWeight: 700, color: corLucro }}>
                                                 {lucroRun >= 1e6 ? `R$${(lucroRun / 1e6).toFixed(1)}M`
                                                     : lucroRun >= 1e3 ? `R$${Math.round(lucroRun / 1e3)}k`
                                                         : `R$${Math.round(lucroRun)}`}
-                                                <span style={{ fontSize: 8, fontWeight: 400, marginLeft: 3, opacity: .8 }}>({margem}%)</span>
+                                                <span style={{ fontSize: 10, fontWeight: 400, marginLeft: 3, opacity: .8 }}>({margem}%)</span>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div style={{ display: "flex", gap: 10, fontSize: 9, color: C.muted, marginTop: 7 }}>
-                                        <span>⏱️ {f.duracao} dias</span>
-                                        <span>📦 Cap: {f.capacidadePorEdificio}/edifício</span>
+                                    <div style={{ display: "flex", gap: 10, fontSize: 10, color: C.muted, marginTop: 7 }}>
+                                        <span> {f.duracao} dias</span>
+                                        <span> Cap: {f.capacidadePorEdificio}/edifício</span>
                                     </div>
                                 </div>
                             );
@@ -1192,7 +1197,7 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                     return (
                         <div style={{ marginBottom: 14 }}>
                             <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", marginBottom: 8 }}>
-                                📋 Contratos disponíveis
+                                 Contratos disponíveis
                             </div>
 
                             {contratos.length > 0 ? (
@@ -1212,23 +1217,23 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                                             style={{ background: sel ? "rgba(239,68,68,.18)" : "rgba(255,255,255,.04)", border: `1px solid ${sel ? C.red : C.border}`, borderRadius: 10, padding: "10px 12px", marginBottom: 6, cursor: "pointer" }}>
                                             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, alignItems: "center" }}>
                                                 <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-                                                    <span style={{ fontSize: 20 }}>{prod?.icon || "📦"}</span>
+                                                    <span style={{ fontSize: 20 }}>{prod?.icon || ""}</span>
                                                     <div>
                                                         <div style={{ fontSize: 11, fontWeight: 700, color: sel ? "#fca5a5" : C.text }}>{prod?.nome || c.productId}</div>
-                                                        <div style={{ fontSize: 9, color: C.green }}>+{c.margemAplicada}% margem</div>
+                                                        <div style={{ fontSize: 10, color: C.green }}>+{c.margemAplicada}% margem</div>
                                                     </div>
                                                 </div>
-                                                {sel && <span style={{ color: C.red, fontSize: 14 }}>✓</span>}
+                                                {sel && <span style={{ color: C.red, fontSize: 14 }}></span>}
                                             </div>
-                                            <div style={{ display: "flex", gap: 10, fontSize: 9, color: C.muted }}>
-                                                <span>📦 {c.quantidade} un.</span>
-                                                <span style={{ color: C.amber }}>💰 R${Math.round(c.valorTotal).toLocaleString()}</span>
-                                                <span>⏱️ {c.prazoDias}d</span>
+                                            <div style={{ display: "flex", gap: 10, fontSize: 10, color: C.muted }}>
+                                                <span> {c.quantidade} un.</span>
+                                                <span style={{ color: C.amber }}> R${Math.round(c.valorTotal).toLocaleString()}</span>
+                                                <span> {c.prazoDias}d</span>
                                             </div>
                                             <div style={{ marginTop: 5 }}>
                                                 {temEst
-                                                    ? <span style={{ fontSize: 9, fontWeight: 700, padding: "2px 7px", borderRadius: 8, background: "rgba(16,185,129,.2)", color: C.green }}>✓ Estoque ok</span>
-                                                    : <span style={{ fontSize: 9, fontWeight: 700, padding: "2px 7px", borderRadius: 8, background: "rgba(239,68,68,.15)", color: C.red }}>✗ Faltam {c.quantidade - estAtual}</span>
+                                                    ? <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 7px", borderRadius: 8, background: "rgba(16,185,129,.2)", color: C.green }}> Estoque ok</span>
+                                                    : <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 7px", borderRadius: 8, background: "rgba(239,68,68,.15)", color: C.red }}> Faltam {c.quantidade - estAtual}</span>
                                                 }
                                             </div>
                                         </div>
@@ -1241,12 +1246,12 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                                     return (
                                         <div key={f.id} onClick={() => upd("formulaId", f.id)}
                                             style={{ background: sel ? "rgba(239,68,68,.18)" : "rgba(255,255,255,.04)", border: `1px solid ${sel ? C.red : C.border}`, borderRadius: 10, padding: "10px 12px", marginBottom: 6, cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}>
-                                            <span style={{ fontSize: 22 }}>{prod?.icon || "📦"}</span>
+                                            <span style={{ fontSize: 22 }}>{prod?.icon || ""}</span>
                                             <div style={{ flex: 1 }}>
                                                 <div style={{ fontSize: 12, fontWeight: 700, color: sel ? "#fca5a5" : C.text }}>{f.nome || prod?.nome}</div>
                                                 <div style={{ fontSize: 10, color: C.green, fontWeight: 700 }}>+{f.margemBase}% margem</div>
                                             </div>
-                                            {sel && <span style={{ color: C.red }}>✓</span>}
+                                            {sel && <span style={{ color: C.red }}></span>}
                                         </div>
                                     );
                                 })
@@ -1258,7 +1263,7 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                 {isMercado && (
                     <div style={{ marginBottom: 14 }}>
                         <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", marginBottom: 6 }}>
-                            {stepData.tipo === "mercado_compra" ? "📥 Qual insumo comprar?" : "📤 Qual produto vender?"}
+                            {stepData.tipo === "mercado_compra" ? " Qual insumo comprar?" : " Qual produto vender?"}
                         </div>
                         {produtosFiltrados.length === 0 ? (
                             <p style={{ fontSize: 11, color: C.muted }}>Adicione edifícios de produção ao pipeline para filtrar automaticamente.</p>
@@ -1280,7 +1285,7 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                         {stepData.tipo === "mercado_compra" && (
                             <div style={{ marginTop: 10 }}>
                                 <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", marginBottom: 5 }}>
-                                    🏷️ Não comprar se preço &gt; R$
+                                     Não comprar se preço &gt; R$
                                 </div>
                                 <input type="number" min={0} style={inputStyle} value={stepData.precoTeto || 99999} onChange={e => upd("precoTeto", parseInt(e.target.value) || 99999)} />
                             </div>
@@ -1309,7 +1314,7 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                     return (
                         <div style={{ marginBottom: 12, background: "rgba(255,255,255,.04)", borderRadius: 8, padding: "10px 12px" }}>
                             <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", marginBottom: 6 }}>
-                                🔄 Quantidade por ciclo de produção
+                                 Quantidade por ciclo de produção
                             </div>
                             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                                 <input
@@ -1325,15 +1330,15 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                                 {capMax && (
                                     <button
                                         onClick={() => upd("quantidade", capMax)}
-                                        style={{ background: "rgba(245,158,11,.2)", border: "1px solid rgba(245,158,11,.4)", borderRadius: 6, color: C.amber, padding: "5px 10px", fontSize: 10, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", flexShrink: 0, whiteSpace: "nowrap" }}
+                                        style={{ background: "rgba(245,158,11,.2)", border: "1px solid rgba(245,158,11,.4)", borderRadius: 6, color: C.amber, padding: "5px 10px", fontSize: 10, fontWeight: 700, cursor: "pointer", flexShrink: 0, whiteSpace: "nowrap" }}
                                     >
                                         MAX {capMax}
                                     </button>
                                 )}
                             </div>
                             {capMax && (
-                                <div style={{ fontSize: 9, color: C.muted, marginTop: 4 }}>
-                                    💡 {qtdEdificios} edifício(s) × {formulaSel.capacidadePorEdificio} cap./edifício = {capMax} máx.
+                                <div style={{ fontSize: 10, color: C.muted, marginTop: 4 }}>
+                                     {qtdEdificios} edifício(s) × {formulaSel.capacidadePorEdificio} cap./edifício = {capMax} máx.
                                 </div>
                             )}
                         </div>
@@ -1343,12 +1348,12 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                 {stepData.tipo === "venda" && (
                     <div style={{ marginBottom: 12, background: "rgba(255,255,255,.04)", borderRadius: 8, padding: "10px 12px" }}>
                         <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", marginBottom: 8 }}>
-                            📋 Qual contrato aceitar?
+                             Qual contrato aceitar?
                         </div>
                         {[
-                            { v: "maior_margem", l: "📈 Maior margem %", d: "Aceita o contrato com melhor % de lucro no momento" },
-                            { v: "maior_valor", l: "💰 Maior valor R$", d: "Aceita o contrato com maior valor total em dinheiro" },
-                            { v: "produto_fixo", l: "🎯 Produto fixo", d: "Vende sempre o produto selecionado acima, ignora outros" },
+                            { v: "maior_margem", l: " Maior margem %", d: "Aceita o contrato com melhor % de lucro no momento" },
+                            { v: "maior_valor", l: " Maior valor R$", d: "Aceita o contrato com maior valor total em dinheiro" },
+                            { v: "produto_fixo", l: " Produto fixo", d: "Vende sempre o produto selecionado acima, ignora outros" },
                         ].map(op => (
                             <div key={op.v} onClick={() => upd("estrategiaVenda", op.v)}
                                 style={{
@@ -1358,17 +1363,17 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                                     transition: "all .15s"
                                 }}>
                                 <div style={{ fontSize: 11, fontWeight: 700, color: (stepData.estrategiaVenda || "maior_margem") === op.v ? "#fca5a5" : C.text }}>{op.l}</div>
-                                <div style={{ fontSize: 9, color: C.muted, marginTop: 2 }}>{op.d}</div>
+                                <div style={{ fontSize: 10, color: C.muted, marginTop: 2 }}>{op.d}</div>
                             </div>
                         ))}
 
                         <div style={{ marginTop: 8, borderTop: "1px solid rgba(255,255,255,.08)", paddingTop: 8 }}>
-                            <div style={{ fontSize: 9, fontWeight: 700, color: C.muted, textTransform: "uppercase", marginBottom: 6 }}>
-                                🔁 Modo de repetição
+                            <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", marginBottom: 6 }}>
+                                 Modo de repetição
                             </div>
                             {[
-                                { v: false, l: "📋 Um contrato por vez", d: "Atende 1 contrato e aguarda o próximo dia" },
-                                { v: true, l: "⚡ Atender todos disponíveis", d: "Loop contínuo — preenche todos os slots do edifício" },
+                                { v: false, l: " Um contrato por vez", d: "Atende 1 contrato e aguarda o próximo dia" },
+                                { v: true, l: " Atender todos disponíveis", d: "Loop contínuo — preenche todos os slots do edifício" },
                             ].map(op => (
                                 <div key={String(op.v)} onClick={() => upd("atenderTodosContratos", op.v)}
                                     style={{
@@ -1378,18 +1383,18 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                                         transition: "all .15s"
                                     }}>
                                     <div style={{ fontSize: 11, fontWeight: 700, color: (stepData.atenderTodosContratos === op.v) ? C.green : C.text }}>{op.l}</div>
-                                    <div style={{ fontSize: 9, color: C.muted, marginTop: 2 }}>{op.d}</div>
+                                    <div style={{ fontSize: 10, color: C.muted, marginTop: 2 }}>{op.d}</div>
                                 </div>
                             ))}
                         </div>
 
                         {stepData.filtrarProduto && (
-                            <div style={{ marginTop: 6, fontSize: 9, color: C.amber, background: "rgba(245,158,11,.1)", borderRadius: 6, padding: "5px 8px" }}>
-                                🎯 Filtrando apenas: <b>{productsCatalog[stepData.filtrarProduto]?.nome || stepData.filtrarProduto}</b>
+                            <div style={{ marginTop: 6, fontSize: 10, color: C.amber, background: "rgba(245,158,11,.1)", borderRadius: 6, padding: "5px 8px" }}>
+                                 Filtrando apenas: <b>{productsCatalog[stepData.filtrarProduto]?.nome || stepData.filtrarProduto}</b>
                                 <span
                                     onClick={() => upd("filtrarProduto", null)}
                                     style={{ marginLeft: 8, cursor: "pointer", color: C.red, fontWeight: 700 }}
-                                >✕ remover filtro</span>
+                                > remover filtro</span>
                             </div>
                         )}
                     </div>
@@ -1398,12 +1403,12 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                 {stepData.tipo === "venda" && (
                     <div style={{ marginBottom: 12, background: "rgba(255,255,255,.04)", borderRadius: 8, padding: "10px 12px" }}>
                         <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", marginBottom: 6 }}>
-                            ⚡ Se faltar produto no estoque:
+                             Se faltar produto no estoque:
                         </div>
                         {[
-                            { v: "so_armazem", l: "⏸️ Aguardar", d: "Espera até ter o produto disponível no armazém" },
-                            { v: "comprar_se_faltar", l: "🛒 Comprar no mercado", d: "Compra o produto faltante no mercado global (custo extra)" },
-                            { v: "mercado_primeiro", l: "🚀 Mercado sempre", d: "Sempre compra do mercado, sem esperar produção" },
+                            { v: "so_armazem", l: " Aguardar", d: "Espera até ter o produto disponível no armazém" },
+                            { v: "comprar_se_faltar", l: " Comprar no mercado", d: "Compra o produto faltante no mercado global (custo extra)" },
+                            { v: "mercado_primeiro", l: " Mercado sempre", d: "Sempre compra do mercado, sem esperar produção" },
                         ].map(op => (
                             <div key={op.v} onClick={() => upd("prioridadeInsumo", op.v)}
                                 style={{
@@ -1413,7 +1418,7 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                                     transition: "all .15s"
                                 }}>
                                 <div style={{ fontSize: 11, fontWeight: 700, color: stepData.prioridadeInsumo === op.v ? C.purple2 : C.text }}>{op.l}</div>
-                                <div style={{ fontSize: 9, color: C.muted, marginTop: 2 }}>{op.d}</div>
+                                <div style={{ fontSize: 10, color: C.muted, marginTop: 2 }}>{op.d}</div>
                             </div>
                         ))}
                     </div>
@@ -1421,13 +1426,13 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
 
                 <div style={{ marginBottom: 12, background: "rgba(255,255,255,.04)", borderRadius: 8, padding: "10px 12px" }}>
                     <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", marginBottom: 4 }}>
-                        {stepData.tipo === "mercado_compra" ? "🛒 Comprar automaticamente quando estoque do produto cair abaixo de:" :
-                            stepData.tipo === "mercado_venda" ? "💸 Vender apenas o que ultrapassar no estoque:" :
-                                stepData.tipo === "venda" ? "🛡️ Guardar no mínimo esta reserva antes de vender:" :
-                                    "⚙️ Iniciar nova produção quando tiver menos que X do produto final:"}
+                        {stepData.tipo === "mercado_compra" ? " Comprar automaticamente quando estoque do produto cair abaixo de:" :
+                            stepData.tipo === "mercado_venda" ? " Vender apenas o que ultrapassar no estoque:" :
+                                stepData.tipo === "venda" ? " Guardar no mínimo esta reserva antes de vender:" :
+                                    " Iniciar nova produção quando tiver menos que X do produto final:"}
                     </div>
                     <input type="number" min={0} style={inputStyle} value={stepData.condicaoThreshold || 0} onChange={e => upd("condicaoThreshold", Math.max(0, parseInt(e.target.value) || 0))} />
-                    <div style={{ fontSize: 9, color: C.muted, marginTop: 4 }}>
+                    <div style={{ fontSize: 10, color: C.muted, marginTop: 4 }}>
                         {stepData.condicaoThreshold > 0
                             ? `A automação só age quando o estoque cruzar ${stepData.condicaoThreshold} unidades`
                             : "Definido como 0 = age sempre que possível"}
@@ -1437,17 +1442,17 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                 {stepData.tipo === "producao" && (
                     <div style={{ marginBottom: 12, background: "rgba(255,255,255,.04)", borderRadius: 8, padding: "10px 12px" }}>
                         <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", marginBottom: 6 }}>
-                            ⚡ O que fazer se faltar insumo?
+                             O que fazer se faltar insumo?
                         </div>
                         {[
-                            { v: "so_armazem", l: "⏸️ Pausar", d: "Espera até ter os insumos no armazém" },
-                            { v: "comprar_se_faltar", l: "🛒 Comprar no mercado", d: "Compra automaticamente o que falta (custo extra)" },
-                            { v: "mercado_primeiro", l: "🚀 Mercado sempre", d: "Usa o mercado global como fornecedor prioritário" },
+                            { v: "so_armazem", l: " Pausar", d: "Espera até ter os insumos no armazém" },
+                            { v: "comprar_se_faltar", l: " Comprar no mercado", d: "Compra automaticamente o que falta (custo extra)" },
+                            { v: "mercado_primeiro", l: " Mercado sempre", d: "Usa o mercado global como fornecedor prioritário" },
                         ].map(op => (
                             <div key={op.v} onClick={() => upd("prioridadeInsumo", op.v)}
                                 style={{ padding: "7px 9px", borderRadius: 7, cursor: "pointer", marginBottom: 4, background: stepData.prioridadeInsumo === op.v ? "rgba(124,58,237,.2)" : "transparent", border: `1px solid ${stepData.prioridadeInsumo === op.v ? C.purple : "transparent"}`, transition: "all .15s" }}>
                                 <div style={{ fontSize: 11, fontWeight: 700, color: stepData.prioridadeInsumo === op.v ? C.purple2 : C.text }}>{op.l}</div>
-                                <div style={{ fontSize: 9, color: C.muted, marginTop: 2 }}>{op.d}</div>
+                                <div style={{ fontSize: 10, color: C.muted, marginTop: 2 }}>{op.d}</div>
                             </div>
                         ))}
                     </div>
@@ -1456,7 +1461,7 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                 {formulaSel && stepData.tipo === "producao" && (
                     <div style={{ background: "rgba(255,255,255,.04)", borderRadius: 8, padding: "10px 12px" }}>
                         <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", marginBottom: 8 }}>
-                            📋 Insumos para {stepData.quantidade || 1} ciclo(s)
+                             Insumos para {stepData.quantidade || 1} ciclo(s)
                         </div>
                         {Object.entries(formulaSel.input || {}).map(([pid, qtd]) => {
                             const total = qtd * (stepData.quantidade || 1);
@@ -1464,7 +1469,7 @@ function PainelConfigNó({ stepData, pipelineId, todosSteps, onAtualizar }) {
                             return (
                                 <div key={pid} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
                                     <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11 }}>
-                                        <span>{productsCatalog[pid]?.icon || "📦"}</span>
+                                        <span>{productsCatalog[pid]?.icon || ""}</span>
                                         <span style={{ color: C.muted }}>{productsCatalog[pid]?.nome || pid}</span>
                                     </div>
                                     <span style={{ fontSize: 11, fontWeight: 700, color: est >= total ? C.green : C.red }}>
@@ -1515,7 +1520,7 @@ function FooterCanvas({ steps }) {
             const ok = capDisp >= slots;
             const pct = capDisp > 0 ? Math.min(100, (capDisp / Math.max(slots, 1)) * 100) : 0;
             const cor = ok ? "#10b981" : pct > 50 ? "#f59e0b" : "#ef4444";
-            return { cat, slots, capDisp, ok, pct, cor, icon: ICONS_CAT_ARMAZENAMENTO[cat] || "📦" };
+            return { cat, slots, capDisp, ok, pct, cor, icon: ICONS_CAT_ARMAZENAMENTO[cat] || "" };
         }).sort((a, b) => (a.ok ? 1 : -1) - (b.ok ? 1 : -1));
     }, [slotsNec, capArm]);
 
@@ -1532,8 +1537,8 @@ function FooterCanvas({ steps }) {
             display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap",
             maxWidth: "80%", boxShadow: temGargalo ? "0 0 20px rgba(239,68,68,.15)" : "0 4px 20px rgba(0,0,0,.5)",
         }}>
-            <span style={{ fontSize: 9, fontWeight: 700, color: temGargalo ? "#fbbf24" : "#10b981", textTransform: "uppercase", letterSpacing: ".1em", marginRight: 4, flexShrink: 0 }}>
-                {temGargalo ? "⚠️ Gargalos" : "✅ Armazenamento"}
+            <span style={{ fontSize: 10, fontWeight: 700, color: temGargalo ? "#fbbf24" : "#10b981", textTransform: "uppercase", letterSpacing: ".1em", marginRight: 4, flexShrink: 0 }}>
+                {temGargalo ? " Gargalos" : " Armazenamento"}
             </span>
             <div style={{ width: 1, height: 16, background: "rgba(255,255,255,.1)", flexShrink: 0 }} />
 
@@ -1549,9 +1554,9 @@ function FooterCanvas({ steps }) {
                     <div style={{ width: 32, height: 4, background: "rgba(255,255,255,.08)", borderRadius: 99, overflow: "hidden" }}>
                         <div style={{ height: "100%", width: `${c.pct}%`, background: c.cor, borderRadius: 99 }} />
                     </div>
-                    <span style={{ fontSize: 9, fontWeight: 700, color: c.cor, whiteSpace: "nowrap" }}>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: c.cor, whiteSpace: "nowrap" }}>
                         {c.capDisp}/{c.slots}
-                        {!c.ok && " ⚠️"}
+                        {!c.ok && " "}
                     </span>
                 </div>
             ))}
@@ -1650,21 +1655,21 @@ function EditorCanvas({ pipelineId, onSalvar }) {
             <div style={{ flex: 1, position: "relative" }}>
                 <div style={{ position: "absolute", top: 12, left: 12, right: 12, zIndex: 10, display: "flex", gap: 8, alignItems: "center" }}>
                     <button onClick={() => setAddAberto(p => !p)}
-                        style={{ background: C.purple, border: "none", borderRadius: 8, color: "#fff", padding: "7px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", gap: 6 }}>
-                        ➕ Adicionar edifício / ação
+                        style={{ background: C.purple, border: "none", borderRadius: 8, color: "#fff", padding: "7px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+                         Adicionar edifício / ação
                     </button>
                     {nóSel && (
                         <button onClick={removerNóSel}
-                            style={{ background: "rgba(239,68,68,.2)", border: "1px solid rgba(239,68,68,.4)", borderRadius: 8, color: C.red, padding: "7px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
-                            🗑️ Remover
+                            style={{ background: "rgba(239,68,68,.2)", border: "1px solid rgba(239,68,68,.4)", borderRadius: 8, color: C.red, padding: "7px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+                             Remover
                         </button>
                     )}
                     <span style={{ fontSize: 10, color: C.muted, background: "rgba(0,0,0,.4)", padding: "4px 10px", borderRadius: 6 }}>
                         {pipeline.steps?.length || 0} ações configuradas
                     </span>
                     <button onClick={handleSalvar}
-                        style={{ marginLeft: "auto", background: C.green, border: "none", borderRadius: 8, color: "#fff", padding: "7px 16px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
-                        💾 Salvar
+                        style={{ marginLeft: "auto", background: C.green, border: "none", borderRadius: 8, color: "#fff", padding: "7px 16px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+                         Salvar
                     </button>
                 </div>
 
@@ -1673,10 +1678,10 @@ function EditorCanvas({ pipelineId, onSalvar }) {
                         <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", marginBottom: 10 }}>Escolha o edifício ou ação</div>
 
                         <div style={{ marginBottom: 12 }}>
-                            <div style={{ fontSize: 9, fontWeight: 700, color: C.green, textTransform: "uppercase", marginBottom: 6 }}>🌐 Mercado Global</div>
+                            <div style={{ fontSize: 10, fontWeight: 700, color: C.green, textTransform: "uppercase", marginBottom: 6 }}> Mercado Global</div>
                             {[
-                                { tipo: "mercado_compra", l: "📥 Comprar insumos", d: "Importa produtos com delay de 10 dias" },
-                                { tipo: "mercado_venda", l: "📤 Vender excedente", d: "Exporta produtos com delay de 10 dias" },
+                                { tipo: "mercado_compra", l: " Comprar insumos", d: "Importa produtos com delay de 10 dias" },
+                                { tipo: "mercado_venda", l: " Vender excedente", d: "Exporta produtos com delay de 10 dias" },
                             ].map(m => (
                                 <div key={m.tipo} onClick={() => addNóManual(m.tipo, "Mercado Global")}
                                     style={{ padding: "8px 10px", borderRadius: 8, cursor: "pointer", marginBottom: 4, background: "rgba(16,185,129,.08)", border: "1px dashed rgba(16,185,129,.35)", transition: "all .15s" }}
@@ -1684,22 +1689,22 @@ function EditorCanvas({ pipelineId, onSalvar }) {
                                     onMouseLeave={e => e.currentTarget.style.background = "rgba(16,185,129,.08)"}
                                 >
                                     <div style={{ fontSize: 11, fontWeight: 700, color: C.text }}>{m.l}</div>
-                                    <div style={{ fontSize: 9, color: C.muted, marginTop: 2 }}>{m.d}</div>
+                                    <div style={{ fontSize: 10, color: C.muted, marginTop: 2 }}>{m.d}</div>
                                 </div>
                             ))}
                         </div>
 
                         {edsP.length > 0 && (
                             <div style={{ marginBottom: 12 }}>
-                                <div style={{ fontSize: 9, fontWeight: 700, color: C.purple2, textTransform: "uppercase", marginBottom: 6 }}>🏭 Edifícios de produção</div>
+                                <div style={{ fontSize: 10, fontWeight: 700, color: C.purple2, textTransform: "uppercase", marginBottom: 6 }}> Edifícios de produção</div>
                                 {edsP.map(ed => (
                                     <div key={ed.nome} onClick={() => addNóManual("producao", ed.nome)}
                                         style={{ padding: "7px 10px", borderRadius: 8, cursor: "pointer", marginBottom: 3, background: C.card, border: `1px solid ${C.border}`, transition: "all .15s" }}
                                         onMouseEnter={e => e.currentTarget.style.borderColor = C.purple}
                                         onMouseLeave={e => e.currentTarget.style.borderColor = C.border}
                                     >
-                                        <div style={{ fontSize: 11, fontWeight: 700, color: C.text }}>🏭 {ed.nome}</div>
-                                        <div style={{ fontSize: 9, color: C.muted }}>×{ed.quantidade} construídos · {ed.setor}</div>
+                                        <div style={{ fontSize: 11, fontWeight: 700, color: C.text }}> {ed.nome}</div>
+                                        <div style={{ fontSize: 10, color: C.muted }}>×{ed.quantidade} construídos · {ed.setor}</div>
                                     </div>
                                 ))}
                             </div>
@@ -1707,15 +1712,15 @@ function EditorCanvas({ pipelineId, onSalvar }) {
 
                         {edsV.length > 0 && (
                             <div>
-                                <div style={{ fontSize: 9, fontWeight: 700, color: "#fca5a5", textTransform: "uppercase", marginBottom: 6 }}>🏪 Edifícios de venda final</div>
+                                <div style={{ fontSize: 10, fontWeight: 700, color: "#fca5a5", textTransform: "uppercase", marginBottom: 6 }}> Edifícios de venda final</div>
                                 {edsV.map(ed => (
                                     <div key={ed.nome} onClick={() => addNóManual("venda", ed.nome)}
                                         style={{ padding: "7px 10px", borderRadius: 8, cursor: "pointer", marginBottom: 3, background: C.card, border: `1px solid ${C.border}`, transition: "all .15s" }}
                                         onMouseEnter={e => e.currentTarget.style.borderColor = C.red}
                                         onMouseLeave={e => e.currentTarget.style.borderColor = C.border}
                                     >
-                                        <div style={{ fontSize: 11, fontWeight: 700, color: C.text }}>🏪 {ed.nome}</div>
-                                        <div style={{ fontSize: 9, color: C.muted }}>×{ed.quantidade} · {ed.setor}</div>
+                                        <div style={{ fontSize: 11, fontWeight: 700, color: C.text }}> {ed.nome}</div>
+                                        <div style={{ fontSize: 10, color: C.muted }}>×{ed.quantidade} · {ed.setor}</div>
                                     </div>
                                 ))}
                             </div>
@@ -1757,11 +1762,11 @@ function EditorCanvas({ pipelineId, onSalvar }) {
 // ─── ETAPA 0 — Objetivo ───────────────────────────────────────────────────────
 
 const OBJETIVOS = [
-    { id: "contrato_venda", titulo: "Atender contratos de venda", sub: "💰 Mais lucrativo", desc: "Monte uma cadeia para abastecer seus edifícios de venda e assinar contratos.", icone: "🤝", cor: C.green, requerId: "venda" },
-    { id: "venda_producao", titulo: "Vender produtos produzidos", sub: "🎯 Controle total", desc: "Defina o que produzir e como escoar — contratos ou mercado global.", icone: "🏭", cor: C.purple2, requerId: "producao" },
-    { id: "arbitragem", titulo: "Aproveitar variação de mercado", sub: "📈 Estratégico", desc: "Compre barato num setor em recessão e venda caro num setor aquecido.", icone: "📈", cor: C.amber, requerId: null },
-    { id: "ociosos", titulo: "Ativar edifícios ociosos", sub: "⚡ Aproveitar estrutura", desc: "Edifícios construídos sem produção ativa. Monte cadeias para eles.", icone: "⚡", cor: C.teal, requerId: "producao" },
-    { id: "escoar_estoque", titulo: "Escoar estoque acumulado", sub: "📦 Liberar armazém", desc: "Há produtos parados. Crie rotas de venda para liquidá-los.", icone: "📦", cor: C.blue, requerId: null },
+    { id: "contrato_venda", titulo: "Atender contratos de venda", sub: " Mais lucrativo", desc: "Monte uma cadeia para abastecer seus edifícios de venda e assinar contratos.", icone: "", cor: C.green, requerId: "venda" },
+    { id: "venda_producao", titulo: "Vender produtos produzidos", sub: " Controle total", desc: "Defina o que produzir e como escoar — contratos ou mercado global.", icone: "", cor: C.purple2, requerId: "producao" },
+    { id: "arbitragem", titulo: "Aproveitar variação de mercado", sub: " Estratégico", desc: "Compre barato num setor em recessão e venda caro num setor aquecido.", icone: "", cor: C.amber, requerId: null },
+    { id: "ociosos", titulo: "Ativar edifícios ociosos", sub: " Aproveitar estrutura", desc: "Edifícios construídos sem produção ativa. Monte cadeias para eles.", icone: "", cor: C.teal, requerId: "producao" },
+    { id: "escoar_estoque", titulo: "Escoar estoque acumulado", sub: " Liberar armazém", desc: "Há produtos parados. Crie rotas de venda para liquidá-los.", icone: "", cor: C.blue, requerId: null },
 ];
 
 function EtapaObjetivo({ onProximo }) {
@@ -1798,7 +1803,7 @@ function EtapaObjetivo({ onProximo }) {
                                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 3 }}>
                                     <span style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{obj.titulo}</span>
                                     <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 8, background: `${obj.cor}22`, color: obj.cor }}>{obj.sub}</span>
-                                    {!ativo && <span style={{ fontSize: 9, color: C.red }}>⚠ Requer edifícios</span>}
+                                    {!ativo && <span style={{ fontSize: 10, color: C.red }}> Requer edifícios</span>}
                                 </div>
                                 <p style={{ fontSize: 12, color: C.muted, margin: 0 }}>{obj.desc}</p>
                             </div>
@@ -1853,9 +1858,9 @@ function EtapaContratoVenda({ onProximo, onVoltar }) {
                     return (
                         <div key={ed.nome} onClick={() => { setEdSel(ed); setContratoSel(null); setCriarCadeia(null); }}
                             style={{ background: sel ? `${cor}22` : C.card, border: `1.5px solid ${sel ? cor : C.border}`, borderRadius: 12, padding: "12px 14px", cursor: "pointer" }}>
-                            <div style={{ fontSize: 12, fontWeight: 700, color: C.text, marginBottom: 3 }}>🏪 {ed.nome}</div>
-                            <span style={{ fontSize: 9, color: cor, fontWeight: 700, textTransform: "uppercase" }}>{ed.setor}</span>
-                            <span style={{ fontSize: 9, color: C.green, marginLeft: 8 }}>×{ed.quantidade}</span>
+                            <div style={{ fontSize: 12, fontWeight: 700, color: C.text, marginBottom: 3 }}> {ed.nome}</div>
+                            <span style={{ fontSize: 10, color: cor, fontWeight: 700, textTransform: "uppercase" }}>{ed.setor}</span>
+                            <span style={{ fontSize: 10, color: C.green, marginLeft: 8 }}>×{ed.quantidade}</span>
                         </div>
                     );
                 })}
@@ -1863,7 +1868,7 @@ function EtapaContratoVenda({ onProximo, onVoltar }) {
 
             {edSel && contratos.length > 0 && (
                 <>
-                    <Subtitulo>📋 Contratos disponíveis — {edSel.nome}</Subtitulo>
+                    <Subtitulo> Contratos disponíveis — {edSel.nome}</Subtitulo>
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(210px,1fr))", gap: 10, marginBottom: 20 }}>
                         {contratos.map(c => {
                             const prod = productsCatalog[c.productId];
@@ -1884,14 +1889,14 @@ function EtapaContratoVenda({ onProximo, onVoltar }) {
                                         <span style={{ fontSize: 26 }}>{prod?.icon}</span>
                                     </div>
                                     <div style={{ fontSize: 11, color: C.muted, lineHeight: 1.8 }}>
-                                        <div>📦 Qtd: <b style={{ color: temEst ? C.green : C.red }}>{c.quantidade}</b> <span style={{ fontSize: 9 }}>(est: {estAtual})</span></div>
-                                        <div>💰 Valor: <b style={{ color: C.amber }}>{fmt(c.valorTotal)}</b></div>
-                                        <div>⏱️ Prazo: <b>{c.prazoDias}d</b></div>
+                                        <div> Qtd: <b style={{ color: temEst ? C.green : C.red }}>{c.quantidade}</b> <span style={{ fontSize: 10 }}>(est: {estAtual})</span></div>
+                                        <div> Valor: <b style={{ color: C.amber }}>{fmt(c.valorTotal)}</b></div>
+                                        <div> Prazo: <b>{c.prazoDias}d</b></div>
                                     </div>
                                     <div style={{ marginTop: 6 }}>
                                         {temEst
-                                            ? <span style={{ fontSize: 9, fontWeight: 700, padding: "2px 7px", borderRadius: 8, background: "rgba(16,185,129,.2)", color: C.green }}>✓ Estoque suficiente</span>
-                                            : <span style={{ fontSize: 9, fontWeight: 700, padding: "2px 7px", borderRadius: 8, background: "rgba(239,68,68,.15)", color: C.red }}>✗ Faltam {c.quantidade - estAtual}</span>
+                                            ? <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 7px", borderRadius: 8, background: "rgba(16,185,129,.2)", color: C.green }}> Estoque suficiente</span>
+                                            : <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 7px", borderRadius: 8, background: "rgba(239,68,68,.15)", color: C.red }}> Faltam {c.quantidade - estAtual}</span>
                                         }
                                     </div>
                                 </div>
@@ -1905,7 +1910,7 @@ function EtapaContratoVenda({ onProximo, onVoltar }) {
                 <>
                     {temPreReq && (
                         <div style={{ background: "rgba(16,185,129,.08)", border: "1px solid rgba(16,185,129,.3)", borderRadius: 12, padding: "14px 16px", marginBottom: 16 }}>
-                            <div style={{ fontSize: 13, fontWeight: 700, color: C.green, marginBottom: 6 }}>✅ Você já tem o estoque necessário!</div>
+                            <div style={{ fontSize: 13, fontWeight: 700, color: C.green, marginBottom: 6 }}> Você já tem o estoque necessário!</div>
                             <div style={{ fontSize: 11, color: C.muted, marginBottom: 10 }}>
                                 Produto: <b style={{ color: C.text }}>{productsCatalog[contratoSel.productId]?.nome}</b>
                                 {" · "}Qtd: <b style={{ color: C.text }}>{contratoSel.quantidade}</b>
@@ -1920,17 +1925,17 @@ function EtapaContratoVenda({ onProximo, onVoltar }) {
                                     })(),
                                 };
                                 startSale(contratoCompleto);
-                                alert(`✅ Contrato assinado! Receberá ${fmt(contratoSel.valorTotal)} em ${contratoSel.prazoDias} dias.`);
+                                alert(` Contrato assinado! Receberá ${fmt(contratoSel.valorTotal)} em ${contratoSel.prazoDias} dias.`);
                             }}
-                                style={{ background: C.green, border: "none", borderRadius: 8, color: "#fff", padding: "8px 20px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
-                                ⚡ Atender imediatamente
+                                style={{ background: C.green, border: "none", borderRadius: 8, color: "#fff", padding: "8px 20px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+                                 Atender imediatamente
                             </button>
                         </div>
                     )}
                     <div style={{ marginBottom: 20 }}>
                         <Subtitulo>Quer criar a cadeia produtiva para este contrato?</Subtitulo>
                         <div style={{ display: "flex", gap: 10 }}>
-                            {[{ v: true, l: "🏭 Sim — montar cadeia", cor: C.green }, { v: false, l: "🌐 Não — comprar do mercado", cor: C.blue }].map(op => (
+                            {[{ v: true, l: " Sim — montar cadeia", cor: C.green }, { v: false, l: " Não — comprar do mercado", cor: C.blue }].map(op => (
                                 <div key={String(op.v)} onClick={() => setCriarCadeia(op.v)}
                                     style={{ flex: 1, background: criarCadeia === op.v ? `${op.cor}18` : C.card, border: `1.5px solid ${criarCadeia === op.v ? op.cor : C.border}`, borderRadius: 12, padding: "12px 16px", cursor: "pointer" }}>
                                     <div style={{ fontSize: 12, fontWeight: 700, color: C.text }}>{op.l}</div>
@@ -1948,7 +1953,7 @@ function EtapaContratoVenda({ onProximo, onVoltar }) {
                                 marginBottom: 16
                             }}>
                                 <div style={{ fontSize: 12, fontWeight: 700, color: C.purple2, marginBottom: 10 }}>
-                                    ⚙️ Modo de automação do pipeline
+                                     Modo de automação do pipeline
                                 </div>
 
                                 <div style={{ marginBottom: 12 }}>
@@ -1957,8 +1962,8 @@ function EtapaContratoVenda({ onProximo, onVoltar }) {
                                     </div>
                                     <div style={{ display: "flex", gap: 8 }}>
                                         {[
-                                            { v: "fixo", l: `🎯 Apenas ${productsCatalog[contratoSel.productId]?.nome}` },
-                                            { v: "qualquer", l: "🔄 Qualquer produto disponível" },
+                                            { v: "fixo", l: ` Apenas ${productsCatalog[contratoSel.productId]?.nome}` },
+                                            { v: "qualquer", l: " Qualquer produto disponível" },
                                         ].map(op => (
                                             <div
                                                 key={op.v}
@@ -1983,8 +1988,8 @@ function EtapaContratoVenda({ onProximo, onVoltar }) {
                                     </div>
                                     <div style={{ display: "flex", gap: 8 }}>
                                         {[
-                                            { v: "um", l: "📋 Este contrato apenas" },
-                                            { v: "todos", l: "⚡ Todos os contratos possíveis" },
+                                            { v: "um", l: " Este contrato apenas" },
+                                            { v: "todos", l: " Todos os contratos possíveis" },
                                         ].map(op => (
                                             <div
                                                 key={op.v}
@@ -2006,7 +2011,7 @@ function EtapaContratoVenda({ onProximo, onVoltar }) {
                                             fontSize: 10, color: C.amber, marginTop: 8,
                                             background: "rgba(245,158,11,.1)", borderRadius: 8, padding: "6px 10px"
                                         }}>
-                                            ⚠️ O pipeline irá repetir automaticamente para cada contrato disponível
+                                             O pipeline irá repetir automaticamente para cada contrato disponível
                                             no edifício {edSel?.nome}, respeitando o estoque e a capacidade de produção.
                                         </div>
                                     )}
@@ -2056,7 +2061,7 @@ function EtapaArbitragem({ onProximo, onVoltar }) {
     return (
         <div style={{ maxWidth: 780, margin: "0 auto", padding: "28px 24px", paddingBottom: 40 }}>
             <BotaoVoltar onClick={onVoltar} />
-            <Titulo>📈 Oportunidades de arbitragem</Titulo>
+            <Titulo> Oportunidades de arbitragem</Titulo>
             <p style={{ fontSize: 12, color: C.muted, marginBottom: 20 }}>Setores em recessão têm insumos baratos. Setores aquecidos pagam mais pela produção final.</p>
 
             {analise.length === 0 ? (
@@ -2068,9 +2073,9 @@ function EtapaArbitragem({ onProximo, onVoltar }) {
                             const cor = getEconomiaCor(eco);
                             return (
                                 <div key={s} style={{ textAlign: "center" }}>
-                                    <div style={{ fontSize: 9, color: C.muted, textTransform: "uppercase", marginBottom: 3 }}>{s}</div>
+                                    <div style={{ fontSize: 10, color: C.muted, textTransform: "uppercase", marginBottom: 3 }}>{s}</div>
                                     <span style={{
-                                        fontSize: 9, fontWeight: 700, padding: "2px 7px", borderRadius: 10,
+                                        fontSize: 10, fontWeight: 700, padding: "2px 7px", borderRadius: 10,
                                         background: `${cor}22`, color: cor, border: `1px solid ${cor}44`
                                     }}>{eco}</span>
                                 </div>
@@ -2116,37 +2121,37 @@ function EtapaArbitragem({ onProximo, onVoltar }) {
                             <div style={{ flex: 1 }}>
                                 <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 5, flexWrap: "wrap" }}>
                                     <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{op.prodNome}</span>
-                                    <span style={{ fontSize: 9, color: C.amber, fontWeight: 700, background: "rgba(245,158,11,.15)", padding: "2px 7px", borderRadius: 6 }}>
+                                    <span style={{ fontSize: 10, color: C.amber, fontWeight: 700, background: "rgba(245,158,11,.15)", padding: "2px 7px", borderRadius: 6 }}>
                                         ≈ +{fmt(op.estimativaGanho)}/un
                                     </span>
                                     {!disponivel && (
-                                        <span style={{ fontSize: 9, color: C.red, background: "rgba(239,68,68,.15)", padding: "2px 7px", borderRadius: 6 }}>
-                                            🏗️ Construir: {op.edificioCompra}
+                                        <span style={{ fontSize: 10, color: C.red, background: "rgba(239,68,68,.15)", padding: "2px 7px", borderRadius: 6 }}>
+                                             Construir: {op.edificioCompra}
                                         </span>
                                     )}
                                 </div>
 
                                 <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", fontSize: 11, marginBottom: 6 }}>
-                                    <span style={{ color: C.muted }}>🏭 {op.edificioCompra}</span>
+                                    <span style={{ color: C.muted }}> {op.edificioCompra}</span>
                                     <span style={{ color: "rgba(255,255,255,.2)" }}>em</span>
                                     <b style={{ color: SETOR_COR[op.setorCompra] || C.text }}>{op.setorCompra}</b>
-                                    <span style={{ fontSize: 9, padding: "2px 6px", borderRadius: 8, background: "rgba(239,68,68,.2)", color: C.red }}>{op.ecoCompra}</span>
+                                    <span style={{ fontSize: 10, padding: "2px 6px", borderRadius: 8, background: "rgba(239,68,68,.2)", color: C.red }}>{op.ecoCompra}</span>
                                     <span style={{ color: C.muted }}>→</span>
-                                    <span style={{ color: C.muted }}>🏪 {op.edificioVenda}</span>
+                                    <span style={{ color: C.muted }}> {op.edificioVenda}</span>
                                     <b style={{ color: SETOR_COR[op.setorVenda] || C.text }}>{op.setorVenda}</b>
-                                    <span style={{ fontSize: 9, padding: "2px 6px", borderRadius: 8, background: "rgba(16,185,129,.2)", color: C.green }}>{op.ecoVenda}</span>
+                                    <span style={{ fontSize: 10, padding: "2px 6px", borderRadius: 8, background: "rgba(16,185,129,.2)", color: C.green }}>{op.ecoVenda}</span>
                                 </div>
 
                                 {f && (
                                     <div style={{ display: "flex", gap: 12, fontSize: 10 }}>
-                                        <span>💰 Custo: <b style={{ color: C.amber }}>{fmt(custoEstimado)}</b>/ciclo</span>
-                                        <span>📈 Receita: <b style={{ color: C.green }}>{fmt(recEstimada)}</b>/ciclo</span>
-                                        <span>✅ Lucro: <b style={{ color: lucroEst > 0 ? C.green : C.red }}>{fmt(lucroEst)}</b>/ciclo</span>
-                                        {f.duracao && <span>⏱️ <b>{f.duracao}d</b>/ciclo</span>}
+                                        <span> Custo: <b style={{ color: C.amber }}>{fmt(custoEstimado)}</b>/ciclo</span>
+                                        <span> Receita: <b style={{ color: C.green }}>{fmt(recEstimada)}</b>/ciclo</span>
+                                        <span> Lucro: <b style={{ color: lucroEst > 0 ? C.green : C.red }}>{fmt(lucroEst)}</b>/ciclo</span>
+                                        {f.duracao && <span> <b>{f.duracao}d</b>/ciclo</span>}
                                     </div>
                                 )}
                             </div>
-                            {sel && disponivel && <span style={{ color: C.amber, fontSize: 18, flexShrink: 0 }}>✓</span>}
+                            {sel && disponivel && <span style={{ color: C.amber, fontSize: 18, flexShrink: 0 }}></span>}
                         </div>
                     );
                 };
@@ -2155,8 +2160,8 @@ function EtapaArbitragem({ onProximo, onVoltar }) {
                     <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 20 }}>
                         {comEdificio.length > 0 && (
                             <>
-                                <div style={{ fontSize: 9, fontWeight: 700, color: C.green, textTransform: "uppercase", letterSpacing: ".1em", margin: "4px 0" }}>
-                                    ✅ Edifícios que você tem
+                                <div style={{ fontSize: 10, fontWeight: 700, color: C.green, textTransform: "uppercase", letterSpacing: ".1em", margin: "4px 0" }}>
+                                     Edifícios que você tem
                                 </div>
                                 {comEdificio.map(op => renderCard(op, true))}
                             </>
@@ -2164,8 +2169,8 @@ function EtapaArbitragem({ onProximo, onVoltar }) {
 
                         {semEdificio.length > 0 && (
                             <>
-                                <div style={{ fontSize: 9, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: ".1em", margin: "8px 0 4px" }}>
-                                    🏗️ Requer construção de edifício
+                                <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: ".1em", margin: "8px 0 4px" }}>
+                                     Requer construção de edifício
                                 </div>
                                 {semEdificio.slice(0, 4).map(op => renderCard(op, false))}
                             </>
@@ -2200,7 +2205,7 @@ function EtapaProducaoVenda({ objetivo, onProximo, onVoltar }) {
     return (
         <div style={{ maxWidth: 820, margin: "0 auto", padding: "28px 24px" }}>
             <BotaoVoltar onClick={onVoltar} />
-            <Titulo>{objetivo === "escoar_estoque" ? "📦 Produtos para escoar" : "🏭 Selecione edifício e fórmula"}</Titulo>
+            <Titulo>{objetivo === "escoar_estoque" ? " Produtos para escoar" : " Selecione edifício e fórmula"}</Titulo>
 
             {objetivo === "escoar_estoque" ? (
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(155px,1fr))", gap: 10, marginBottom: 20 }}>
@@ -2221,11 +2226,11 @@ function EtapaProducaoVenda({ objetivo, onProximo, onVoltar }) {
                             return (
                                 <div key={ed.nome} onClick={() => { setEdSel(ed); setFormulaSel(null); }}
                                     style={{ background: sel ? `${cor}20` : C.card, border: `1.5px solid ${sel ? cor : C.border}`, borderRadius: 12, padding: "12px 14px", cursor: "pointer" }}>
-                                    <div style={{ fontSize: 11, fontWeight: 700, color: C.text, marginBottom: 4 }}>🏭 {ed.nome}</div>
+                                    <div style={{ fontSize: 11, fontWeight: 700, color: C.text, marginBottom: 4 }}> {ed.nome}</div>
                                     <div style={{ display: "flex", gap: 6 }}>
-                                        <span style={{ fontSize: 9, color: C.green }}>×{ed.quantidade}</span>
-                                        <span style={{ fontSize: 9, color: cor, textTransform: "uppercase" }}>{ed.setor}</span>
-                                        {conf?.formulas?.[0]?.capacidadePorEdificio && <span style={{ fontSize: 9, color: C.amber }}>cap:{conf.formulas[0].capacidadePorEdificio * ed.quantidade}</span>}
+                                        <span style={{ fontSize: 10, color: C.green }}>×{ed.quantidade}</span>
+                                        <span style={{ fontSize: 10, color: cor, textTransform: "uppercase" }}>{ed.setor}</span>
+                                        {conf?.formulas?.[0]?.capacidadePorEdificio && <span style={{ fontSize: 10, color: C.amber }}>cap:{conf.formulas[0].capacidadePorEdificio * ed.quantidade}</span>}
                                     </div>
                                 </div>
                             );
@@ -2242,21 +2247,21 @@ function EtapaProducaoVenda({ objetivo, onProximo, onVoltar }) {
                             <div key={f.id} onClick={() => setFormulaSel(f)}
                                 style={{ background: sel ? "rgba(124,58,237,.16)" : C.card, border: `1.5px solid ${sel ? C.purple : C.border}`, borderRadius: 12, padding: "12px 16px", marginBottom: 10, cursor: "pointer" }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-                                    <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>🧪 {f.nome}</span>
+                                    <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}> {f.nome}</span>
                                     <span style={{ fontSize: 10, color: C.amber }}>cap: {f.capacidadePorEdificio * (edSel.quantidade || 1)}/ciclo</span>
                                 </div>
-                                <div style={{ fontSize: 9, color: C.muted, marginBottom: 4 }}>📥 Consome:</div>
+                                <div style={{ fontSize: 10, color: C.muted, marginBottom: 4 }}> Consome:</div>
                                 <div style={{ display: "flex", flexWrap: "wrap", gap: 3, marginBottom: 8 }}>
                                     {ins.map(([pid, q]) => <ProdChip key={pid} pid={pid} qtd={q} tipo="input" />)}
                                 </div>
-                                <div style={{ fontSize: 9, color: C.muted, marginBottom: 4 }}>📤 Produz:</div>
+                                <div style={{ fontSize: 10, color: C.muted, marginBottom: 4 }}> Produz:</div>
                                 <div style={{ display: "flex", flexWrap: "wrap", gap: 3, marginBottom: 8 }}>
                                     {outs.map(([pid, q]) => <ProdChip key={pid} pid={pid} qtd={q} tipo="output" />)}
                                 </div>
                                 <div style={{ display: "flex", gap: 14, fontSize: 10 }}>
-                                    <span>💰 Custo: <b style={{ color: C.red }}>{fmt(custo)}</b></span>
-                                    <span>📈 Receita: <b style={{ color: C.green }}>{fmt(recv)}</b></span>
-                                    <span>⏱️ <b>{f.duracao}d</b></span>
+                                    <span> Custo: <b style={{ color: C.red }}>{fmt(custo)}</b></span>
+                                    <span> Receita: <b style={{ color: C.green }}>{fmt(recv)}</b></span>
+                                    <span> <b>{f.duracao}d</b></span>
                                 </div>
                             </div>
                         );
@@ -2294,7 +2299,7 @@ function EtapaRevisao({ pipelineId, onAtivo, onVoltar }) {
     return (
         <div style={{ maxWidth: 700, margin: "0 auto", padding: "28px 24px", paddingBottom: 40 }}>
             <BotaoVoltar onClick={onVoltar} />
-            <Titulo>📋 Revisar e ativar</Titulo>
+            <Titulo> Revisar e ativar</Titulo>
             <div style={{ marginBottom: 20 }}>
                 <label style={{ fontSize: 11, color: C.muted, display: "block", marginBottom: 5 }}>Nome da cadeia</label>
                 <input value={nome} onChange={e => { setNome(e.target.value); atualizarPipeline(pipelineId, { nome: e.target.value }); }} style={{ ...inputStyle, fontSize: 15, fontWeight: 700, padding: "8px 12px" }} />
@@ -2305,9 +2310,9 @@ function EtapaRevisao({ pipelineId, onAtivo, onVoltar }) {
             {Object.keys(minimoInsumos).length > 0 && (
                 <div style={{ background: podeIniciar ? "rgba(16,185,129,.07)" : "rgba(239,68,68,.07)", border: `1px solid ${podeIniciar ? "rgba(16,185,129,.3)" : "rgba(239,68,68,.3)"}`, borderRadius: 12, padding: "12px 16px", marginTop: 16, marginBottom: 16 }}>
                     <div style={{ fontSize: 11, fontWeight: 700, color: podeIniciar ? C.green : C.red, marginBottom: 8 }}>
-                        {podeIniciar ? "✅ Insumos suficientes para 1 ciclo" : "⚠️ Insumos insuficientes para o primeiro ciclo"}
+                        {podeIniciar ? " Insumos suficientes para 1 ciclo" : " Insumos insuficientes para o primeiro ciclo"}
                     </div>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, fontVariantNumeric: "tabular-nums" }}>
                         {Object.entries(minimoInsumos).map(([pid, qtd]) => {
                             const est = stock[pid] || 0;
                             const ok = est >= qtd;
@@ -2315,7 +2320,7 @@ function EtapaRevisao({ pipelineId, onAtivo, onVoltar }) {
                             return (
                                 <div key={pid} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "rgba(255,255,255,.04)", borderRadius: 7, padding: "5px 8px" }}>
                                     <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-                                        <span style={{ fontSize: 14 }}>{prod?.icon || "📦"}</span>
+                                        <span style={{ fontSize: 14 }}>{prod?.icon || ""}</span>
                                         <span style={{ fontSize: 11, color: C.muted }}>{prod?.nome || pid}</span>
                                     </div>
                                     <span style={{ fontSize: 11, fontWeight: 700, color: ok ? C.green : C.red }}>
@@ -2327,7 +2332,7 @@ function EtapaRevisao({ pipelineId, onAtivo, onVoltar }) {
                     </div>
                     {!podeIniciar && (
                         <div style={{ fontSize: 10, color: C.muted, marginTop: 8 }}>
-                            💡 A automação comprará os insumos faltantes se configurada para usar o mercado global.
+                             A automação comprará os insumos faltantes se configurada para usar o mercado global.
                         </div>
                     )}
                 </div>
@@ -2335,7 +2340,7 @@ function EtapaRevisao({ pipelineId, onAtivo, onVoltar }) {
 
             <div style={{ marginTop: 16 }}>
                 <BotaoPrimario onClick={() => { togglePipeline(pipelineId); onAtivo(); }} cor={pipeline.ativo ? C.amber : C.green}>
-                    {pipeline.ativo ? "⏸ Pausar automação" : "▶ Ativar automação"}
+                    {pipeline.ativo ? " Pausar automação" : "▶ Ativar automação"}
                 </BotaoPrimario>
             </div>
         </div>
@@ -2567,13 +2572,12 @@ export default function CadeiaProdutiva() {
 
     const wrap = (ch) => (
         <div
-            className="rounded-[10px]"
+            className="rounded-[10px] font-display"
             style={{
                 width: "100%",
                 height: "100%",
                 background: C.bg,
                 color: C.text,
-                fontFamily: "'Rajdhani','Segoe UI',sans-serif",
                 display: "flex",
                 flexDirection: "column",
                 overflow: "hidden",
@@ -2600,7 +2604,7 @@ export default function CadeiaProdutiva() {
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
-                            zIndex: 9999,
+                            zIndex: "var(--z-modal)",
                             backdropFilter: "blur(4px)"
                         }}
                     >
@@ -2620,7 +2624,7 @@ export default function CadeiaProdutiva() {
                                 boxShadow: "0 20px 60px rgba(0,0,0,.5)"
                             }}
                         >
-                            <div style={{ fontSize: 32, marginBottom: 8 }}>🗑️</div>
+                            <div style={{ fontSize: 32, marginBottom: 8 }}></div>
 
                             <div style={{
                                 fontSize: 17,
@@ -2714,7 +2718,7 @@ export default function CadeiaProdutiva() {
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
                     <div>
                         <div style={{ fontSize: 10, fontWeight: 700, color: C.purple2, textTransform: "uppercase", letterSpacing: ".14em", marginBottom: 4 }}>Automação</div>
-                        <h2 style={{ fontSize: 22, fontWeight: 700, color: C.text, margin: 0 }}>🔗 Cadeias Produtivas</h2>
+                        <h2 style={{ fontSize: 22, fontWeight: 700, color: C.text, margin: 0 }}> Cadeias Produtivas</h2>
                     </div>
                     <div style={{ display: "flex", gap: 8 }}>
                         <button onClick={() => {
@@ -2724,10 +2728,10 @@ export default function CadeiaProdutiva() {
                             const id = criarPipelineComSteps(steps, rec.nome);
                             setPipelineId(id);
                             setEtapa("editor");
-                        }} style={{ background: "rgba(245,158,11,.2)", border: "1px solid rgba(245,158,11,.4)", borderRadius: 10, color: C.amber, padding: "10px 16px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
-                            ✨ Recomendar cadeia
+                        }} style={{ background: "rgba(245,158,11,.2)", border: "1px solid rgba(245,158,11,.4)", borderRadius: 10, color: C.amber, padding: "10px 16px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+                             Recomendar cadeia
                         </button>
-                        <BotaoPrimario onClick={iniciarNovo}>➕ Nova cadeia</BotaoPrimario>
+                        <BotaoPrimario onClick={iniciarNovo}> Nova cadeia</BotaoPrimario>
                     </div>
                 </div>
                 {(() => {
@@ -2767,11 +2771,11 @@ export default function CadeiaProdutiva() {
                         <div style={{ marginBottom: 20, background: C.bg3, border: `1px solid ${temProblema ? "rgba(239,68,68,.3)" : C.border}`, borderRadius: 14, padding: "14px 16px" }}>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
                                 <div style={{ fontSize: 10, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: ".08em" }}>
-                                    📦 Armazenamento global — {cadeiaAtivas} cadeia(s) ativa(s)
+                                     Armazenamento global — {cadeiaAtivas} cadeia(s) ativa(s)
                                 </div>
                                 {temProblema && (
-                                    <span style={{ fontSize: 9, fontWeight: 800, padding: "2px 8px", borderRadius: 6, background: "rgba(239,68,68,.2)", color: C.red }}>
-                                        ⚠️ Capacidade insuficiente
+                                    <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 6, background: "rgba(239,68,68,.2)", color: C.red }}>
+                                         Capacidade insuficiente
                                     </span>
                                 )}
                             </div>
@@ -2781,23 +2785,23 @@ export default function CadeiaProdutiva() {
                                     <div key={cat} style={{ background: "rgba(255,255,255,.03)", borderRadius: 9, padding: "8px 10px", border: `1px solid ${ok ? "rgba(255,255,255,.06)" : "rgba(239,68,68,.2)"}` }}>
                                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 5 }}>
                                             <span style={{ fontSize: 11, color: C.text }}>
-                                                {ICONS_CAT_ARMAZENAMENTO[cat] || "📦"} {cat}
+                                                {ICONS_CAT_ARMAZENAMENTO[cat] || ""} {cat}
                                             </span>
-                                            <span style={{ fontSize: 9, fontWeight: 700, color: cor }}>
+                                            <span style={{ fontSize: 10, fontWeight: 700, color: cor }}>
                                                 {pct.toFixed(0)}%
                                             </span>
                                         </div>
                                         <div style={{ height: 5, background: "rgba(255,255,255,.08)", borderRadius: 99, overflow: "hidden", marginBottom: 5 }}>
                                             <div style={{ height: "100%", width: `${Math.min(100, pct)}%`, background: cor, borderRadius: 99, transition: "width .4s" }} />
                                         </div>
-                                        <div style={{ fontSize: 8, color: C.muted }}>
+                                        <div style={{ fontSize: 10, color: C.muted }}>
                                             <span style={{ color: slotsUsados > 0 ? cor : C.muted }}>{slotsUsados.toLocaleString()} usados</span>
                                             {" / "}
                                             <span>{capDisp.toLocaleString()} disp.</span>
                                         </div>
                                         {!ok && (
-                                            <div style={{ fontSize: 8, color: C.red, fontWeight: 700, marginTop: 3 }}>
-                                                ⚠️ Faltam {(slotsUsados - capDisp).toLocaleString()} slots
+                                            <div style={{ fontSize: 10, color: C.red, fontWeight: 700, marginTop: 3 }}>
+                                                 Faltam {(slotsUsados - capDisp).toLocaleString()} slots
                                             </div>
                                         )}
                                     </div>
@@ -2809,7 +2813,7 @@ export default function CadeiaProdutiva() {
                 {produtosSemVazao && produtosSemVazao.length > 0 && (
                     <div style={{ background: "rgba(245,158,11,.08)", border: "1px solid rgba(245,158,11,.3)", borderRadius: 12, padding: "12px 16px", marginBottom: 20 }}>
                         <div style={{ fontSize: 11, fontWeight: 700, color: C.amber, marginBottom: 8 }}>
-                            📦 {produtosSemVazao.length} produto(s) no estoque sem destino configurado
+                             {produtosSemVazao.length} produto(s) no estoque sem destino configurado
                         </div>
                         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                             {produtosSemVazao.slice(0, 8).map(p => (
@@ -2817,10 +2821,10 @@ export default function CadeiaProdutiva() {
                                     <span style={{ fontSize: 16 }}>{p.icon}</span>
                                     <div>
                                         <div style={{ fontSize: 11, fontWeight: 700, color: C.text }}>{p.nome}</div>
-                                        <div style={{ fontSize: 9, color: C.amber }}>{p.qtd} un. · {fmt(p.valorMercado)}</div>
+                                        <div style={{ fontSize: 10, color: C.amber }}>{p.qtd} un. · {fmt(p.valorMercado)}</div>
                                     </div>
                                     {p.destinosPossiveis.length > 0 && (
-                                        <div style={{ fontSize: 9, color: C.muted, marginLeft: 4 }}>
+                                        <div style={{ fontSize: 10, color: C.muted, marginLeft: 4 }}>
                                             vender em: {p.destinosPossiveis.slice(0, 2).join(", ")}
                                         </div>
                                     )}
@@ -2835,7 +2839,7 @@ export default function CadeiaProdutiva() {
 
                 {pipelines.length === 0 ? (
                     <div style={{ textAlign: "center", padding: "48px 0", color: C.muted }}>
-                        <div style={{ fontSize: 48, marginBottom: 12 }}>🔗</div>
+                        <div style={{ fontSize: 48, marginBottom: 12 }}></div>
                         <div style={{ fontSize: 14, marginBottom: 6 }}>Nenhuma cadeia criada.</div>
                         <div style={{ fontSize: 12 }}>Clique em "Nova cadeia" para automatizar sua produção.</div>
                     </div>
@@ -2866,17 +2870,17 @@ export default function CadeiaProdutiva() {
                                             </div>
                                             <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 2 }}>
                                                 <span style={{ fontSize: 12 }}>{labelPrimeiro.icon}</span>
-                                                <span style={{ fontSize: 9, color: C.muted, maxWidth: 90, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{labelPrimeiro.nome}</span>
+                                                <span style={{ fontSize: 10, color: C.muted, maxWidth: 90, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{labelPrimeiro.nome}</span>
                                                 {ultimo && primeiro?.id !== ultimo?.id && (
                                                     <>
-                                                        <span style={{ fontSize: 9, color: "rgba(255,255,255,.2)" }}>→</span>
+                                                        <span style={{ fontSize: 10, color: "rgba(255,255,255,.2)" }}>→</span>
                                                         <span style={{ fontSize: 12 }}>{labelUltimo.icon}</span>
-                                                        <span style={{ fontSize: 9, color: C.muted, maxWidth: 90, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{labelUltimo.nome}</span>
+                                                        <span style={{ fontSize: 10, color: C.muted, maxWidth: 90, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{labelUltimo.nome}</span>
                                                     </>
                                                 )}
                                             </div>
                                         </div>
-                                        <span style={{ fontSize: 9, fontWeight: 700, padding: "3px 8px", borderRadius: 8, background: p.ativo ? "rgba(16,185,129,.2)" : "rgba(255,255,255,.07)", color: p.ativo ? C.green : C.muted, flexShrink: 0 }}>
+                                        <span style={{ fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: 8, background: p.ativo ? "rgba(16,185,129,.2)" : "rgba(255,255,255,.07)", color: p.ativo ? C.green : C.muted, flexShrink: 0 }}>
                                             {p.ativo ? "● Ativa" : "○ Pausada"}
                                         </span>
                                     </div>
@@ -2889,36 +2893,36 @@ export default function CadeiaProdutiva() {
 
                                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 4, marginBottom: 8 }}>
                                         <div style={{ background: "rgba(255,255,255,.04)", borderRadius: 6, padding: "5px 7px" }}>
-                                            <div style={{ fontSize: 7, color: C.muted, marginBottom: 1 }}>📈 Receita</div>
+                                            <div style={{ fontSize: 10, color: C.muted, marginBottom: 1 }}> Receita</div>
                                             <div style={{ fontSize: 11, fontWeight: 700, color: C.text }}>{fmt(calc.receitaTotal)}</div>
                                         </div>
                                         <div style={{ background: "rgba(255,255,255,.04)", borderRadius: 6, padding: "5px 7px" }}>
-                                            <div style={{ fontSize: 7, color: C.muted, marginBottom: 1 }}>🛒 Insumos</div>
+                                            <div style={{ fontSize: 10, color: C.muted, marginBottom: 1 }}> Insumos</div>
                                             <div style={{ fontSize: 11, fontWeight: 700, color: C.amber }}>{fmt(calc.custoInsumos)}</div>
                                         </div>
                                         <div style={{ background: viavel ? "rgba(16,185,129,.1)" : "rgba(239,68,68,.08)", borderRadius: 6, padding: "5px 7px" }}>
-                                            <div style={{ fontSize: 7, color: C.muted, marginBottom: 1 }}>✅ Lucro</div>
+                                            <div style={{ fontSize: 10, color: C.muted, marginBottom: 1 }}> Lucro</div>
                                             <div style={{ fontSize: 11, fontWeight: 700, color: viavel ? C.green : C.red }}>{fmt(calc.lucro)}</div>
                                         </div>
                                     </div>
 
-                                    <div style={{ display: "flex", gap: 8, fontSize: 9, color: C.muted, marginBottom: 10, flexWrap: "wrap" }}>
-                                        <span>⏱️ {calc.diasTotal}d/ciclo</span>
-                                        <span>📦 {steps.length} ações</span>
-                                        {calc.custoArmazenamento > 0 && <span>🏗️ arm. {fmt(calc.custoArmazenamento)}/mês</span>}
+                                    <div style={{ display: "flex", gap: 8, fontSize: 10, color: C.muted, marginBottom: 10, flexWrap: "wrap" }}>
+                                        <span> {calc.diasTotal}d/ciclo</span>
+                                        <span> {steps.length} ações</span>
+                                        {calc.custoArmazenamento > 0 && <span> arm. {fmt(calc.custoArmazenamento)}/mês</span>}
                                         {edificiosNaCadeia.length > 0 && (
-                                            <span style={{ color: C.purple2 }}>🏭 {edificiosNaCadeia.slice(0, 2).join(", ")}{edificiosNaCadeia.length > 2 ? ` +${edificiosNaCadeia.length - 2}` : ""}</span>
+                                            <span style={{ color: C.purple2 }}> {edificiosNaCadeia.slice(0, 2).join(", ")}{edificiosNaCadeia.length > 2 ? ` +${edificiosNaCadeia.length - 2}` : ""}</span>
                                         )}
                                     </div>
 
                                     <div style={{ display: "flex", gap: 6 }}>
                                         <button onClick={() => togglePipeline(p.id)}
-                                            style={{ flex: 1, background: p.ativo ? "rgba(245,158,11,.18)" : "rgba(16,185,129,.18)", border: "none", borderRadius: 7, color: p.ativo ? C.amber : C.green, padding: "6px 0", fontSize: 11, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
-                                            {p.ativo ? "⏸ Pausar" : "▶ Ativar"}
+                                            style={{ flex: 1, background: p.ativo ? "rgba(245,158,11,.18)" : "rgba(16,185,129,.18)", border: "none", borderRadius: 7, color: p.ativo ? C.amber : C.green, padding: "6px 0", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
+                                            {p.ativo ? " Pausar" : "▶ Ativar"}
                                         </button>
                                         <button onClick={() => { setPipelineId(p.id); setEtapa("editor"); }}
-                                            style={{ flex: 1, background: "rgba(124,58,237,.18)", border: "none", borderRadius: 7, color: C.purple2, padding: "6px 0", fontSize: 11, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
-                                            ✏️ Editar
+                                            style={{ flex: 1, background: "rgba(124,58,237,.18)", border: "none", borderRadius: 7, color: C.purple2, padding: "6px 0", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
+                                             Editar
                                         </button>
                                         <button
                                             onClick={() => {
@@ -2933,11 +2937,10 @@ export default function CadeiaProdutiva() {
                                                 padding: "6px 10px",
                                                 fontSize: 11,
                                                 fontWeight: 700,
-                                                cursor: "pointer",
-                                                fontFamily: "inherit"
+                                                cursor: "pointer"
                                             }}
                                         >
-                                            🗑️
+                                            
                                         </button>
                                     </div>
                                 </div>

@@ -369,7 +369,7 @@ const DadosEconomyGlobalProvider = ({ children }) => {
 
   const atualizarEcoProfSeguro = (caminho, valorOuFunc) => {
     if (!Array.isArray(caminho) || caminho.length === 0) {
-      console.warn("❌ Caminho inválido:", caminho);
+      console.warn("Caminho inválido:", caminho);
       return;
     }
     setEconomiaSetores((prev) =>
@@ -378,7 +378,7 @@ const DadosEconomyGlobalProvider = ({ children }) => {
         for (let i = 0; i < caminho.length - 1; i++) {
           const chave = caminho[i];
           if (chave === undefined || chave === null) {
-            console.warn("❌ Chave inválida:", caminho);
+            console.warn("Chave inválida:", caminho);
             return;
           }
           if (!(chave in ref)) ref[chave] = {};
@@ -497,11 +497,11 @@ const DadosEconomyGlobalProvider = ({ children }) => {
     });
   };
 
-  // ✅ Debounce — respeita flag
+  // Debounce — respeita flag
   useEffect(() => {
     const t = setTimeout(() => {
       if (resetEmAndamento()) {
-        console.log("[Provider debounce] 🛑 reset ativo, skip save");
+        console.log("[Provider debounce] reset ativo, skip save");
         return;
       }
       try {
@@ -513,11 +513,11 @@ const DadosEconomyGlobalProvider = ({ children }) => {
     return () => clearTimeout(t);
   }, [economiaSetores]);
 
-  // ✅ beforeunload — respeita flag (módulo + window)
+  // beforeunload — respeita flag (módulo + window)
   useEffect(() => {
     const handleBeforeUnload = () => {
       if (resetEmAndamento()) {
-        console.log("[beforeunload] 🛑 reset ativo, NÃO salvando");
+        console.log("[beforeunload] reset ativo, NÃO salvando");
         return;
       }
       try {

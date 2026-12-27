@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useCallback } from "react";
+import { StorageCategoryIcon } from "./ui";
 import { useContext, useState } from "react";
 // import { CentraldeDadosContext } from "../centralDeDadosContext";
 import porcem from "../../public/outrasImagens/simbolo-de-porcentagem.png";
@@ -8,6 +9,7 @@ import PróximoImg from "../../public/outrasImagens/proximo.png";
 import ConstuirImg from "../../public/outrasImagens/martelo.png";
 import licença from "../../public/outrasImagens/licença.png";
 import agricultura from "../../public/outrasImagens/setores/agricultura.png";
+import { SETOR_PALETA } from "../theme/setores";
 import tecnologia from "../../public/outrasImagens/setores/tecnologia.png";
 import comercio from "../../public/outrasImagens/setores/comercio.png";
 import industria from "../../public/outrasImagens/setores/industria.png";
@@ -54,24 +56,7 @@ import {
 } from "../stores/dadosEstáticos";
 const getImageUrl = (nome) => `/imagens/${nome}.png`;
 
-const iconsCatArmazenamento = [
-  { categoria: "agrícolas secos", icon: "🌾" },
-  { categoria: "biomassa / orgânicos", icon: "🌱" },
-  { categoria: "produtos manufaturados", icon: "📦" },
-  { categoria: "animais", icon: "🐄" },
-  { categoria: "perecíveis", icon: "🥩" },
-  { categoria: "componentes eletrônicos", icon: "🔌" },
-  { categoria: "bens de alto valor", icon: "💎" },
-  { categoria: "componentes industriais", icon: "⚙️" },
-  { categoria: "químicos", icon: "🧪" },
-  { categoria: "minério", icon: "🪨" },
-  { categoria: "fluidos", icon: "💧" },
-  { categoria: "veículos", icon: "🚗" },
-  { categoria: "aeronaves", icon: "✈️" },
-  { categoria: "energia", icon: "⚡" },
-  { categoria: "produtos digitais", icon: "💾" },
-  { categoria: "materiais sensíveis", icon: "⚠️" }
-];
+const SETORES_ARR = ["agricultura", "tecnologia", "comercio", "industria", "imobiliario", "energia"];
 // const [ativo, setAtivo] = useState("grafico");
 // // if setor carteira e quantidade maior que 0 poder clicar else desativar ir até o edifício 
 // const goCardPanel = () =>{
@@ -86,8 +71,19 @@ const iconsCatArmazenamento = [
 //                             atualizarDadosProf2(["setorAtivo"], setor.id);
 // }
 
-export function calcularCustoRecursoGlobal(nomeRecurso) {
-  for (const setor of setoresArr) {
+export function calcularCustoRecursoGlobal(nomeRecurso, visitados = new Set()) {
+  if (!nomeRecurso || visitados.has(nomeRecurso)) return 0;
+  visitados.add(nomeRecurso);
+
+  const tPC = EDIFICIOS_BASE_DINAMICOS?.terrenos?.preçoConstrução ?? 0;
+  const pPC = EDIFICIOS_BASE_DINAMICOS?.lojasP?.preçoConstrução ?? 0;
+  const mPC = EDIFICIOS_BASE_DINAMICOS?.lojasM?.preçoConstrução ?? 0;
+  const gPC = EDIFICIOS_BASE_DINAMICOS?.lojasG?.preçoConstrução ?? 0;
+  const pQNT = EDIFICIOS_BASE_ESTATICOS?.lojasP?.quantidadeNecTerreno ?? 0;
+  const mQNT = EDIFICIOS_BASE_ESTATICOS?.lojasM?.quantidadeNecTerreno ?? 0;
+  const gQNT = EDIFICIOS_BASE_ESTATICOS?.lojasG?.quantidadeNecTerreno ?? 0;
+
+  for (const setor of SETORES_ARR) {
     const edEst = EDIFICIOS_FINAIS_ESTATICOS[setor]?.edificios?.find(e => e.nome === nomeRecurso);
 
     if (edEst) {
@@ -98,11 +94,11 @@ export function calcularCustoRecursoGlobal(nomeRecurso) {
       const m = edEst.lojasNecessarias?.lojasM ?? 0;
       const g = edEst.lojasNecessarias?.lojasG ?? 0;
 
-      total += t * tPC + p * (pPC + tQNT * tPC) + m * (mPC + mQNT * tPC) + g * (gPC + gQNT * tPC);
+      total += t * tPC + p * (pPC + pQNT * tPC) + m * (mPC + mQNT * tPC) + g * (gPC + gQNT * tPC);
 
       if (edEst.recursoDeConstrução?.length) {
         edEst.recursoDeConstrução.forEach(sub => {
-          total += calcularCustoRecursoGlobal(sub);
+          total += calcularCustoRecursoGlobal(sub, visitados);
         });
       }
 
@@ -113,11 +109,14 @@ export function calcularCustoRecursoGlobal(nomeRecurso) {
   return 0;
 }
 
-const storageIconMap = Object.fromEntries(
-  iconsCatArmazenamento.map(item => [item.categoria, item.icon])
-);
-
 export const CardLocalization = ({ index, setor, abrirModalSell }) => {
+  if (!EDIFICIOS_FINAIS_ESTATICOS[setor]?.edificios?.[index]) {
+    return null;
+  }
+  return <CardLocalizationInner index={index} setor={setor} abrirModalSell={abrirModalSell} />;
+};
+
+const CardLocalizationInner = ({ index, setor, abrirModalSell }) => {
   const { economiaSetores } = useContext(DadosEconomyGlobalContext);
   // const { dados, atualizarDados, atualizarDadosProf2 } = useContext(CentraldeDadosContext);
   const algumModalAberto = useCentralStore((s) => s.algumModalAberto);
@@ -134,21 +133,18 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
 
 
   const setorAtivo = setor;
-  if (!EDIFICIOS_FINAIS_ESTATICOS[setorAtivo] || !EDIFICIOS_FINAIS_ESTATICOS[setorAtivo].edificios || !EDIFICIOS_FINAIS_ESTATICOS[setorAtivo].edificios[index]) {
-    return null;
-  }
   const [changeAudio] = useSound(changeSectoryAudio);
   const [buttonCloseAudio] = useSound(closeAudio);
   const [buttonOpenAudio] = useSound(openAudio);
   const [buttonWalletOpenAudio] = useSound(walletOpenAudio);
 
   const setores = [
-    { id: "agricultura", img: agricultura, cor1: "#003816", cor2: "#1A5E2A", cor3: "#0C9123", cor4: "#4CAF50" },
-    { id: "tecnologia", img: tecnologia, cor1: "#A64B00", cor2: "#D45A00", cor3: "#FF6F00", cor4: "#FF8C42" },
-    { id: "industria", img: industria, cor1: "#1A1A1A", cor2: "#4D4D4D", cor3: "#808080", cor4: "#B3B3B3" },
-    { id: "comercio", img: comercio, cor1: "#660000", cor2: "#A31919", cor3: "#E60000", cor4: "#FF4D4D" },
-    { id: "imobiliario", img: imobiliario, cor1: "#000066", cor2: "#1A1A8C", cor3: "#3333CC", cor4: "#6666FF" },
-    { id: "energia", img: energia, cor1: "#665200", cor2: "#A37F19", cor3: "#E6B800", cor4: "#FFD966" },
+    { ...SETOR_PALETA.agricultura, img: agricultura },
+    { ...SETOR_PALETA.tecnologia, img: tecnologia },
+    { ...SETOR_PALETA.industria, img: industria },
+    { ...SETOR_PALETA.comercio, img: comercio },
+    { ...SETOR_PALETA.imobiliario, img: imobiliario },
+    { ...SETOR_PALETA.energia, img: energia },
     { id: "grafico", img: grafico, cor1: "#6A00FF", cor2: "#6A00FF", cor3: "#6A00FF", cor4: "#6A00FF" },
   ];
 
@@ -220,8 +216,8 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
   const corPowerUp = (pu) => {
     switch (pu) {
       case "powerUpNv1": return "#8F5ADA";
-      case "powerUpNv2": return "#6411D9";
-      case "powerUpNv3": return "#350973";
+      case "powerUpNv2": return "rgb(var(--accent-strong))";
+      case "powerUpNv3": return "rgb(var(--surface-panel))";
       default: return corPadrão;
     }
   };
@@ -236,7 +232,7 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
 
   // ── FINANÇAS ───────────────────────────────────────────────
   const economiaSetor = economiaSetores[setor]?.economiaSetor?.estadoAtual || "estável";
-  const fatorEconomico = { recessão: 0.4, declinio: 0.8, estável: 1, progressiva: 1.1, aquecida: 1.25 }[economiaSetor];
+  const fatorEconomico = { recessão: 0.4, declinio: 0.8, "declínio": 0.8, estável: 1, progressiva: 1.1, aquecida: 1.25 }[economiaSetor];
   const valorFatu = edificioEstatico?.finanças?.faturamentoUnitário
   const valorImpostoFixo = edificioEstatico?.finanças.impostoFixo;
   const impostoSobreFatu = edificioEstatico?.finanças.impostoSobreFatu;
@@ -425,7 +421,7 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
     const [show, setShow] = useState(false);
     const ref = useRef();
     const tooltip = show && ref.current && createPortal(
-      <div style={{ position: "absolute", top: ref.current.getBoundingClientRect().top - 40, left: ref.current.getBoundingClientRect().left + ref.current.offsetWidth / 2, transform: "translateX(-50%)", backgroundColor: "#FFFFFF", color: "#350973", padding: "6px 10px", borderRadius: "6px", fontWeight: "600", whiteSpace: "pre-line", zIndex: 2147483647, pointerEvents: "none", maxWidth: "400px" }}>{text}</div>,
+      <div style={{ position: "absolute", top: ref.current.getBoundingClientRect().top - 40, left: ref.current.getBoundingClientRect().left + ref.current.offsetWidth / 2, transform: "translateX(-50%)", backgroundColor: "rgb(var(--text-primary))", color: "rgb(var(--surface-panel))", padding: "6px 10px", borderRadius: "6px", fontWeight: "600", whiteSpace: "pre-line", zIndex: "var(--z-tooltip)", pointerEvents: "none", maxWidth: "400px" }}>{text}</div>,
       document.body
     );
     return (
@@ -445,9 +441,9 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
 
   const getGradientByLevel = () => {
     if (powerUpSelecionado === "powerUpNv3")
-      return `linear-gradient(135deg, #7a5500 0%, #b8870b 20%, #F27405 40%, #FFD700 60%, #F27405 80%, #7a5500 100%)`;
+      return `linear-gradient(135deg, #7a5500 0%, #b8870b 20%, rgb(var(--accent)) 40%, rgb(var(--signal-warning)) 60%, rgb(var(--accent)) 80%, #7a5500 100%)`;
     if (powerUpSelecionado === "powerUpNv2")
-      return `linear-gradient(135deg, #350973 0%, #6411D9 25%, #8F5ADA 50%, #6411D9 75%, #350973 100%)`;
+      return `linear-gradient(135deg, rgb(var(--surface-panel)) 0%, rgb(var(--accent-strong)) 25%, #8F5ADA 50%, rgb(var(--accent-strong)) 75%, rgb(var(--surface-panel)) 100%)`;
     return `transparent`;
   };
 
@@ -491,12 +487,17 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
     const bgColuna3 = powerUpSelecionado === "powerUpNv1" || powerUpSelecionado === "powerUpNv2" ? corPadrão : corPowerUp("powerUpNv3");
 
     return (
-      <div className="fixed inset-0 flex justify-center items-center z-50 bg-black/90">
+      <div className="fixed inset-0 flex justify-center items-center z-modal bg-black/90">
         <motion.div style={{ backgroundColor: setorInfo.cor4 }} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} transition={{ duration: 0.3, ease: "easeOut" }} className="w-[80vw] h-[80vh] rounded-[10px] flex flex-col justify-around items-center relative">
-          <button className="bg-laranja absolute top-[-20px] right-[-20px] w-[40px] h-[40px] flex justify-center items-center rounded-[10px] hover:bg-[#E56100] active:scale-95" onClick={fecharModalPowerUp}>
+          <button
+            type="button"
+            aria-label="Fechar power-ups"
+            className="bg-laranja absolute top-[-20px] right-[-20px] w-[40px] h-[40px] flex justify-center items-center rounded-[10px] hover:bg-accent-hover active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            onClick={fecharModalPowerUp}
+          >
             <img src={fechar} alt="Fechar" className="w-[60%]" />
           </button>
-          <div style={{ backgroundColor: setorInfo.cor1 }} className="flex w-[95%] text-[50px] fonteBold text-white h-[15%] rounded-[20px] justify-center items-center">{nomeAtivo}</div>
+          <div style={{ backgroundColor: setorInfo.cor1 }} className="flex w-[95%] text-[50px] font-bold text-white h-[15%] rounded-[20px] justify-center items-center">{nomeAtivo}</div>
           <div style={{ backgroundColor: setorInfo.cor2 }} className="w-[95%] h-[75%] rounded-[20px] self-center">
             <div style={{ backgroundColor: setorInfo.cor1 }} className="flex justify-around h-full rounded-[20px] w-full p-[5px]">
               {["Fornece", "Recebe"].map((label, li) => {
@@ -505,14 +506,14 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
                 const acAum = li === 0 ? acumuladorPowerUpAumFatuFornece : acumuladorPowerUpAumFatuRecebe;
                 return (
                   <div key={label} className="w-[49%] h-full flex flex-col items-center justify-between">
-                    <div style={{ backgroundColor: setorInfo.cor2 }} className="w-full h-[15%] fonteBold text-white mt-[10px] pl-[10px] rounded-[10px] text-[40px]">{label}</div>
+                    <div style={{ backgroundColor: setorInfo.cor2 }} className="w-full h-[15%] font-bold text-white mt-[10px] pl-[10px] rounded-[10px] text-[40px]">{label}</div>
                     <div className="w-full h-[70%] overflow-y-auto">
                       <table className="w-full mt-[10px]">
                         <thead><tr>
                           <th style={{ backgroundColor: setorInfo.cor3 }} className="text-white rounded-[10px]">Red. custo</th>
-                          {["#8F5ADA", "#6411D9", "#350973"].map((bg) => (<th key={bg}><div style={{ backgroundColor: bg }} className="w-[40px] h-[40px] m-auto aspect-square rounded-[7px] flex items-center justify-center cursor-pointer"><img className="h-[70%] aspect-square rotate-[270deg]" src={PróximoImg} /></div></th>))}
+                          {["#8F5ADA", "rgb(var(--accent-strong))", "rgb(var(--surface-panel))"].map((bg) => (<th key={bg}><div style={{ backgroundColor: bg }} className="w-[40px] h-[40px] m-auto aspect-square rounded-[7px] flex items-center justify-center cursor-pointer"><img className="h-[70%] aspect-square rotate-[270deg]" src={PróximoImg} /></div></th>))}
                           <th style={{ backgroundColor: setorInfo.cor3 }} className="text-white rounded-[10px]">Aumento fatu</th>
-                          {["#8F5ADA", "#6411D9", "#350973"].map((bg) => (<th key={bg + "a"}><div style={{ backgroundColor: bg }} className="w-[40px] h-[40px] m-auto aspect-square rounded-[7px] flex items-center justify-center cursor-pointer"><img className="h-[70%] aspect-square rotate-[270deg]" src={PróximoImg} /></div></th>))}
+                          {["#8F5ADA", "rgb(var(--accent-strong))", "rgb(var(--surface-panel))"].map((bg) => (<th key={bg + "a"}><div style={{ backgroundColor: bg }} className="w-[40px] h-[40px] m-auto aspect-square rounded-[7px] flex items-center justify-center cursor-pointer"><img className="h-[70%] aspect-square rotate-[270deg]" src={PróximoImg} /></div></th>))}
                         </tr></thead>
                         {lista.map((edM, i) => {
                           const qtd = (nome) => { for (const s of setoresArr) { const idx = EDIFICIOS_FINAIS_DINAMICOS_INICIAL[s].edificios.findIndex((e) => e.nome === nome); if (idx !== -1) return EDIFICIOS_FINAIS_DINAMICOS_INICIAL[s].edificios[idx].quantidade; } return 0; };
@@ -542,8 +543,8 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
                     </div>
                     <div className="flex w-full h-[10%]">
                       <div className="flex w-full justify-evenly">
-                        <div style={{ backgroundColor: setorInfo.cor2 }} className="flex w-[49%] rounded-[10px] items-end text-white self-center justify-center fonteBold text-[20px]">Redução total: {acRed}%</div>
-                        <div style={{ backgroundColor: setorInfo.cor2 }} className="flex w-[49%] rounded-[10px] items-end text-white self-center justify-center fonteBold text-[20px]">Aumento total: {acAum}%</div>
+                        <div style={{ backgroundColor: setorInfo.cor2 }} className="flex w-[49%] rounded-[10px] items-end text-white self-center justify-center font-bold text-[20px]">Redução total: {acRed}%</div>
+                        <div style={{ backgroundColor: setorInfo.cor2 }} className="flex w-[49%] rounded-[10px] items-end text-white self-center justify-center font-bold text-[20px]">Aumento total: {acAum}%</div>
                       </div>
                     </div>
                   </div>
@@ -564,11 +565,11 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
   //         <button className="bg-laranja relative top-[-20px] right-[-530px] w-[40px] h-[40px] flex justify-center items-center rounded-[10px] hover:bg-[#E56100] active:scale-95" onClick={() => { buttonCloseAudio(); atualizarDados("modalEditável", { ...dados.modalEditável, estadoModal: false }); }}>
   //           <img src={fechar} alt="" className="w-[60%]" />
   //         </button>
-  //         <h2 className="text-white text-center text-[25px] fonteBold mt-[20px]">Qual o novo nome do edifício?</h2>
+  //         <h2 className="text-white text-center text-[25px] font-bold mt-[20px]">Qual o novo nome do edifício?</h2>
   //         <div className="w-[80%] h-[10px] bg-gradient-to-l from-laranja to-roxo flex rounded-[5px] relative m-auto"></div>
   //         <div className="flex justify-center w-full items-center">
-  //           <input type="text" placeholder="Nome edifício" onChange={(e) => setInputNome(e.target.value.toUpperCase())} value={inputNome} className="placeholder:text-white text-white placeholder:opacity-70 z-50 text-[25px] fonteBold w-[100%] pl-[15px] h-[60px] bg-[#290064] bg-opacity-[90%] rounded-[17.50px]" />
-  //           <button onClick={editarNomeEditavel} className="flex justify-center items-center h-[60px] w-[60px] ml-[10px] aspect-square text-[20px] fonteBold bg-laranja rounded-[20px] text-white hover:scale-105 hover:bg-orange-600 z-50">✓</button>
+  //           <input type="text" placeholder="Nome edifício" onChange={(e) => setInputNome(e.target.value.toUpperCase())} value={inputNome} className="placeholder:text-white text-white placeholder:opacity-70 z-50 text-[25px] font-bold w-[100%] pl-[15px] h-[60px] bg-[#290064] bg-opacity-[90%] rounded-[17.50px]" />
+  //           <button onClick={editarNomeEditavel} className="flex justify-center items-center h-[60px] w-[60px] ml-[10px] aspect-square text-[20px] font-bold bg-laranja rounded-[20px] text-white hover:scale-105 hover:bg-orange-600 z-50">✓</button>
   //         </div>
   //       </motion.div>
   //     </div>
@@ -581,7 +582,7 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
   return (
     <motion.div
       style={{ background: getGradientByLevel(), ...getBordaDinamica() }}
-      className="w-[220px] h-[320px] rounded-[20px] flex flex-col justify-center items-center shadow-lg perspective"
+      className="w-[220px] h-[320px] rounded-[20px] flex flex-col justify-center items-center shadow-lg [perspective:1000px]"
       initial={{ scale: 1 }}
       whileHover={{ scale: 1.05 }}
       transition={{ type: "spring", stiffness: 100, damping: 10 }}
@@ -613,12 +614,12 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
           <div className="w-[90%] h-[90%] flex items-center flex-col justify-between self-center">
 
             {/* HEADER com editar nome */}
-            <div style={{ backgroundColor: setorInfo.cor1 }} className="w-full h-[22%] rounded-[10px] flex justify-between drop-shadow-xs">
+            <div style={{ backgroundColor: setorInfo.cor1 }} className="w-full h-[22%] rounded-[10px] flex justify-between drop-shadow-sm">
               <div style={{ background: `linear-gradient(135deg,${setorInfo.cor3} 0%,${setorInfo.cor1} 100%)` }} className="h-[100%] aspect-square rounded-[10px] flex items-center justify-center">
                 <img className="h-[70%]" src={getImageUrl(nomeAtivo)} alt="" />
               </div>
               <div className="flex p-[6px] justify-center items-center flex-1">
-                <h1 className="text-white fonteBold text-center text-[10px] leading-tight">
+                <h1 className="text-white font-bold text-center text-[10px] leading-tight">
                   {
                     // dados[setorAtivo].edificios[index].nomeEditável || 
                     nomeAtivo}
@@ -639,14 +640,14 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
               {/* Linha 2: Renda/dia + ROI */}
               <div style={{ background: "rgba(0,0,0,.32)", borderRadius: 7, padding: "5px 8px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <div className="flex flex-col gap-[1px]">
-                  <span style={{ fontSize: 7.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", color: "rgba(255,255,255,.38)" }}>Renda / dia</span>
-                  <span style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: 20, fontWeight: 700, color: "#C87AFF", lineHeight: 1 }}>
+                  <span style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", color: "rgba(255,255,255,.38)" }}>Renda / dia</span>
+                  <span className="font-display" style={{ fontSize: 20, fontWeight: 700, color: "rgb(var(--accent-kpi))", lineHeight: 1 }}>
                     + {formatarNumero(valorFatuFinal)}
                   </span>
                 </div>
                 <div style={{ background: "rgba(0,0,0,.28)", borderRadius: 7, padding: "4px 7px", minWidth: 52, textAlign: "center" }}>
-                  <div style={{ fontSize: 7, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.38)" }}>Payback</div>
-                  <div style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: 13, fontWeight: 700, color: "#C87AFF", lineHeight: 1 }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.38)" }}>Payback</div>
+                  <div className="font-display" style={{ fontSize: 13, fontWeight: 700, color: "rgb(var(--accent-kpi))", lineHeight: 1 }}>
                     {paybackDias ? `${paybackDias}d` : "∞"}
                   </div>
                 </div>
@@ -655,14 +656,14 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
               {/* Linha 3: Fatu mensal + ROI + botões */}
               <div className="flex gap-[4px]" style={{ minHeight: 42 }}>
                 <div style={{ flex: 1, background: "rgba(0,0,0,.28)", borderRadius: 7, padding: "5px 8px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
-                  <div style={{ fontSize: 7, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.38)" }}>Fatu. mensal</div>
-                  <div style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: 15, fontWeight: 700, color: "#fff", lineHeight: 1 }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.38)" }}>Fatu. mensal</div>
+                  <div className="font-display" style={{ fontSize: 15, fontWeight: 700, color: "rgb(var(--text-primary))", lineHeight: 1 }}>
                     {formatarNumero(fatuMensal)}
                   </div>
                 </div>
                 <div style={{ flex: 0.7, background: "rgba(0,0,0,.28)", borderRadius: 7, padding: "5px 6px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center" }}>
-                  <div style={{ fontSize: 7, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.38)" }}>ROI</div>
-                  <div style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: 15, fontWeight: 700, color: rentabilidade >= 0 ? "#7aff9a" : "#ff9090", lineHeight: 1 }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.38)" }}>ROI</div>
+                  <div className="font-display" style={{ fontSize: 15, fontWeight: 700, color: rentabilidade >= 0 ? "rgb(var(--money-positive))" : "rgb(var(--money-negative-soft))", lineHeight: 1 }}>
                     {rentabilidade.toFixed(0)}%
                   </div>
                 </div>
@@ -671,9 +672,9 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
                   style={{
                     width: 36, borderRadius: 7, cursor: "pointer",
                     background: powerUpSelecionado === "powerUpNv3"
-                      ? "linear-gradient(135deg,#7a5500,#FFD700)"
+                      ? "linear-gradient(135deg,#7a5500,rgb(var(--signal-warning)))"
                       : powerUpSelecionado === "powerUpNv2"
-                        ? "linear-gradient(135deg,#350973,#8F5ADA)"
+                        ? "linear-gradient(135deg,rgb(var(--surface-panel)),#8F5ADA)"
                         : `linear-gradient(135deg,${setorInfo.cor2},${setorInfo.cor3})`,
                     display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2
                   }}
@@ -681,7 +682,7 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
                   className="hover:scale-105 transition-transform"
                 >
                   <img src={PróximoImg} style={{ height: 12, transform: "rotate(270deg)", opacity: .9 }} alt="" />
-                  <span style={{ fontSize: 8, fontWeight: 700, color: "#fff" }}>
+                  <span style={{ fontSize: 10, fontWeight: 700, color: "rgb(var(--text-primary))" }}>
                     {powerUpSelecionado === "powerUpNv3" ? "NV3" : powerUpSelecionado === "powerUpNv2" ? "NV2" : "NV1"}
                   </span>
                 </div>
@@ -697,7 +698,7 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
 
               {/* Linha 4: Imóveis base + custo construção */}
               <div style={{ background: "rgba(0,0,0,.32)", borderRadius: 7, padding: "5px 8px", display: "flex", flexDirection: "column", gap: 3 }}>
-                <span style={{ fontSize: 6.5, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.3)" }}>Imóveis base</span>
+                <span style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.3)" }}>Imóveis base</span>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                   <div className="flex gap-[3px] flex-wrap">
                     {[
@@ -717,7 +718,7 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 3, background: setorInfo.cor3, borderRadius: 5, padding: "2px 6px" }}>
                     <img src={ConstuirImg} style={{ height: 11 }} alt="" />
-                    <span style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: 11, fontWeight: 700, color: "#fff" }}>
+                    <span className="font-display" style={{ fontSize: 11, fontWeight: 700, color: "rgb(var(--text-primary))" }}>
                       {formatarNumero(custoConstrução)}
                     </span>
                   </div>
@@ -727,12 +728,12 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
               {/* Linha 5: Recursos de construção se existir */}
               {(arrayConstNece?.length > 0 || arrayConstResources?.length > 0) && (
                 <div style={{ background: "rgba(0,0,0,.32)", borderRadius: 7, padding: "5px 8px", display: "flex", flexDirection: "column", gap: 3 }}>
-                  <span style={{ fontSize: 6.5, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.3)" }}>Requisitos</span>
+                  <span style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.3)" }}>Requisitos</span>
                   <div className="flex gap-[3px]">
                     {[...(arrayConstNece || []), ...(arrayConstResources || [])].slice(0, 5).map((nome) => (
                       <div key={nome} style={{ width: 17, height: 17, borderRadius: 4, background: setorInfo.cor1, position: "relative", display: "flex", alignItems: "center", justifyContent: "center" }}>
                         <img src={getImageUrl(nome)} style={{ height: "70%", width: "70%", objectFit: "contain" }} alt={nome} />
-                        {!booleanPreReq(nome) && <span style={{ position: "absolute", bottom: -2, right: -2, width: 5, height: 5, borderRadius: "50%", background: "#fff", display: "block" }} />}
+                        {!booleanPreReq(nome) && <span style={{ position: "absolute", bottom: -2, right: -2, width: 5, height: 5, borderRadius: "50%", background: "rgb(var(--text-primary))", display: "block" }} />}
                       </div>
                     ))}
                   </div>
@@ -742,14 +743,14 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
               {/* Linha 6: Categorias de armazenamento */}
               {categorias.length > 0 && (
                 <div style={{ background: "rgba(0,0,0,.28)", borderRadius: 7, padding: "5px 8px", display: "flex", flexDirection: "column", gap: 3 }}>
-                  <span style={{ fontSize: 6.5, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.3)" }}>Armazena</span>
+                  <span style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.3)" }}>Armazena</span>
                   <div className="flex gap-[4px] flex-wrap">
                     {categorias.slice(0, 4).map((cat, idx) => (
                       <div key={idx} title={cat} style={{ width: 18, height: 18, borderRadius: 4, background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.1)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10 }}>
-                        {storageIconMap[cat] || "📦"}
+                        <StorageCategoryIcon category={cat} size={10} />
                       </div>
                     ))}
-                    {categorias.length > 4 && <span style={{ fontSize: 9, color: "rgba(255,255,255,.4)", fontWeight: 700 }}>+{categorias.length - 4}</span>}
+                    {categorias.length > 4 && <span style={{ fontSize: 10, color: "rgba(255,255,255,.4)", fontWeight: 700 }}>+{categorias.length - 4}</span>}
                   </div>
                 </div>
               )}
@@ -766,7 +767,7 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
                   display: "flex", alignItems: "center", justifyContent: "center", gap: 3, padding: "0 7px", flexShrink: 0
                 }}>
                   {quantidadeAtivo > 0 && <span style={{ width: 5, height: 5, borderRadius: "50%", background: corPowerUpAtual, display: "inline-block" }} />}
-                  <span style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: 14, fontWeight: 700, color: quantidadeAtivo > 0 ? "#fff" : "#fff" }}>
+                  <span className="font-display" style={{ fontSize: 14, fontWeight: 700, color: quantidadeAtivo > 0 ? "rgb(var(--text-primary))" : "rgb(var(--text-primary))" }}>
                     {quantidadeAtivo}
                   </span>
                 </div>
@@ -774,11 +775,11 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
                   onClick={() => { abrirModalSell(setor, index); buttonOpenAudio(); }}
                   style={{
                     flex: 1, height: 24, borderRadius: 8, border: "none",
-                    fontFamily: "'Nunito',sans-serif", fontSize: 11, fontWeight: 700,
-                    cursor: "pointer", color: "#fff", letterSpacing: ".04em",
-                    background: "linear-gradient(135deg,#6411D9,#F27405)"
+ fontSize: 11, fontWeight: 700,
+                    cursor: "pointer", color: "rgb(var(--text-primary))", letterSpacing: ".04em",
+                    background: "linear-gradient(135deg,rgb(var(--accent-strong)),rgb(var(--accent)))"
                   }}
-                  className="fonteBold"
+                  className="font-bold"
                 >
                   Vender
                 </button>
@@ -800,23 +801,23 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
           {visibleId === "powerUp" && (
             <div onClick={() => handleFlip()} className="w-[90%] h-[90%] flex items-center flex-col justify-around self-center">
               <div style={{ backgroundColor: setorInfo.cor1 }} className="w-full h-[20%] rounded-[10px] flex justify-between">
-                <div style={{ background: `linear-gradient(135deg,${setorInfo.cor4} 0%,${corPowerUpAtual} 30%,#350973 70%,${setorInfo.cor1} 100%)` }} className="h-[100%] aspect-square rounded-[10px] flex items-center justify-center">
+                <div style={{ background: `linear-gradient(135deg,${setorInfo.cor4} 0%,${corPowerUpAtual} 30%,rgb(var(--surface-panel)) 70%,${setorInfo.cor1} 100%)` }} className="h-[100%] aspect-square rounded-[10px] flex items-center justify-center">
                   <img className="h-[70%] rotate-[270deg]" src={PróximoImg} alt="" />
                 </div>
                 <div className="flex p-[10px] justify-center items-center">
-                  <h1 className="text-white fonteBold text-[12px]">Power Ups</h1>
+                  <h1 className="text-white font-bold text-[12px]">Power Ups</h1>
                 </div>
               </div>
               <div className="h-[20%] w-full flex justify-between flex-col items-center">
                 <div style={{ backgroundColor: setorInfo.cor1 }} className="w-full flex items-center justify-center rounded-[10px] p-[5px] h-full">
                   <div className="w-full rounded-[20px] flex justify-around items-center h-full">
-                    {[{ bg: "#8F5ADA", nv: "nível1" }, { bg: "#6411D9", nv: "nível2" }, { bg: "#350973", nv: "nível3" }].map(({ bg, nv }) => (
+                    {[{ bg: "#8F5ADA", nv: "nível1" }, { bg: "rgb(var(--accent-strong))", nv: "nível2" }, { bg: "rgb(var(--surface-panel))", nv: "nível3" }].map(({ bg, nv }) => (
                       <div key={nv} style={{ backgroundColor: setorInfo.cor2 }} className="flex justify-around items-center w-[30%] h-full rounded-[10px] p-[2px]">
                         <div style={{ backgroundColor: bg }} className="w-[80%] aspect-square rounded-[7px] flex items-center justify-center hover:scale-[1.20] duration-300 cursor-pointer">
                           <img className="h-[70%] aspect-square rotate-[270deg]" src={PróximoImg} />
                         </div>
                         <div className="flex justify-center items-center w-full">
-                          <h2 className="text-white text-[10px] fonteBold">{EDIFICIOS_FINAIS_ESTATICOS[setorAtivo].edificios[index].powerUp[nv].quantidadeMínima}</h2>
+                          <h2 className="text-white text-[10px] font-bold">{EDIFICIOS_FINAIS_ESTATICOS[setorAtivo].edificios[index].powerUp[nv].quantidadeMínima}</h2>
                         </div>
                       </div>
                     ))}
@@ -825,7 +826,7 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
               </div>
               <div style={{ backgroundColor: setorInfo.cor2 }} className="h-[50%] w-full rounded-[10px] flex flex-col items-center justify-around">
                 <p className="text-white text-[10px] h-[65%] p-[5px]">{EDIFICIOS_FINAIS_ESTATICOS[setorAtivo].edificios[index].desc}</p>
-                <button onClick={openModalPowerUps} className="w-[85%] h-[25%] z-50 text-white text-[10px] bg-[#6411D9] rounded-[10px] hover:scale-[1.10] duration-300 ease-in-out">
+                <button onClick={openModalPowerUps} className="w-[85%] h-[25%] z-50 text-white text-[10px] bg-accent-strong rounded-[10px] hover:scale-[1.10] duration-300 ease-in-out">
                   Todos power ups
                 </button>
               </div>
@@ -840,7 +841,7 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
                   <img className="h-[70%]" src={DolarImg} alt="" />
                 </div>
                 <div className="flex p-[10px] justify-center items-center">
-                  <h1 className="text-white fonteBold text-[12px]">Finanças do edifício</h1>
+                  <h1 className="text-white font-bold text-[12px]">Finanças do edifício</h1>
                 </div>
               </div>
               {[
@@ -867,7 +868,7 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
                       <div className="h-full flex items-center justify-center aspect-square rounded-[10px]" style={{ backgroundColor: setorInfo.cor1 }}>
                         <TooltipCustom text={text}><img className="h-[20px]" src={img} alt="" /></TooltipCustom>
                       </div>
-                      <h2 className="text-white mr-[8px] text-[15px] fonteBold">{val}</h2>
+                      <h2 className="text-white mr-[8px] text-[15px] font-bold">{val}</h2>
                     </div>
                   ))}
                 </div>
@@ -883,7 +884,7 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
                   <img className="h-[60%]" src={terrenoImg} alt="" />
                 </div>
                 <div className="flex p-3 justify-center items-center">
-                  <h1 className="text-white fonteBold text-[12px] uppercase tracking-wider">Imóveis Necessários</h1>
+                  <h1 className="text-white font-bold text-[12px] uppercase tracking-wider">Imóveis Necessários</h1>
                 </div>
               </div>
               <div className="w-full flex-1 flex flex-col gap-2 overflow-y-auto pr-1 scrollbar-custom">
@@ -906,7 +907,7 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
                         <span className="text-white/40 text-[14px] font-semibold">{necessarios}</span>
                       </div>
                       <div style={{ backgroundColor: setorInfo.cor2 }} className="h-full min-w-[52px] px-2 flex flex-col justify-center items-center rounded-lg">
-                        <span className="text-white/30 text-[7px] uppercase font-bold mb-0.5">Necessário</span>
+                        <span className="text-white/30 text-[10px] uppercase font-bold mb-0.5">Necessário</span>
                         <h2 className={`text-[10px] font-bold ${temSuficiente ? "text-green-400/80" : "text-white"}`}>{necessarios}</h2>
                       </div>
                     </div>
@@ -924,7 +925,7 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
                   <img className="h-[60%]" src={constNece} alt="" />
                 </div>
                 <div className="flex p-3 justify-center items-center">
-                  <h1 className="text-white fonteBold text-[12px] uppercase tracking-wider">Requisitos de Obra</h1>
+                  <h1 className="text-white font-bold text-[12px] uppercase tracking-wider">Requisitos de Obra</h1>
                 </div>
               </div>
               <div className="flex-1 overflow-y-auto pr-1 flex flex-col gap-4 scrollbar-custom">
@@ -940,7 +941,7 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
                           </div>
                           <span className="text-[11px] text-white/90 font-medium uppercase">{nome}</span>
                         </div>
-                        <span className="text-[9px] text-white/30 italic">Material</span>
+                        <span className="text-[10px] text-white/30 italic">Material</span>
                       </div>
                     ))}
                   </div>
@@ -957,7 +958,7 @@ export const CardLocalization = ({ index, setor, abrirModalSell }) => {
                           </div>
                           <span className="text-[11px] text-white/90 font-medium uppercase">{nome}</span>
                         </div>
-                        <span className="text-[9px] text-white/30 italic">Requisito</span>
+                        <span className="text-[10px] text-white/30 italic">Requisito</span>
                       </div>
                     ))}
                   </div>

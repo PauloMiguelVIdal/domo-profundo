@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useState } from "react";
+import { Building2, Gamepad2, Rocket } from "lucide-react";
 // import { CentraldeDadosContext } from "../centralDeDadosContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCentralStore, EDIFICIOS_BASE_DINAMICOS, EDIFICIOS_FINAIS_DINAMICOS_INICIAL,LICENCAS_DINAMICAS_GLOBAIS } from "../stores/useCentralStore";
@@ -27,9 +28,9 @@ export default function NewStage() {
   }, [dia]);
 
   // Estilos baseados no seu modelo de referência
-  const containerStyle = "fixed inset-0 flex justify-center items-center z-[100] bg-black/90 backdrop-blur-sm select-none";
-  const modalStyle = "w-[60vw] max-w-[800px] bg-[#350973]/40 border border-white/10 p-10 rounded-[24px] relative overflow-hidden backdrop-blur-md";
-  const buttonStyle = "mt-8 px-10 py-3 bg-gradient-to-br from-laranja to-[#E56100] text-white text-xl font-bold rounded-full hover:scale-105 active:scale-95 transition-all mx-auto block";
+  const containerStyle = "fixed inset-0 flex justify-center items-center z-modal bg-black/90 backdrop-blur-sm select-none";
+  const modalStyle = "w-[60vw] max-w-[800px] bg-surface-panel/40 border border-white/10 p-10 rounded-[24px] relative overflow-hidden backdrop-blur-md";
+  const buttonStyle = "mt-8 px-10 py-3 bg-gradient-to-br from-accent to-accent-hover text-white text-xl font-bold rounded-full hover:scale-105 active:scale-95 transition-all mx-auto block";
 
   return (
     <AnimatePresence>
@@ -55,13 +56,13 @@ export default function NewStage() {
               
               <div className="grid grid-cols-1 gap-4 text-white/70 text-base font-light text-left bg-white/5 p-6 rounded-xl border border-white/5">
                 <p>
-                  🚀 <span className="text-laranja font-bold">Expansão:</span> Agora você tem disponibilidade de até <span className="text-white">6 setores</span> com economias próprias e mais de <span className="text-white">150 edifícios</span>.
+                  <span className="inline-flex items-center gap-1.5 text-laranja font-bold"><Rocket size={14} aria-hidden="true" />Expansão:</span> Agora você tem disponibilidade de até <span className="text-white">6 setores</span> com economias próprias e mais de <span className="text-white">150 edifícios</span>.
                 </p>
                 <p>
-                  🏗️ <span className="text-laranja font-bold">Logística:</span> Imóveis e terrenos não geram mais receita direta; eles agora são <span className="text-white">componentes essenciais</span> para suas construções.
+                  <span className="inline-flex items-center gap-1.5 text-laranja font-bold"><Building2 size={14} aria-hidden="true" />Logística:</span> Imóveis e terrenos não geram mais receita direta; eles agora são <span className="text-white">componentes essenciais</span> para suas construções.
                 </p>
                 <p>
-                  🎮 <span className="text-laranja font-bold">Gestão Ativa:</span> Tome as rédeas do seu negócio através do gerenciamento direto em edifícios selecionados.
+                  <span className="inline-flex items-center gap-1.5 text-laranja font-bold"><Gamepad2 size={14} aria-hidden="true" />Gestão Ativa:</span> Tome as rédeas do seu negócio através do gerenciamento direto em edifícios selecionados.
                 </p>
               </div>
 

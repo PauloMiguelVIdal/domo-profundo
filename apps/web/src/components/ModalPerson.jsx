@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useContext } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, ChevronRight } from "lucide-react";
+import { X, ChevronRight, MessageCircle, MessageSquare } from "lucide-react";
 import chefe from "../../public/outrasImagens/chefe.png";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import { useCentralStore, EDIFICIOS_BASE_DINAMICOS, EDIFICIOS_FINAIS_DINAMICOS_INICIAL,LICENCAS_DINAMICAS_GLOBAIS } from "../stores/useCentralStore";
@@ -161,13 +161,13 @@ export default function ModalPerson() {
   // ─── UI ───
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 backdrop-blur-md select-none">
+      <div className="fixed inset-0 z-modalBackdrop flex items-center justify-center bg-black/85 backdrop-blur-md select-none">
         
         {/* Personagem */}
         <motion.div
           initial={{ x: -200, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
-          className="absolute bottom-0 left-10 z-[130]"
+          className="absolute bottom-0 left-10 z-modal"
         >
           <div className="absolute inset-0 bg-laranja/20 blur-[100px] rounded-full" />
           
@@ -188,12 +188,12 @@ export default function ModalPerson() {
           initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.9, opacity: 0 }}
-          className="relative max-w-[650px] ml-[250px] z-[140]"
+          className="relative max-w-[650px] ml-[250px] z-modal"
         >
-          <div className="relative bg-gradient-to-br from-[#350973] to-[#1a053d] rounded-[32px] p-10 border border-laranja/30">
+          <div className="relative bg-gradient-to-br from-surface-panel to-[#1a053d] rounded-[32px] p-10 border border-accent/30">
             
             <div className="absolute -top-4 left-10 px-6 py-1.5 bg-laranja rounded-full text-white text-xs font-black">
-              {modalData.tipo === "pensamento" ? "💭 Pensamento" : "💬 Fala"}
+              {modalData.tipo === "pensamento" ? <span className="inline-flex items-center gap-1.5"><MessageCircle size={14} aria-hidden="true" />Pensamento</span> : <span className="inline-flex items-center gap-1.5"><MessageSquare size={14} aria-hidden="true" />Fala</span>}
             </div>
 
             <p className="text-white text-xl italic">

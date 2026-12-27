@@ -20,7 +20,7 @@ export default function SalesQueuePanel() {
   if (!sellQueueOrdenada.length) {
     return (
       <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-[1.5rem] p-4 text-center">
-        <span className="text-white/30 font-bold uppercase tracking-widest text-[9px]">
+        <span className="text-white/30 font-bold uppercase tracking-widest text-[10px]">
           Sem vendas em progresso
         </span>
       </div>
@@ -36,7 +36,7 @@ export default function SalesQueuePanel() {
             Contratos Comerciais
           </h2> */}
         </div>
-        {/* <span className="text-[9px] font-bold text-white/40 bg-white/5 px-3 py-1 rounded-full">
+        {/* <span className="text-[10px] font-bold text-white/40 bg-white/5 px-3 py-1 rounded-full">
           {sellQueueOrdenada.length} ativo{sellQueueOrdenada.length > 1 ? "s" : ""}
         </span> */}
       </div>

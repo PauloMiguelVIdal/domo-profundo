@@ -6,13 +6,17 @@ import {
   Gift,
   Calendar,
   Wallet,
-  X, AlertTriangle
+  X, AlertTriangle, Check
 } from "lucide-react";
 // import { CentraldeDadosContext } from "../centralDeDadosContext";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import backButton from "../../public/outrasImagens/back-button.png";
 import { useCentralStore } from "../stores/useCentralStore";
-import { useUiStore } from "../stores/uiStore";
+import {
+  selectIsBackendOnline,
+  selectIsOfflineMode,
+  useUiStore,
+} from "../stores/uiStore";
 import { DEFAULT_NEW_GAME_CONFIG } from "../config/newGameConfig";
 import {
   CREDIT_LIMIT_MULTIPLIERS,
@@ -46,9 +50,9 @@ const BankInterface = () => {
   const nomeEmpresa = useCentralStore((s) => s.inicioGame.nomeEmpresa);
 
   // ── Backend autoritativo (Fase 5C) ────────────────────────
-  const backendStatus = useUiStore((s) => s.backendStatus);
   const activeSaveId = useUiStore((s) => s.activeSaveId);
-  const isBackendOnline = backendStatus === "online" && Boolean(activeSaveId);
+  const isBackendOnline = useUiStore(selectIsBackendOnline);
+  const isOfflineMode = useUiStore(selectIsOfflineMode);
   const closeContractMutation = useCloseBankContractMutation();
   const takeLoanMutation = useTakeLoanMutation();
   const payInstallmentMutation = usePayLoanInstallmentMutation();
@@ -84,7 +88,7 @@ const BankInterface = () => {
   };
 
   useEffect(() => {
-    if (isBackendOnline) return;
+    if (!isOfflineMode) return;
     if (!activeLoans) return;
 
     Object.values(activeLoans).forEach((loan) => {
@@ -97,11 +101,11 @@ const BankInterface = () => {
         });
       }
     });
-  }, [isBackendOnline, diaAtualJogo]);
+  }, [isOfflineMode, diaAtualJogo]);
 
   // Atualização automática do limite de empréstimo a cada 120 dias (regra oficial 0,1x–0,3x patrimônio)
   useEffect(() => {
-    if (isBackendOnline) return;
+    if (!isOfflineMode) return;
     if (!contrato1) return;
 
     const ultimaAtualizacaoLimite = economiaSetores.ultimaAtualizacaoLimite || {};
@@ -145,6 +149,7 @@ const BankInterface = () => {
       }
     }
   }, [
+    isOfflineMode,
     diaAtualJogo,
     patrimonio,
     idContratoAtivo,
@@ -304,8 +309,8 @@ const BankInterface = () => {
 
 
     return (
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-        <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-in fade-in duration-300">
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-modal p-4">
+        <div className="bg-surface-panel rounded-2xl shadow-2xl max-w-md w-full overflow-hidden transition-opacity duration-300">
           {/* Header */}
           <div className="bg-gradient-to-r from-red-600 to-red-700 p-6 text-white">
             <div className="flex items-center justify-between">
@@ -319,10 +324,12 @@ const BankInterface = () => {
                 </div>
               </div>
               <button
+                type="button"
+                aria-label="Fechar modal"
                 onClick={onClose}
-                className="hover:bg-white/20 rounded-full p-2 transition-colors"
+                className="hover:bg-white/20 rounded-full p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <X size={20} />
+                <X size={20} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -330,19 +337,19 @@ const BankInterface = () => {
           {/* Conteúdo */}
           <div className="p-6 space-y-4">
             {/* Informações do contrato */}
-            <div className="bg-gray-50 rounded-lg p-4 space-y-2">
+            <div className="bg-white/5 rounded-lg p-4 space-y-2">
               <div className="flex justify-between text-sm">
-                <span className="text-gray-600">Cartão:</span>
-                <span className="font-semibold text-gray-800">{contrato.cartaoNome}</span>
+                <span className="text-fg-primary/65">Cartão:</span>
+                <span className="font-semibold text-fg-primary">{contrato.cartaoNome}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-gray-600">Validade:</span>
+                <span className="text-fg-primary/65">Validade:</span>
                 <span className={`font-semibold ${passouValidade ? 'text-red-600' : 'text-green-600'}`}>
                   {passouValidade ? `Vencido (dia ${validade})` : `Dia ${validade}`}
                 </span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-gray-600">Empréstimo ativo:</span>
+                <span className="text-fg-primary/65">Empréstimo ativo:</span>
                 <span className={`font-semibold ${possuiEmprestimo ? 'text-orange-600' : 'text-green-600'}`}>
                   {possuiEmprestimo ? 'Sim' : 'Não'}
                 </span>
@@ -353,11 +360,11 @@ const BankInterface = () => {
             {!podeEncerrar && (
               <div className="space-y-3">
                 {!passouValidade && (
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 flex gap-3">
+                  <div className="bg-signal-warning/10 border border-signal-warning/30 rounded-lg p-3 flex gap-3">
                     <AlertTriangle className="text-yellow-600 flex-shrink-0" size={20} />
                     <div>
-                      <p className="text-sm font-semibold text-yellow-800">Contrato ainda não venceu</p>
-                      <p className="text-xs text-yellow-700 mt-1">
+                      <p className="text-sm font-semibold text-signal-warning">Contrato ainda não venceu</p>
+                      <p className="text-xs text-signal-warning mt-1">
                         Aguarde até o dia {validade} para encerrar o contrato.
                       </p>
                     </div>
@@ -365,11 +372,11 @@ const BankInterface = () => {
                 )}
 
                 {possuiEmprestimo && (
-                  <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex gap-3">
+                  <div className="bg-state-danger/10 border border-state-danger/30 rounded-lg p-3 flex gap-3">
                     <AlertTriangle className="text-red-600 flex-shrink-0" size={20} />
                     <div>
-                      <p className="text-sm font-semibold text-red-800">Empréstimo ativo</p>
-                      <p className="text-xs text-red-700 mt-1">
+                      <p className="text-sm font-semibold text-money-neg-soft">Empréstimo ativo</p>
+                      <p className="text-xs text-money-neg-soft mt-1">
                         Quite o empréstimo antes de encerrar o contrato.
                       </p>
                     </div>
@@ -379,14 +386,14 @@ const BankInterface = () => {
             )}
 
             {podeEncerrar && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                <p className="text-sm text-red-800 font-semibold mb-2">
-                  ⚠️ Atenção: Esta ação não pode ser desfeita!
+              <div className="bg-state-danger/10 border border-state-danger/30 rounded-lg p-4">
+                <p className="text-sm text-money-neg-soft font-semibold mb-2">
+                  <span className="inline-flex items-center gap-1"><AlertTriangle size={12} aria-hidden="true" />Atenção: Esta ação não pode ser desfeita!</span>
                 </p>
-                <p className="text-xs text-red-700">
+                <p className="text-xs text-money-neg-soft">
                   Ao encerrar este contrato, você perderá:
                 </p>
-                <ul className="text-xs text-red-700 mt-2 space-y-1 ml-4 list-disc">
+                <ul className="text-xs text-money-neg-soft mt-2 space-y-1 ml-4 list-disc">
                   <li>Acesso aos serviços bancários</li>
                   <li>Limite de empréstimo disponível</li>
                   <li>Investimentos ativos neste banco</li>
@@ -396,10 +403,10 @@ const BankInterface = () => {
           </div>
 
           {/* Footer */}
-          <div className="bg-gray-50 p-4 flex gap-3">
+          <div className="bg-white/5 p-4 flex gap-3">
             <button
               onClick={onClose}
-              className="flex-1 py-3 px-4 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-xl font-semibold transition-colors"
+              className="flex-1 py-3 px-4 bg-white/10 hover:bg-white/15 text-fg-primary rounded-xl font-semibold transition-colors"
             >
               Cancelar
             </button>
@@ -408,7 +415,7 @@ const BankInterface = () => {
               disabled={!podeEncerrar}
               className={`flex-1 py-3 px-4 rounded-xl font-semibold transition-all ${podeEncerrar
                 ? 'bg-red-600 hover:bg-red-700 text-white'
-                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                : 'bg-white/15 text-fg-primary/50 cursor-not-allowed'
                 }`}
             >
               {podeEncerrar ? 'Encerrar Contrato' : 'Não Disponível'}
@@ -932,7 +939,7 @@ const BankInterface = () => {
           <div className="absolute inset-2 bg-gray-800 rounded"></div>
         </div>
 
-        <div className="text-xl font-mono tracking-widest mb-6 text-shadow-lg">
+        <div className="text-xl font-mono tracking-widest mb-6 [text-shadow:0_2px_4px_rgba(0,0,0,0.45)]">
           {cartao.numeroCard}
         </div>
 
@@ -954,26 +961,6 @@ const BankInterface = () => {
         <div className="absolute inset-0 border-4 border-white rounded-3xl animate-pulse"></div>
       )} */}
 
-      <style>{`
-      @keyframes rainbow-shift {
-        0% { filter: hue-rotate(0deg); }
-        25% { filter: hue-rotate(90deg); }
-        50% { filter: hue-rotate(180deg); }
-        75% { filter: hue-rotate(270deg); }
-        100% { filter: hue-rotate(360deg); }
-      }
-      .animate-rainbow-shift {
-        animation: rainbow-shift 2s infinite;
-      }
-
-      @keyframes geometric-pulse {
-        0%, 100% { transform: scale(1) rotate(0deg); }
-        50% { transform: scale(1.1) rotate(5deg); }
-      }
-      .animate-geometric-pulse {
-        animation: geometric-pulse 1.5s ease-in-out infinite;
-      }
-    `}</style>
     </div>
   );
 
@@ -1032,22 +1019,6 @@ const BankInterface = () => {
         </div>
       </div>
 
-      <style>{`
-      @keyframes rainbow-shift {
-        0% { filter: hue-rotate(0deg); }
-        25% { filter: hue-rotate(90deg); }
-        50% { filter: hue-rotate(180deg); }
-        75% { filter: hue-rotate(270deg); }
-        100% { filter: hue-rotate(360deg); }
-      }
-      .animate-rainbow-shift { animation: rainbow-shift 2s infinite; }
-
-      @keyframes geometric-pulse {
-        0%, 100% { transform: scale(1) rotate(0deg); }
-        50% { transform: scale(1.1) rotate(5deg); }
-      }
-      .hover\\:animate-geometric-pulse:hover { animation: geometric-pulse 1.5s ease-in-out infinite; }
-    `}</style>
     </div>
   );
 
@@ -1133,22 +1104,6 @@ const BankInterface = () => {
         </div>
       </div>
 
-      <style>{`
-      @keyframes rainbow-shift {
-        0% { filter: hue-rotate(0deg); }
-        25% { filter: hue-rotate(90deg); }
-        50% { filter: hue-rotate(180deg); }
-        75% { filter: hue-rotate(270deg); }
-        100% { filter: hue-rotate(360deg); }
-      }
-      .animate-rainbow-shift { animation: rainbow-shift 2s infinite; }
-
-      @keyframes geometric-pulse {
-        0%, 100% { transform: scale(1) rotate(0deg); }
-        50% { transform: scale(1.05) rotate(3deg); }
-      }
-      .hover\\:animate-geometric-pulse:hover { animation: geometric-pulse 1.5s ease-in-out infinite; }
-    `}</style>
     </div>
   );
 
@@ -1209,7 +1164,7 @@ const BankInterface = () => {
           <div className="absolute inset-2 bg-gray-800 rounded"></div>
         </div>
 
-        <div className="text-xl font-mono tracking-widest mb-6 text-shadow-lg">
+        <div className="text-xl font-mono tracking-widest mb-6 [text-shadow:0_2px_4px_rgba(0,0,0,0.45)]">
           {cartao.numeroCard}
         </div>
 
@@ -1231,26 +1186,6 @@ const BankInterface = () => {
         <div className="absolute inset-0 border-4 border-white rounded-3xl animate-pulse"></div>
       )} */}
 
-      <style>{`
-      @keyframes rainbow-shift {
-        0% { filter: hue-rotate(0deg); }
-        25% { filter: hue-rotate(90deg); }
-        50% { filter: hue-rotate(180deg); }
-        75% { filter: hue-rotate(270deg); }
-        100% { filter: hue-rotate(360deg); }
-      }
-      .animate-rainbow-shift {
-        animation: rainbow-shift 2s infinite;
-      }
-
-      @keyframes geometric-pulse {
-        0%, 100% { transform: scale(1) rotate(0deg); }
-        50% { transform: scale(1.1) rotate(5deg); }
-      }
-      .animate-geometric-pulse {
-        animation: geometric-pulse 1.5s ease-in-out infinite;
-      }
-    `}</style>
     </div>
   );
 
@@ -1314,7 +1249,7 @@ const BankInterface = () => {
       onClick={() => onClick(id)}
       className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${active
         ? "text-white shadow-lg"
-        : "bg-gray-100 hover:bg-gray-200 text-gray-700"
+        : "bg-white/10 hover:bg-white/10 text-fg-primary/80"
         }`}
       style={active ? { backgroundColor: contrato1.cor1 } : {}}
     >
@@ -1346,12 +1281,14 @@ const BankInterface = () => {
           <div>
 
             <button
+              type="button"
+              aria-label="Voltar ao painel"
               onClick={() => setVision('dashboard')}
               data-tooltip-id="tooltip-faturado"
               data-tooltip-html="Voltar"
-              className="h-full w-[50px] aspect-square rounded-[10px] flex items-center justify-center hover:scale-[1.10] duration-300 ease-in-out delay-[0.1s] cursor-pointer"
+              className="h-full w-[50px] aspect-square rounded-[10px] flex items-center justify-center hover:scale-[1.10] duration-300 ease-in-out delay-[0.1s] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <img className="w-[70%]" src={backButton} />
+              <img className="w-[70%]" src={backButton} alt="" aria-hidden="true" />
             </button>
 
           </div>
@@ -1390,12 +1327,12 @@ const BankInterface = () => {
                   renderCartao(contratoParaCartao(contrato1))}
                 {/* <div style={{
                   background: `linear-gradient(135deg, ${contrato1.cor3}, ${contrato1.cor2}, ${contrato1.cor4})`
-                }} className="bg-white rounded-xl p-4 shadow-lg w-full mt-6 ">
+                }} className="bg-surface-panel rounded-xl p-4 shadow-lg w-full mt-6 ">
                   <div className="flex justify-between mt-2 p-2 bg-white/20 rounded-md mb-2 text-sm">
                     <span className="text-white">Limite Atual: R${cardData.limit.toLocaleString('pt-BR')}</span>
                     <span className="text-white"> Limite Disponível: R$ {cardData.available.toLocaleString('pt-BR')}</span>
                   </div>
-                  <div className="w-full bg-gray-200 rounded-full h-4 ">
+                  <div className="w-full bg-white/10 rounded-full h-4 ">
                     <div className="h-4 rounded-full transition-all duration-1000"
                       style={{ width: `${(cardData.used / cardData.limit) * 100}%`, background: `linear-gradient(to right, ${contrato1.cor3}, ${contrato1.cor4})` }}></div>
                   </div>
@@ -1420,10 +1357,10 @@ const BankInterface = () => {
                     <DollarSign className="text-white" size={24} />
                   </div>
                   <div>
-                    <h3 className="font-bold text-gray-800">
+                    <h3 className="font-bold text-fg-primary">
                       Empréstimo Ativo
                     </h3>
-                    <p className="text-gray-600 text-sm">
+                    <p className="text-fg-primary/65 text-sm">
                       {activeLoan
                         ? `Parcela ${activeLoan.parcelaAtual}/${activeLoan.parcelas}`
                         : "Nenhum empréstimo"}
@@ -1433,7 +1370,7 @@ const BankInterface = () => {
                 {activeLoan ? (
                   <>
                     <p
-                      className="text-2xl font-bold"
+                      className="text-2xl font-bold tabular-nums"
                       style={{ color: contrato1.cor3 }}
                     >
                       R${" "}
@@ -1441,14 +1378,14 @@ const BankInterface = () => {
                         minimumFractionDigits: 2,
                       })}
                     </p>
-                    <p className="text-sm text-gray-600 mt-1">
+                    <p className="text-sm text-fg-primary/65 mt-1 tabular-nums">
                       Saldo devedor: R${" "}
                       {activeLoan.saldoDevedor.toLocaleString("pt-BR", {
                         minimumFractionDigits: 2,
                       })}
                     </p>
-                    <div className="mt-3 pt-3 border-t border-gray-200">
-                      <div className="flex justify-between text-xs text-gray-600 mb-1">
+                    <div className="mt-3 pt-3 border-t border-border-subtle/15">
+                      <div className="flex justify-between text-xs text-fg-primary/65 mb-1">
                         <span>Próximo vencimento:</span>
                         <span className="font-semibold">
                           Dia {activeLoan.proximoVencimento}
@@ -1458,12 +1395,12 @@ const BankInterface = () => {
                   </>
                 ) : (
                   <>
-                    <p className="text-2xl font-bold text-gray-400">R$ 0,00</p>
-                    <p className="text-sm text-gray-500 mt-1">
+                    <p className="text-2xl font-bold text-fg-primary/40">R$ 0,00</p>
+                    <p className="text-sm text-fg-primary/50 mt-1">
                       Sem empréstimos ativos
                     </p>
-                    <div className="mt-3 pt-3 border-t border-gray-200">
-                      <div className="flex justify-between text-xs text-gray-600">
+                    <div className="mt-3 pt-3 border-t border-border-subtle/15">
+                      <div className="flex justify-between text-xs text-fg-primary/65">
                         <span>Limite disponível:</span>
                         <span className="font-semibold">
                           R${" "}
@@ -1506,8 +1443,8 @@ const BankInterface = () => {
 
               {/* <div className="bg-white/40 rounded-xl w-full p-6 shadow-lg">
                 <div className="space-y-3">
-                  <div style={{ backgroundColor: contrato1.cor4, borderColor: contrato1.cor4 }} className="flex justify-between items-center p-3 rounded-lg border border-red-200">
-                    <span className="text-gray-600">Fatura Atual:</span>
+                  <div style={{ backgroundColor: contrato1.cor4, borderColor: contrato1.cor4 }} className="flex justify-between items-center p-3 rounded-lg border border-state-danger/30">
+                    <span className="text-fg-primary/65">Fatura Atual:</span>
                     <span className="font-bold text-lg text-white">
                       R$ {cardData.faturaAtual.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                     </span>
@@ -1520,7 +1457,7 @@ const BankInterface = () => {
             </div>
 
             <div className="space-y-4">
-              <div className="bg-white rounded-xl p-6 shadow-lg">
+              <div className="bg-surface-panel rounded-xl p-6 shadow-lg">
                 <div className="flex items-center gap-3 mb-4">
                   <div
                     className="p-3 rounded-lg"
@@ -1528,16 +1465,16 @@ const BankInterface = () => {
                   >
                     <TrendingUp className="text-white" size={20} />
                   </div>
-                  <h3 className="font-bold text-gray-800">Pós-fixado</h3>
+                  <h3 className="font-bold text-fg-primary">Pós-fixado</h3>
                 </div>
-                <p className="text-sm text-gray-600 mb-2">Valor Investido</p>
-                <p className="text-xl font-bold text-gray-800">
+                <p className="text-sm text-fg-primary/65 mb-2">Valor Investido</p>
+                <p className="text-xl font-bold text-fg-primary">
                   R${" "}
                   {investmentData.totalInvestidoPos.toLocaleString("pt-BR", {
                     minimumFractionDigits: 2,
                   })}
                 </p>
-                <p className="text-sm text-gray-600 mt-3">Valor Atual</p>
+                <p className="text-sm text-fg-primary/65 mt-3">Valor Atual</p>
                 <p
                   className="text-lg font-bold"
                   style={{ color: contrato1.cor3 }}
@@ -1547,9 +1484,9 @@ const BankInterface = () => {
                     minimumFractionDigits: 2,
                   })}
                 </p>
-                <div className="mt-3 pt-3 border-t border-gray-200">
+                <div className="mt-3 pt-3 border-t border-border-subtle/15">
                   <div className="flex justify-between text-xs">
-                    <span className="text-gray-600">Rendimento:</span>
+                    <span className="text-fg-primary/65">Rendimento:</span>
                     <span
                       className={`font-semibold ${investmentData.rendimentoPos >= 0
                         ? "text-green-600"
@@ -1564,13 +1501,13 @@ const BankInterface = () => {
                       )}
                     </span>
                   </div>
-                  <div className="flex justify-between text-xs text-gray-600 mt-1">
+                  <div className="flex justify-between text-xs text-fg-primary/65 mt-1">
                     <span>Taxa mensal:</span>
                     <span className="font-semibold">
                       {(getPosTaxaMensal() * 100).toFixed(2)}%
                     </span>
                   </div>
-                  <div className="flex justify-between text-xs text-gray-600 mt-1">
+                  <div className="flex justify-between text-xs text-fg-primary/65 mt-1">
                     <span>Investimentos ativos:</span>
                     <span className="font-semibold">
                       {
@@ -1584,7 +1521,7 @@ const BankInterface = () => {
             </div>
 
             <div className="space-y-4">
-              <div className="bg-white rounded-xl p-6 shadow-lg">
+              <div className="bg-surface-panel rounded-xl p-6 shadow-lg">
                 <div className="flex items-center gap-3 mb-4">
                   <div
                     className="p-3 rounded-lg"
@@ -1592,16 +1529,16 @@ const BankInterface = () => {
                   >
                     <Calendar className="text-white" size={20} />
                   </div>
-                  <h3 className="font-bold text-gray-800">Pré-fixado</h3>
+                  <h3 className="font-bold text-fg-primary">Pré-fixado</h3>
                 </div>
-                <p className="text-sm text-gray-600 mb-2">Valor Investido</p>
-                <p className="text-xl font-bold text-gray-800">
+                <p className="text-sm text-fg-primary/65 mb-2">Valor Investido</p>
+                <p className="text-xl font-bold text-fg-primary">
                   R${" "}
                   {investmentData.totalInvestidoPre.toLocaleString("pt-BR", {
                     minimumFractionDigits: 2,
                   })}
                 </p>
-                <p className="text-sm text-gray-600 mt-3">Valor Estimado</p>
+                <p className="text-sm text-fg-primary/65 mt-3">Valor Estimado</p>
                 <p
                   className="text-lg font-bold"
                   style={{ color: contrato1.cor3 }}
@@ -1611,13 +1548,13 @@ const BankInterface = () => {
                     minimumFractionDigits: 2,
                   })}
                 </p>
-                <div className="mt-3 pt-3 border-t border-gray-200">
+                <div className="mt-3 pt-3 border-t border-border-subtle/15">
                   <div className="flex justify-between text-xs">
-                    <span className="text-gray-600">Rendimento previsto:</span>
+                    <span className="text-fg-primary/65">Rendimento previsto:</span>
                     <span
                       className={`font-semibold ${investmentData.rendimentoPre >= 0
                         ? "text-green-600"
-                        : "text-gray-600"
+                        : "text-fg-primary/65"
                         }`}
                     >
                       {investmentData.rendimentoPre >= 0 ? "+" : ""}
@@ -1628,20 +1565,20 @@ const BankInterface = () => {
                       )}
                     </span>
                   </div>
-                  <p className="text-xs text-gray-600 mb-1 mt-2">
+                  <p className="text-xs text-fg-primary/65 mb-1 mt-2">
                     Taxas disponíveis:
                   </p>
                   {contrato1 &&
                     obterTaxaInvestimento(contrato1, "pre").map((taxa, idx) => (
                       <div
                         key={idx}
-                        className="flex justify-between text-xs text-gray-600"
+                        className="flex justify-between text-xs text-fg-primary/65"
                       >
                         <span>{taxa.prazo} dias:</span>
                         <span className="font-semibold">{taxa.valor}%</span>
                       </div>
                     ))}
-                  <div className="flex justify-between text-xs text-gray-600 mt-2 pt-2 border-t">
+                  <div className="flex justify-between text-xs text-fg-primary/65 mt-2 pt-2 border-t">
                     <span>Investimentos ativos:</span>
                     <span className="font-semibold">
                       {
@@ -1652,10 +1589,10 @@ const BankInterface = () => {
                   </div>
                 </div>
               </div>
-              {/* <div className="bg-white rounded-xl w-full p-6 shadow-lg">
-                <div className="text-center p-2 bg-gray-50 rounded-lg mb-3">
+              {/* <div className="bg-surface-panel rounded-xl w-full p-6 shadow-lg">
+                <div className="text-center p-2 bg-white/5 rounded-lg mb-3">
                   <h3 style={{ color: contrato1.cor3 }} className="font-bold">Cashback Acumulado</h3>
-                  <p className="text-2xl font-bold text-gray-800">
+                  <p className="text-2xl font-bold text-fg-primary">
                     R$ {cashbackData.accumulated.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   </p>
                 </div>
@@ -1670,7 +1607,7 @@ const BankInterface = () => {
 
         {currentTab === "loan" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 rounded-xl p-6 max-h-[65vh] overflow-y-auto scrollbar-custom">
-            <div className="bg-white rounded-xl p-6 shadow-lg space-y-4">
+            <div className="bg-surface-panel rounded-xl p-6 shadow-lg space-y-4">
               <div className="flex items-center gap-3 mb-4">
                 <div
                   className="p-3 rounded-lg"
@@ -1679,10 +1616,10 @@ const BankInterface = () => {
                   <DollarSign className="text-white" size={24} />
                 </div>
                 <div>
-                  <h3 className="font-bold text-gray-800">
+                  <h3 className="font-bold text-fg-primary">
                     Empréstimo Pré-aprovado
                   </h3>
-                  <p className="text-gray-600 text-sm">
+                  <p className="text-fg-primary/65 text-sm">
                     Taxa especial para você
                   </p>
                 </div>
@@ -1704,7 +1641,7 @@ const BankInterface = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-fg-primary/80 mb-2">
                   Valor do Empréstimo
                 </label>
                 <input
@@ -1726,7 +1663,7 @@ const BankInterface = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-fg-primary/80 mb-2">
                   Número de Parcelas
                 </label>
                 <div className="grid grid-cols-3 gap-2 scrollbar-custom">
@@ -1736,7 +1673,7 @@ const BankInterface = () => {
                       onClick={() => setSelectedInstallments(option)}
                       className={`p-3 rounded-lg border-2 transition-colors font-semibold ${selectedInstallments === option
                         ? "text-white border-transparent"
-                        : "text-gray-700 border-gray-300 hover:border-gray-400"
+                        : "text-fg-primary/80 border-border-subtle/25 hover:border-border-subtle/40"
                         }`}
                       style={
                         selectedInstallments === option
@@ -1796,12 +1733,12 @@ const BankInterface = () => {
                   <p className="text-sm text-white">
                     Seu novo limite será: <span className="font-bold">R$ {proximoAumentoLimite.novoLimite.toLocaleString('pt-BR')}</span>
                   </p>
-                  <div className="mt-3 bg-white rounded p-2">
-                    <div className="flex justify-between text-xs text-gray-600 mb-1">
+                  <div className="mt-3 bg-surface-panel rounded p-2">
+                    <div className="flex justify-between text-xs text-fg-primary/65 mb-1">
                       <span>Patrimônio Atual: R$ {patrimonio.toLocaleString('pt-BR')}</span>
                       <span>{((patrimonio / proximoAumentoLimite.patrimonioNecessario) * 100).toFixed(1)}%</span>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="w-full bg-white/10 rounded-full h-2">
                       <div className="h-2 rounded-full bg-blue-600 transition-all"
                         style={{ width: `${Math.min((patrimonio / proximoAumentoLimite.patrimonioNecessario) * 100, 100)}%`, backgroundColor: contrato1.cor4, }}>
                       </div>
@@ -1812,8 +1749,8 @@ const BankInterface = () => {
 
             <div className="space-y-4">
               {!activeLoan && (
-                <div className="bg-white rounded-xl p-6 shadow-lg">
-                  <h3 className="font-bold text-gray-800 mb-4">
+                <div className="bg-surface-panel rounded-xl p-6 shadow-lg">
+                  <h3 className="font-bold text-fg-primary mb-4">
                     Simulação do Empréstimo
                   </h3>
                   <div
@@ -1823,7 +1760,7 @@ const BankInterface = () => {
                       borderLeft: `4px solid ${contrato1.cor3}`,
                     }}
                   >
-                    <p className="text-sm text-gray-600">Valor da parcela</p>
+                    <p className="text-sm text-fg-primary/65">Valor da parcela</p>
                     <p
                       className="text-2xl font-bold"
                       style={{ color: contrato1.cor3 }}
@@ -1833,27 +1770,27 @@ const BankInterface = () => {
                         minimumFractionDigits: 2,
                       })}
                     </p>
-                    <p className="text-sm text-gray-600 mt-1">
+                    <p className="text-sm text-fg-primary/65 mt-1">
                       Total a pagar: R${" "}
                       {dadosSimulacao.montante.toLocaleString("pt-BR", {
                         minimumFractionDigits: 2,
                       })}
                     </p>
-                    <p className="text-sm text-gray-600 mt-1">
+                    <p className="text-sm text-fg-primary/65 mt-1">
                       Juros total: R${" "}
                       {dadosSimulacao.jurosTotal.toLocaleString("pt-BR", {
                         minimumFractionDigits: 2,
                       })}
                     </p>
-                    <p className="text-sm text-gray-600 mt-1">
+                    <p className="text-sm text-fg-primary/65 mt-1">
                       Taxa mensal:{" "}
                       {(dadosSimulacao.taxaMensal * 100).toFixed(2)}%
                     </p>
                   </div>
 
                   <div className="border rounded-lg overflow-hidden scrollbar-custom">
-                    <div className="bg-gray-50 px-4 py-2 border-b">
-                      <h4 className="font-semibold text-gray-700">
+                    <div className="bg-white/5 px-4 py-2 border-b">
+                      <h4 className="font-semibold text-fg-primary/80">
                         Taxas por Parcelamento
                       </h4>
                     </div>
@@ -1861,18 +1798,18 @@ const BankInterface = () => {
                       {opcoesParcelamento.map((opcao) => (
                         <div
                           key={opcao.parcelas}
-                          className="p-3 flex justify-between items-center hover:bg-gray-50"
+                          className="p-3 flex justify-between items-center hover:bg-white/5"
                         >
                           <div>
-                            <p className="font-medium text-gray-800">
+                            <p className="font-medium text-fg-primary">
                               {opcao.parcelas}x
                             </p>
-                            <p className="text-xs text-gray-600">
+                            <p className="text-xs text-fg-primary/65">
                               {opcao.taxaMensal}% a.m.
                             </p>
                           </div>
                           <div className="text-right">
-                            <p className="text-sm text-gray-600">Juros:</p>
+                            <p className="text-sm text-fg-primary/65">Juros:</p>
                             <p
                               className="font-semibold"
                               style={{ color: contrato1.cor3 }}
@@ -1892,29 +1829,29 @@ const BankInterface = () => {
               )}
 
               {activeLoan && (
-                <div className="bg-white rounded-xl p-6 shadow-lg">
+                <div className="bg-surface-panel rounded-xl p-6 shadow-lg">
                   <div className="flex items-center gap-2 mb-4">
                     <Calendar size={20} style={{ color: contrato1.cor3 }} />
-                    <h3 className="font-bold text-gray-800">
+                    <h3 className="font-bold text-fg-primary">
                       Empréstimo Ativo
                     </h3>
                   </div>
 
                   <div className="text-center mb-4">
-                    <p className="text-sm text-gray-600">Saldo devedor atual</p>
-                    <p className="text-3xl font-bold text-gray-800 my-2">
+                    <p className="text-sm text-fg-primary/65">Saldo devedor atual</p>
+                    <p className="text-3xl font-bold text-fg-primary my-2">
                       R${" "}
                       {activeLoan.saldoDevedor.toLocaleString("pt-BR", {
                         minimumFractionDigits: 2,
                       })}
                     </p>
-                    <p className="text-sm text-gray-600">
+                    <p className="text-sm text-fg-primary/65">
                       Parcela {activeLoan.parcelaAtual} de {activeLoan.parcelas}
                     </p>
                   </div>
 
-                  <div className="bg-gray-100 rounded-lg p-4 mb-4">
-                    <p className="text-sm text-gray-600">Próxima parcela</p>
+                  <div className="bg-white/10 rounded-lg p-4 mb-4">
+                    <p className="text-sm text-fg-primary/65">Próxima parcela</p>
                     <p
                       className="text-2xl font-bold"
                       style={{ color: contrato1.cor3 }}
@@ -1924,17 +1861,17 @@ const BankInterface = () => {
                         minimumFractionDigits: 2,
                       })}
                     </p>
-                    <div className="mt-2 pt-2 border-t border-gray-300">
-                      <p className="text-xs text-gray-600">Vencimento</p>
-                      <p className="text-sm font-semibold text-gray-700">
+                    <div className="mt-2 pt-2 border-t border-border-subtle/25">
+                      <p className="text-xs text-fg-primary/65">Vencimento</p>
+                      <p className="text-sm font-semibold text-fg-primary/80">
                         Dia {activeLoan.proximoVencimento}
                       </p>
                     </div>
                   </div>
 
                   <div className="border rounded-lg overflow-hidden mb-4">
-                    <div className="bg-gray-50 px-4 py-2 border-b">
-                      <h4 className="font-semibold text-gray-700">
+                    <div className="bg-white/5 px-4 py-2 border-b">
+                      <h4 className="font-semibold text-fg-primary/80">
                         Cronograma de Pagamentos
                       </h4>
                     </div>
@@ -1951,9 +1888,9 @@ const BankInterface = () => {
                           <div
                             key={i}
                             className={`p-3 flex justify-between items-center ${isProxima
-                              ? "bg-yellow-50"
+                              ? "bg-signal-warning/10"
                               : isPaga
-                                ? "bg-green-50"
+                                ? "bg-money-pos/10"
                                 : ""
                               }`}
                           >
@@ -1963,18 +1900,18 @@ const BankInterface = () => {
                                   ? "text-green-600"
                                   : isProxima
                                     ? "text-yellow-600"
-                                    : "text-gray-800"
+                                    : "text-fg-primary"
                                   }`}
                               >
                                 {numeroParcela}ª parcela{" "}
-                                {isPaga ? "✓" : isProxima ? "→" : ""}
+                                {isPaga ? <Check size={12} aria-hidden="true" /> : isProxima ? "→" : ""}
                               </p>
-                              <p className="text-xs text-gray-600">
+                              <p className="text-xs text-fg-primary/65">
                                 Dia {diaVencimento}
                               </p>
                             </div>
                             <div className="text-right">
-                              <p className="font-semibold text-gray-800">
+                              <p className="font-semibold text-fg-primary">
                                 R${" "}
                                 {activeLoan.valorParcela.toLocaleString(
                                   "pt-BR",
@@ -1988,11 +1925,11 @@ const BankInterface = () => {
                     </div>
                   </div>
 
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4 text-sm">
+                  <div className="bg-signal-info/10 border border-signal-info/30 rounded-lg p-3 mb-4 text-sm">
                     <div className="grid grid-cols-2 gap-2 scrollbar-custom">
                       <div>
                         <p className="text-blue-600 text-xs">Valor Original</p>
-                        <p className="font-semibold text-blue-800">
+                        <p className="font-semibold text-signal-info">
                           R${" "}
                           {activeLoan.valorOriginal.toLocaleString("pt-BR", {
                             minimumFractionDigits: 2,
@@ -2001,7 +1938,7 @@ const BankInterface = () => {
                       </div>
                       <div>
                         <p className="text-blue-600 text-xs">Juros Total</p>
-                        <p className="font-semibold text-blue-800">
+                        <p className="font-semibold text-signal-info">
                           R${" "}
                           {activeLoan.jurosTotal.toLocaleString("pt-BR", {
                             minimumFractionDigits: 2,
@@ -2010,13 +1947,13 @@ const BankInterface = () => {
                       </div>
                       <div>
                         <p className="text-blue-600 text-xs">Início</p>
-                        <p className="font-semibold text-blue-800">
+                        <p className="font-semibold text-signal-info">
                           Dia {activeLoan.diaInicio}
                         </p>
                       </div>
                       <div>
                         <p className="text-blue-600 text-xs">Fim</p>
-                        <p className="font-semibold text-blue-800">
+                        <p className="font-semibold text-signal-info">
                           Dia {activeLoan.dataFinal}
                         </p>
                       </div>
@@ -2038,7 +1975,7 @@ const BankInterface = () => {
 
         {currentTab === "investments" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 rounded-xl p-6 max-h-[65vh] overflow-y-auto scrollbar-custom">
-            <div className="bg-white rounded-xl p-6 shadow-lg space-y-4">
+            <div className="bg-surface-panel rounded-xl p-6 shadow-lg space-y-4">
               <div className="flex items-center gap-3 mb-4">
                 <div
                   className="p-3 rounded-lg"
@@ -2047,8 +1984,8 @@ const BankInterface = () => {
                   <TrendingUp className="text-white" size={24} />
                 </div>
                 <div>
-                  <h3 className="font-bold text-gray-800">Novo Investimento</h3>
-                  <p className="text-gray-600 text-sm">
+                  <h3 className="font-bold text-fg-primary">Novo Investimento</h3>
+                  <p className="text-fg-primary/65 text-sm">
                     Escolha a melhor opção
                   </p>
                 </div>
@@ -2070,7 +2007,7 @@ const BankInterface = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-fg-primary/80 mb-2">
                   Tipo de Investimento
                 </label>
                 <div className="grid grid-cols-2 gap-3 scrollbar-custom">
@@ -2078,7 +2015,7 @@ const BankInterface = () => {
                     onClick={() => setInvestmentType("pos")}
                     className={`p-4 rounded-lg border-2 transition-all ${investmentType === "pos"
                       ? "text-white border-transparent"
-                      : "text-gray-700 border-gray-300 hover:border-gray-400"
+                      : "text-fg-primary/80 border-border-subtle/25 hover:border-border-subtle/40"
                       }`}
                     style={
                       investmentType === "pos"
@@ -2095,7 +2032,7 @@ const BankInterface = () => {
                     onClick={() => setInvestmentType("pre")}
                     className={`p-4 rounded-lg border-2 transition-all ${investmentType === "pre"
                       ? "text-white border-transparent"
-                      : "text-gray-700 border-gray-300 hover:border-gray-400"
+                      : "text-fg-primary/80 border-border-subtle/25 hover:border-border-subtle/40"
                       }`}
                     style={
                       investmentType === "pre"
@@ -2110,7 +2047,7 @@ const BankInterface = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-fg-primary/80 mb-2">
                   Valor do Investimento
                 </label>
                 <input
@@ -2132,7 +2069,7 @@ const BankInterface = () => {
 
               {investmentType === "pre" && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-fg-primary/80 mb-2">
                     Prazo de Resgate
                   </label>
                   <div className="grid grid-cols-3 gap-2 scrollbar-custom">
@@ -2147,7 +2084,7 @@ const BankInterface = () => {
                           onClick={() => setInvestmentDays(days)}
                           className={`p-3 rounded-lg border-2 transition-colors ${investmentDays === days
                             ? "text-white border-transparent"
-                            : "text-gray-700 border-gray-300 hover:border-gray-400"
+                            : "text-fg-primary/80 border-border-subtle/25 hover:border-border-subtle/40"
                             }`}
                           style={
                             investmentDays === days
@@ -2171,7 +2108,7 @@ const BankInterface = () => {
                   borderLeft: `4px solid ${contrato1.cor3}`,
                 }}
               >
-                <p className="text-sm text-gray-600 mb-2">
+                <p className="text-sm text-fg-primary/65 mb-2">
                   {investmentType === "pos"
                     ? `Rendimento Mensal: ${(getPosTaxaMensal() * 100).toFixed(
                       2
@@ -2197,12 +2134,12 @@ const BankInterface = () => {
                     ).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                 </p>
                 {investmentType === "pos" && (
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-fg-primary/50 mt-1">
                     Pode adicionar ou retirar a qualquer momento
                   </p>
                 )}
                 {investmentType === "pre" && (
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-fg-primary/50 mt-1">
                     Resgate antecipado: perda de 10% + sem rendimentos
                   </p>
                 )}
@@ -2223,8 +2160,8 @@ const BankInterface = () => {
               </button>
             </div>
 
-            <div className="bg-white rounded-xl p-6 shadow-lg space-y-4">
-              <h3 className="font-bold text-gray-800 mb-4">
+            <div className="bg-surface-panel rounded-xl p-6 shadow-lg space-y-4">
+              <h3 className="font-bold text-fg-primary mb-4">
                 Meus Investimentos
               </h3>
               {activeInvestments.map((inv) => {
@@ -2260,11 +2197,11 @@ const BankInterface = () => {
                 return (
                   <div
                     key={inv.id}
-                    className="p-4 border-2 border-gray-200 rounded-lg transition-colors"
+                    className="p-4 border-2 border-border-subtle/15 rounded-lg transition-colors"
                   >
                     <div className="flex justify-between items-start mb-2">
                       <div>
-                        <span className="font-semibold text-gray-800">
+                        <span className="font-semibold text-fg-primary">
                           {inv.type === "pos" ? "Pós-fixado" : "Pré-fixado"}
                         </span>
                         {inv.type === "pre" && (
@@ -2292,11 +2229,11 @@ const BankInterface = () => {
                         minimumFractionDigits: 2,
                       })}
                     </p>
-                    <p className="text-xs text-gray-500">Valor investido</p>
+                    <p className="text-xs text-fg-primary/50">Valor investido</p>
 
-                    <div className="mt-3 p-3 bg-gray-50 rounded-lg space-y-2">
+                    <div className="mt-3 p-3 bg-white/5 rounded-lg space-y-2">
                       <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Rendimento:</span>
+                        <span className="text-fg-primary/65">Rendimento:</span>
                         <span
                           className={`font-semibold ${percentualRendimento >= 0
                             ? "text-blue-600"
@@ -2309,7 +2246,7 @@ const BankInterface = () => {
                       </div>
 
                       <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Juros ganhos:</span>
+                        <span className="text-fg-primary/65">Juros ganhos:</span>
                         <span
                           className={`font-semibold ${jurosGanhos >= 0 ? "text-green-600" : "text-red-600"
                             }`}
@@ -2321,8 +2258,8 @@ const BankInterface = () => {
                         </span>
                       </div>
 
-                      <div className="flex justify-between text-sm pt-2 border-t border-gray-200">
-                        <span className="text-gray-600 font-medium">
+                      <div className="flex justify-between text-sm pt-2 border-t border-border-subtle/15">
+                        <span className="text-fg-primary/65 font-medium">
                           Valor a receber:
                         </span>
                         <span
@@ -2342,11 +2279,11 @@ const BankInterface = () => {
                       </div>
 
                       {inv.type === "pos" && (
-                        <div className="flex justify-between text-sm pt-2 border-t border-gray-200">
-                          <span className="text-gray-600">
+                        <div className="flex justify-between text-sm pt-2 border-t border-border-subtle/15">
+                          <span className="text-fg-primary/65">
                             Meses decorridos:
                           </span>
-                          <span className="font-semibold text-gray-800">
+                          <span className="font-semibold text-fg-primary">
                             {mesesCompletos} meses
                           </span>
                         </div>
@@ -2354,29 +2291,29 @@ const BankInterface = () => {
 
                       {inv.type === "pre" && !isMatured && (
                         <>
-                          <div className="flex justify-between text-sm pt-2 border-t border-gray-200">
-                            <span className="text-gray-600">Faltam:</span>
+                          <div className="flex justify-between text-sm pt-2 border-t border-border-subtle/15">
+                            <span className="text-fg-primary/65">Faltam:</span>
                             <span className="font-semibold text-orange-600">
                               {diasRestantes} dias (Dia {inv.diaVencimento})
                             </span>
                           </div>
                           <div className="flex justify-between text-sm">
-                            <span className="text-gray-600">Início:</span>
-                            <span className="font-medium text-gray-700">
+                            <span className="text-fg-primary/65">Início:</span>
+                            <span className="font-medium text-fg-primary/80">
                               Dia {inv.diaInicio}
                             </span>
                           </div>
-                          <div className="text-xs text-red-600 mt-2 p-2 bg-red-50 rounded">
-                            ⚠️ Resgate antecipado: perde 10% do valor investido
+                          <div className="text-xs text-red-600 mt-2 p-2 bg-state-danger/10 rounded">
+                            <span className="inline-flex items-center gap-1"><AlertTriangle size={12} aria-hidden="true" />Resgate antecipado: perde 10% do valor investido</span>
                             + sem rendimentos
                           </div>
                         </>
                       )}
 
                       {inv.type === "pre" && isMatured && (
-                        <div className="text-center pt-2 border-t border-gray-200">
+                        <div className="text-center pt-2 border-t border-border-subtle/15">
                           <span className="text-xs text-green-600 font-medium">
-                            ✓ Investimento vencido (Dia {inv.diaVencimento}) -
+                            <span className="inline-flex items-center gap-1"><Check size={12} aria-hidden="true" />Investimento vencido (Dia {inv.diaVencimento}) -</span>
                             Resgate disponível
                           </span>
                         </div>
@@ -2387,7 +2324,7 @@ const BankInterface = () => {
                       {inv.type === "pos" && (
                         <button
                           onClick={() => handleAddFunds(inv.id)}
-                          className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-2 rounded-lg font-medium transition-colors text-sm"
+                          className="flex-1 bg-white/10 hover:bg-white/10 text-fg-primary/80 py-2 rounded-lg font-medium transition-colors text-sm"
                         >
                           + Adicionar
                         </button>
@@ -2425,7 +2362,7 @@ const BankInterface = () => {
                     style={{
                       background: `linear-gradient(135deg, ${contrato1.cor3}, ${contrato1.cor2}, ${contrato1.cor4})`,
                     }}
-                    className="bg-white rounded-xl p-4 shadow-lg w-full mt-6 "
+                    className="bg-surface-panel rounded-xl p-4 shadow-lg w-full mt-6 "
                   >
                     <div className="flex justify-between mt-2 p-2 bg-white/20 rounded-md mb-2 text-sm">
                       <span className="text-white">
@@ -2437,7 +2374,7 @@ const BankInterface = () => {
                         {cardData.available.toLocaleString("pt-BR")}
                       </span>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-4 ">
+                    <div className="w-full bg-white/10 rounded-full h-4 ">
                       <div
                         className="h-4 rounded-full transition-all duration-1000"
                         style={{
@@ -2483,8 +2420,8 @@ const BankInterface = () => {
                       {proximoAumentoLimite.novoLimite.toLocaleString("pt-BR")}
                     </span>
                   </p>
-                  <div className="mt-3 bg-white rounded p-2">
-                    <div className="flex justify-between text-xs text-gray-600 mb-1">
+                  <div className="mt-3 bg-surface-panel rounded p-2">
+                    <div className="flex justify-between text-xs text-fg-primary/65 mb-1">
                       <span>
                         Patrimônio Atual: R${" "}
                         {patrimonio.toLocaleString("pt-BR")}
@@ -2498,7 +2435,7 @@ const BankInterface = () => {
                         %
                       </span>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="w-full bg-white/10 rounded-full h-2">
                       <div
                         className="h-2 rounded-full bg-blue-600 transition-all"
                         style={{
@@ -2523,9 +2460,9 @@ const BankInterface = () => {
                       backgroundColor: contrato1.cor4,
                       borderColor: contrato1.cor4,
                     }}
-                    className="flex justify-between items-center p-3 rounded-lg border border-red-200"
+                    className="flex justify-between items-center p-3 rounded-lg border border-state-danger/30"
                   >
-                    <span className="text-gray-600">Fatura Atual:</span>
+                    <span className="text-fg-primary/65">Fatura Atual:</span>
                     <span className="font-bold text-lg text-white">
                       R${" "}
                       {cardData.faturaAtual.toLocaleString("pt-BR", {
@@ -2553,10 +2490,10 @@ const BankInterface = () => {
                     <Gift className="text-white" size={24} />
                   </div>
                   <div>
-                    <h3 className="font-bold text-gray-800">
+                    <h3 className="font-bold text-fg-primary">
                       Cashback Acumulado
                     </h3>
-                    <p className="text-gray-600 text-sm">Seus benefícios</p>
+                    <p className="text-fg-primary/65 text-sm">Seus benefícios</p>
                   </div>
                 </div>
 
@@ -2576,9 +2513,9 @@ const BankInterface = () => {
                     </p>
                   </div>
 
-                  <div className="text-center p-4 bg-gray-50 rounded-lg">
-                    <p className="text-sm text-gray-600">Total Acumulado</p>
-                    <p className="text-2xl font-bold text-gray-800">
+                  <div className="text-center p-4 bg-white/5 rounded-lg">
+                    <p className="text-sm text-fg-primary/65">Total Acumulado</p>
+                    <p className="text-2xl font-bold text-fg-primary">
                       R${" "}
                       {cashbackData.accumulated.toLocaleString("pt-BR", {
                         minimumFractionDigits: 2,
@@ -2586,14 +2523,14 @@ const BankInterface = () => {
                     </p>
                   </div>
 
-                  <div className="p-4 bg-gray-50 rounded-lg">
-                    <h4 className="font-semibold text-gray-700 mb-3">
+                  <div className="p-4 bg-white/5 rounded-lg">
+                    <h4 className="font-semibold text-fg-primary/80 mb-3">
                       Configuração do Cashback
                     </h4>
                     <div className="space-y-2 text-sm">
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Tipo:</span>
-                        <span className="font-semibold text-gray-800 capitalize">
+                        <span className="text-fg-primary/65">Tipo:</span>
+                        <span className="font-semibold text-fg-primary capitalize">
                           {cashbackData.tipo === "nenhum"
                             ? "Sem cashback"
                             : cashbackData.tipo === "todos"
@@ -2602,7 +2539,7 @@ const BankInterface = () => {
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Percentual:</span>
+                        <span className="text-fg-primary/65">Percentual:</span>
                         <span
                           className="font-semibold"
                           style={{ color: "#0C9123" }}
@@ -2624,7 +2561,7 @@ const BankInterface = () => {
               </div>
 
               <div className="bg-white/40 rounded-xl p-6 shadow-lg">
-                <h3 className="font-bold text-gray-800 mb-4">
+                <h3 className="font-bold text-fg-primary mb-4">
                   Próximo Resgate
                 </h3>
                 <div
@@ -2635,7 +2572,7 @@ const BankInterface = () => {
                   }}
                 >
                   <div className="flex justify-between items-center mb-2">
-                    <span className="font-semibold text-gray-700">
+                    <span className="font-semibold text-fg-primary/80">
                       Disponível em:
                     </span>
                     <span
@@ -2645,7 +2582,7 @@ const BankInterface = () => {
                       {cashbackData.daysUntilWithdrawal} dias
                     </span>
                   </div>
-                  <p className="text-sm text-gray-600">
+                  <p className="text-sm text-fg-primary/65">
                     Todo mês você pode resgatar seu cashback acumulado
                   </p>
                 </div>

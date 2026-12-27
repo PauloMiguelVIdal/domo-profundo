@@ -268,7 +268,7 @@ let _resetEmAndamento = false;
 export function marcarResetEmAndamento() {
     _resetEmAndamento = true;
     if (typeof window !== "undefined") window.__RESET_FLAG__ = true;
-    console.log("[Persistencia] 🛑 Reset marcado — saves serão ignorados");
+    console.log("[Persistencia] Reset marcado — saves serão ignorados");
 }
 
 export function resetEmAndamento() {
@@ -340,11 +340,11 @@ function safeRemove(key) {
 
 /**
  * Salva o estado completo do jogo.
- * 🛑 Se reset está em andamento, IGNORA e REMOVE as chaves novamente (defesa extra).
+ * Se reset está em andamento, IGNORA e REMOVE as chaves novamente (defesa extra).
  */
 export function salvarNoStorage(gameState, centralState, economyState, pipelinesState) {
   if (resetEmAndamento()) {
-    console.log("[Persistencia] 🛑 reset ativo — save ignorado E chaves removidas");
+    console.log("[Persistencia] reset ativo — save ignorado E chaves removidas");
     safeRemove(KEYS.economy);
     safeRemove(KEYS.pipelines);
     safeRemove(KEYS.game);
@@ -390,7 +390,7 @@ export function limparSalvo() {
     try { localStorage.removeItem('central-dados'); } catch(e) {}
     console.log("[Persistencia] Save limpo (1ª passada).");
 
-    // 🛡️ Segunda limpeza após 200ms
+    // Segunda limpeza após 200ms
     setTimeout(() => {
         Object.values(KEYS).forEach(safeRemove);
         try { localStorage.removeItem('central-dados'); } catch(e) {}

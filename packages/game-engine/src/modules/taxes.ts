@@ -87,7 +87,13 @@ export function processDailyBuildingFinances(
   } else {
     const isFirstDayOfMonth = state.day % 30 === 1;
     const sectorDailyRev = {} as Record<SectorCode, bigint>;
-    for (const sector of SECTOR_CODES) sectorDailyRev[sector] = 0n;
+    const sectorPositiveDailyRev = {} as Record<SectorCode, bigint>;
+    const sectorPositiveDailyRevenueTax = {} as Record<SectorCode, bigint>;
+    for (const sector of SECTOR_CODES) {
+      sectorDailyRev[sector] = 0n;
+      sectorPositiveDailyRev[sector] = 0n;
+      sectorPositiveDailyRevenueTax[sector] = 0n;
+    }
 
     for (const [buildingId, qty] of Object.entries(state.buildings)) {
       if (qty <= 0) continue;
@@ -110,12 +116,11 @@ export function processDailyBuildingFinances(
       const fixedUnit = multiplyBps(BigInt(def.monthlyFixedTaxCents), redBps);
       monthlyFixedTaxCents += fixedUnit * BigInt(qty);
 
-      const prevHistory = nextSectors[def.sector].dailyRevenueHistoryCents;
       const taxRateBps = Math.round((def.revenueTaxBps * redBps) / 10_000);
-      monthlyRevenueTaxCents += multiplyBps(
-        isFirstDayOfMonth ? totalRev : totalRev + prevHistory.slice(-29).reduce((a, b) => a + b, 0n),
-        taxRateBps
-      );
+      if (totalRev > 0n) {
+        sectorPositiveDailyRev[def.sector] += totalRev;
+        sectorPositiveDailyRevenueTax[def.sector] += multiplyBps(totalRev, taxRateBps);
+      }
     }
 
     for (const sector of SECTOR_CODES) {
@@ -125,6 +130,14 @@ export function processDailyBuildingFinances(
         : [...s.dailyRevenueHistoryCents, sectorDailyRev[sector]].slice(-360);
       s.dailyRevenueHistoryCents = nextHistory;
       s.monthlyRevenueCents = nextHistory.slice(-30).reduce((a, b) => a + b, 0n);
+
+      // Compute sector monthly revenue tax once per sector (avoids N× multiplication across buildings)
+      if (s.monthlyRevenueCents > 0n && sectorPositiveDailyRev[sector] > 0n) {
+        monthlyRevenueTaxCents +=
+          (s.monthlyRevenueCents * sectorPositiveDailyRevenueTax[sector] +
+            sectorPositiveDailyRev[sector] / 2n) /
+          sectorPositiveDailyRev[sector];
+      }
 
       // Monthly wealth tax accrual on day % 30 === 0 (single authoritative pass)
       if (state.day % 30 === 0) {

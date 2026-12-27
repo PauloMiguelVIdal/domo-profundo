@@ -35,11 +35,11 @@ export const LicenceModalBusiness = () => {
     const setores = [
         {
             id: "carteira",
-            corClasse: "bg-[#934CFF]",
-            cor1: "#360974 ",
-            cor2: "#4C14A9 ",
-            cor3: "#6A00FF ",
-            cor4: "#934CFF ",
+            corClasse: "bg-brand-vivid",
+            cor1: "#360974",
+            cor2: "rgb(var(--brand-shell))",
+            cor3: "rgb(var(--brand-electric))",
+            cor4: "rgb(var(--brand-vivid))",
         },
     ];
 
@@ -51,7 +51,7 @@ export const LicenceModalBusiness = () => {
     if (businessLicenceModal === true) {
         return createPortal(
             <div
-                className="fixed inset-0 z-[9999] bg-black/90 flex items-center justify-center p-4 sm:p-6 md:p-8"
+                className="fixed inset-0 z-modal bg-black/90 flex items-center justify-center p-4 sm:p-6 md:p-8"
                 style={{
                     width: "100vw",
                     height: "100dvh",
@@ -64,14 +64,14 @@ export const LicenceModalBusiness = () => {
                     <button
                         className="
                         bg-laranja
-                        absolute z-[60]
+                        absolute z-panel
                         top-[-14px] right-[-14px]
                         sm:top-[-18px] sm:right-[-18px]
                         md:top-[-20px] md:right-[-20px]
                         w-[36px] h-[36px] sm:w-[40px] sm:h-[40px] md:w-[44px] md:h-[44px]
                         flex justify-center items-center
                         rounded-[10px]
-                        hover:bg-[#E56100] active:scale-95
+                        hover:bg-accent-hover active:scale-95
                         shadow-lg
                     "
                         onClick={() => setBusinessLicenceModal(false)}
@@ -105,7 +105,7 @@ export const LicenceModalBusiness = () => {
                             rounded-[20px]
                         "
                         >
-                            <h1 className="text-center text-white text-[22px] sm:text-[28px] md:text-[36px] lg:text-[40px] fonteBold px-2">
+                            <h1 className="text-center text-white text-[22px] sm:text-[28px] md:text-[36px] lg:text-[40px] font-bold px-2">
                                 Licenças empresariais
                             </h1>
                         </div>
@@ -140,7 +140,7 @@ export const LicenceModalBusiness = () => {
             onClick={() => { setBusinessLicenceModal(true); buttonOpenAudio(); }}
             data-tooltip-id="saldo-tip"
             data-tooltip-content="Observe os objetivos e limites de expansão"
-            className="relative bg-gradient-to-br border border-[#350973] from-[#6A00FF] to-[#350973] min-h-[50px] hover:bg-[#E56100] active:scale-95 hover:scale-[1.05] max-h-[70px] min-w-[50px] max-w-[70px] aspect-square rounded-[10px] flex items-center justify-center transition-all"
+            className="relative bg-gradient-to-br border border-surface-panel from-brand-electric to-surface-panel min-h-[50px] hover:bg-accent-hover active:scale-95 hover:scale-[1.05] max-h-[70px] min-w-[50px] max-w-[70px] aspect-square rounded-[10px] flex items-center justify-center transition-all"
         >
             {(atingiuLimite || estaPerto) && (
                 <div className="absolute -top-1 -right-1 flex h-3 w-3">

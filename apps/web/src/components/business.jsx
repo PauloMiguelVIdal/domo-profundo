@@ -4,7 +4,6 @@ import acordo from "../../public/outrasImagens/negocios-internacionais.png";
 
 // Tooltip
 import { Tooltip } from "react-tooltip";
-import "react-tooltip/dist/react-tooltip.css";
 import { useCentralStore, EDIFICIOS_BASE_DINAMICOS, EDIFICIOS_FINAIS_DINAMICOS_INICIAL,LICENCAS_DINAMICAS_GLOBAIS } from "../stores/useCentralStore";
 import {
   EDIFICIOS_FINAIS_ESTATICOS,
@@ -83,7 +82,7 @@ export default function Business() {
           transition-all duration-200
           ${dia < 30
             ? "bg-[#F4CCB6]"
-            : "bg-laranja hover:bg-[#E56100] active:scale-95 hover:scale-[1.05]"
+            : "bg-accent hover:bg-accent-hover active:scale-95 hover:scale-[1.05]"
           }
         `}
       >
@@ -111,9 +110,9 @@ export default function Business() {
       <Tooltip
         id="ofertas-tip"
         style={{
-          backgroundColor: "#FFFFFF",
-          color: "#350973",
-          border: "1px solid #350973",
+          backgroundColor: "rgb(var(--text-primary))",
+          color: "rgb(var(--surface-panel))",
+          border: "1px solid rgb(var(--surface-panel))",
           borderRadius: "6px",
           padding: "6px 10px",
           fontWeight: "600",

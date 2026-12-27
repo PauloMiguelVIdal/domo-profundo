@@ -2,8 +2,9 @@ import React, { useContext, useMemo, useState } from "react";
 import {
   Activity, Clock, Package, Database,
   Zap, AlertTriangle, ChevronDown,
-  ListChecks, BadgeDollarSign,
+  ListChecks, BadgeDollarSign, Cog, ScrollText,
 } from "lucide-react";
+import { StorageCategoryIcon } from "./ui";
 import { useGame } from "./GameContext";
 import { productsCatalog, getMarketPrice } from "./TablePrice";
 import { FORMULAS_EDIFICIOS } from "./productionFormulasConfig";
@@ -26,21 +27,20 @@ const fmtK = (v) => {
   return String(Math.round(v));
 };
 
-const CAT_ICONS = {
-  "agrícolas secos": "🌾", "biomassa / orgânicos": "🌱",
-  "produtos manufaturados": "📦", animais: "🐄", perecíveis: "🥩",
-  "componentes eletrônicos": "🔌", "bens de alto valor": "💎",
-  "componentes industriais": "⚙️", químicos: "🧪", minério: "🪨",
-  fluidos: "💧", veículos: "🚗", aeronaves: "✈️",
-  energia: "⚡", "produtos digitais": "💾", "materiais sensíveis": "⚠️",
-};
+// CAT_ICONS migrado para <StorageCategoryIcon />
 
 // ─────────────────────────────────────────────────────────────
 //  BARRA DE PROGRESSO
+const withAlpha = (color, hexAlpha) => {
+  if (!color) return color;
+  const m = color.match(/^rgb\(var\((--[\w-]+)\)\)$/);
+  if (m) return `rgb(var(${m[1]}) / ${(parseInt(hexAlpha, 16) / 255).toFixed(4)})`;
+  return `${color}${hexAlpha}`;
+};
 // ─────────────────────────────────────────────────────────────
-function Bar({ value, max, color = "#7aff9a" }) {
+function Bar({ value, max, color = "rgb(var(--money-positive))" }) {
   const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0;
-  const c = pct >= 90 ? "#ff4d4d" : pct >= 70 ? "#FFD700" : color;
+  const c = pct >= 90 ? "#ff4d4d" : pct >= 70 ? "rgb(var(--signal-warning))" : color;
   return (
     <div style={{
       width: "100%", height: 4,
@@ -48,7 +48,7 @@ function Bar({ value, max, color = "#7aff9a" }) {
     }}>
       <div style={{
         width: `${pct}%`, height: "100%", background: c,
-        borderRadius: 99, boxShadow: `0 0 5px ${c}88`, transition: "width .4s",
+        borderRadius: 99, boxShadow: `0 0 5px ${withAlpha(c, '88')}`, transition: "width .4s",
       }} />
     </div>
   );
@@ -70,7 +70,7 @@ function Section({ dot, title, badge, children, defaultOpen = true }) {
         style={{
           width: "100%", display: "flex", alignItems: "center", gap: 7,
           padding: "8px 11px", border: "none", cursor: "pointer",
-          background: "rgba(0,0,0,.15)", fontFamily: "inherit",
+          background: "rgba(0,0,0,.15)",
           borderBottom: open ? "1px solid rgba(255,255,255,.05)" : "none",
         }}
       >
@@ -79,7 +79,7 @@ function Section({ dot, title, badge, children, defaultOpen = true }) {
           background: dot, boxShadow: `0 0 5px ${dot}`, flexShrink: 0,
         }} />
         <span style={{
-          fontSize: 9, fontWeight: 800, letterSpacing: ".14em",
+          fontSize: 10, fontWeight: 800, letterSpacing: ".14em",
           textTransform: "uppercase", color: "rgba(255,255,255,.42)",
           flex: 1, textAlign: "left",
         }}>
@@ -87,7 +87,7 @@ function Section({ dot, title, badge, children, defaultOpen = true }) {
         </span>
         {badge != null && (
           <span style={{
-            fontSize: 8, fontWeight: 900, padding: "1px 6px", borderRadius: 99,
+            fontSize: 10, fontWeight: 900, padding: "1px 6px", borderRadius: 99,
             background: "rgba(255,255,255,.08)", color: "rgba(255,255,255,.35)",
             marginRight: 4,
           }}>
@@ -111,7 +111,7 @@ function Section({ dot, title, badge, children, defaultOpen = true }) {
 function TransacoesPanel({ transactions }) {
   const empty = !transactions?.length;
   return (
-    <Section dot="#C87AFF" title="Transações" badge={empty ? null : transactions.length}>
+    <Section dot="rgb(var(--accent-kpi))" title="Transações" badge={empty ? null : transactions.length}>
       {empty ? (
         <p style={{ fontSize: 10, color: "rgba(255,255,255,.2)", textAlign: "center", fontStyle: "italic", padding: "4px 0" }}>
           Nenhuma transação ativa
@@ -128,16 +128,16 @@ function TransacoesPanel({ transactions }) {
                 border: `1px solid ${isBuy ? "rgba(37,99,235,.2)" : "rgba(5,150,105,.2)"}`,
                 borderRadius: 8, padding: "6px 8px",
               }}>
-                <span style={{ fontSize: 15, flexShrink: 0 }}>{p?.icon || "📦"}</span>
+                <span style={{ fontSize: 15, flexShrink: 0 }}>{p?.icon || <Package size={14} aria-hidden="true" />}</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <p style={{
-                    fontSize: 10, fontWeight: 800, color: "#fff",
+                    fontSize: 10, fontWeight: 800, color: "rgb(var(--text-primary))",
                     textTransform: "uppercase", whiteSpace: "nowrap",
                     overflow: "hidden", textOverflow: "ellipsis", letterSpacing: ".03em",
                   }}>
                     {isBuy ? "↓" : "↑"} {p?.nome}
                   </p>
-                  <p style={{ fontSize: 9, color: "rgba(255,255,255,.35)", fontWeight: 600 }}>
+                  <p style={{ fontSize: 10, color: "rgba(255,255,255,.35)", fontWeight: 600 }}>
                     {t.quantidade} {p?.unidade}
                   </p>
                 </div>
@@ -147,7 +147,7 @@ function TransacoesPanel({ transactions }) {
                   </p>
                   <div style={{ display: "flex", alignItems: "center", gap: 2, justifyContent: "flex-end" }}>
                     <Clock size={8} color="#f97316" />
-                    <span style={{ fontSize: 9, fontWeight: 800, color: "#f97316" }}>{t.diasRestantes}d</span>
+                    <span style={{ fontSize: 10, fontWeight: 800, color: "#f97316" }}>{t.diasRestantes}d</span>
                   </div>
                 </div>
               </div>
@@ -184,7 +184,7 @@ function ArmazenamentoPanel({ getCategoryStorageUI, potentialCapacityByCategory,
   return (
     <Section dot="#FFD966" title="Armazenamento">
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-        <span style={{ fontSize: 9, color: "rgba(255,255,255,.3)", fontWeight: 700, textTransform: "uppercase", letterSpacing: ".1em" }}>
+        <span style={{ fontSize: 10, color: "rgba(255,255,255,.3)", fontWeight: 700, textTransform: "uppercase", letterSpacing: ".1em" }}>
           Geral
         </span>
         <span style={{ fontSize: 10, fontWeight: 800, color: "#FFD966" }}>
@@ -198,10 +198,10 @@ function ArmazenamentoPanel({ getCategoryStorageUI, potentialCapacityByCategory,
           {cats.slice(0, 7).map(({ cat, usado, total, pct }) => (
             <div key={cat}>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 2 }}>
-                <span style={{ fontSize: 9, color: "rgba(255,255,255,.4)", display: "flex", alignItems: "center", gap: 3 }}>
-                  {CAT_ICONS[cat] || "📦"} <span style={{ textTransform: "capitalize" }}>{cat}</span>
+                <span style={{ fontSize: 10, color: "rgba(255,255,255,.4)", display: "flex", alignItems: "center", gap: 3 }}>
+                  <StorageCategoryIcon category={cat} size={10} /> <span style={{ textTransform: "capitalize" }}>{cat}</span>
                 </span>
-                <span style={{ fontSize: 9, fontWeight: 700, color: pct >= 90 ? "#ff4d4d" : pct >= 70 ? "#FFD700" : "rgba(255,255,255,.45)" }}>
+                <span style={{ fontSize: 10, fontWeight: 700, color: pct >= 90 ? "#ff4d4d" : pct >= 70 ? "rgb(var(--signal-warning))" : "rgba(255,255,255,.45)" }}>
                   {usado.toFixed(0)}/{total}
                 </span>
               </div>
@@ -209,7 +209,7 @@ function ArmazenamentoPanel({ getCategoryStorageUI, potentialCapacityByCategory,
             </div>
           ))}
           {cats.length > 7 && (
-            <p style={{ fontSize: 9, color: "rgba(255,255,255,.18)", textAlign: "center", fontStyle: "italic" }}>
+            <p style={{ fontSize: 10, color: "rgba(255,255,255,.18)", textAlign: "center", fontStyle: "italic" }}>
               +{cats.length - 7} categorias
             </p>
           )}
@@ -254,7 +254,7 @@ function InventarioPanel({ stock, economiaSetores }) {
             background: "rgba(52,211,153,.07)", border: "1px solid rgba(52,211,153,.15)",
             borderRadius: 7,
           }}>
-            <span style={{ fontSize: 9, color: "rgba(255,255,255,.35)", fontWeight: 700, textTransform: "uppercase" }}>Total</span>
+            <span style={{ fontSize: 10, color: "rgba(255,255,255,.35)", fontWeight: 700, textTransform: "uppercase" }}>Total</span>
             <span style={{ fontSize: 12, fontWeight: 900, color: "#34d399" }}>{fmt(totalValor)}</span>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -266,10 +266,10 @@ function InventarioPanel({ stock, economiaSetores }) {
               }}>
                 <span style={{ fontSize: 14, flexShrink: 0 }}>{product.icon}</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ fontSize: 10, fontWeight: 800, color: "#fff", textTransform: "uppercase", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  <p style={{ fontSize: 10, fontWeight: 800, color: "rgb(var(--text-primary))", textTransform: "uppercase", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                     {product.nome}
                   </p>
-                  <p style={{ fontSize: 9, color: "rgba(255,255,255,.28)", fontWeight: 600 }}>
+                  <p style={{ fontSize: 10, color: "rgba(255,255,255,.28)", fontWeight: 600 }}>
                     {qty} {product.unidade}
                   </p>
                 </div>
@@ -286,7 +286,7 @@ function InventarioPanel({ stock, economiaSetores }) {
                 display: "flex", alignItems: "center", justifyContent: "center", gap: 3,
                 width: "100%", marginTop: 6, padding: "4px 0",
                 background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.07)",
-                borderRadius: 7, cursor: "pointer", fontSize: 9, fontWeight: 800,
+                borderRadius: 7, cursor: "pointer", fontSize: 10, fontWeight: 800,
                 color: "rgba(255,255,255,.35)", letterSpacing: ".1em", textTransform: "uppercase",
               }}
             >
@@ -316,7 +316,7 @@ function ProducaoPanel() {
   }, []);
 
   const urgColor = (dias) =>
-    dias <= 2 ? "#ff4d4d" : dias <= 5 ? "#FFD700" : "#60a5fa";
+    dias <= 2 ? "#ff4d4d" : dias <= 5 ? "rgb(var(--signal-warning))" : "#60a5fa";
 
   return (
     <Section dot="#60a5fa" title="Produção Ativa" badge={productionQueue.length || null} defaultOpen={false}>
@@ -349,20 +349,20 @@ function ProducaoPanel() {
                   display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15,
                 }}>
                   {outputs[0]
-                    ? (productsCatalog[outputs[0][0]]?.icon || "⚙️")
-                    : "⚙️"}
+                    ? (productsCatalog[outputs[0][0]]?.icon || <Cog size={14} aria-hidden="true" />)
+                    : <Cog size={14} aria-hidden="true" />}
                 </div>
 
                 {/* info */}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <p style={{
-                    fontSize: 10, fontWeight: 800, color: "#fff",
+                    fontSize: 10, fontWeight: 800, color: "rgb(var(--text-primary))",
                     textTransform: "uppercase", letterSpacing: ".03em",
                     whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
                   }}>
                     {formula.nome || formula.id}
                   </p>
-                  <p style={{ fontSize: 9, color: "rgba(255,255,255,.3)", fontWeight: 600 }}>
+                  <p style={{ fontSize: 10, color: "rgba(255,255,255,.3)", fontWeight: 600 }}>
                     {outputs.map(([id, qtd]) => {
                       const nome = productsCatalog[id]?.nome || id;
                       return `${qtd}× ${nome}`;
@@ -379,7 +379,7 @@ function ProducaoPanel() {
                     </span>
                   </div>
                   {prod.quantidade && (
-                    <p style={{ fontSize: 8, color: "rgba(255,255,255,.25)", fontWeight: 600 }}>
+                    <p style={{ fontSize: 10, color: "rgba(255,255,255,.25)", fontWeight: 600 }}>
                       ×{prod.quantidade}
                     </p>
                   )}
@@ -416,7 +416,7 @@ function ContratosPanel() {
 
   const urgStyle = (dias) => {
     if (dias <= 3) return { bg: "rgba(239,68,68,.10)", border: "rgba(239,68,68,.3)", color: "#ff4d4d" };
-    if (dias <= 10) return { bg: "rgba(234,179,8,.09)", border: "rgba(234,179,8,.28)", color: "#FFD700" };
+    if (dias <= 10) return { bg: "rgba(234,179,8,.09)", border: "rgba(234,179,8,.28)", color: "rgb(var(--signal-warning))" };
     return { bg: "rgba(52,211,153,.07)", border: "rgba(52,211,153,.18)", color: "#34d399" };
   };
 
@@ -449,19 +449,19 @@ function ContratosPanel() {
                   background: "rgba(255,255,255,.07)", border: "1px solid rgba(255,255,255,.09)",
                   display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14,
                 }}>
-                  {produto?.icon || "📜"}
+                  {produto?.icon || <ScrollText size={14} aria-hidden="true" />}
                 </div>
 
                 {/* info */}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <p style={{
-                    fontSize: 10, fontWeight: 800, color: "#fff",
+                    fontSize: 10, fontWeight: 800, color: "rgb(var(--text-primary))",
                     textTransform: "uppercase", letterSpacing: ".03em",
                     whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
                   }}>
                     {formula?.nome || produto?.nome || `Contrato`}
                   </p>
-                  <p style={{ fontSize: 9, color: "rgba(255,255,255,.3)", fontWeight: 600 }}>
+                  <p style={{ fontSize: 10, color: "rgba(255,255,255,.3)", fontWeight: 600 }}>
                     {sale.quantidade != null ? `${sale.quantidade} ${produto?.unidade || "un."}` : ""}
                     {valorFmt ? ` · ${valorFmt}` : ""}
                   </p>
@@ -502,10 +502,10 @@ function AlertasPanel({ predictionReport }) {
           }}>
             <AlertTriangle size={12} color="#ff4d4d" style={{ flexShrink: 0 }} />
             <div style={{ flex: 1 }}>
-              <p style={{ fontSize: 10, fontWeight: 800, color: "#fff", textTransform: "uppercase" }}>
+              <p style={{ fontSize: 10, fontWeight: 800, color: "rgb(var(--text-primary))", textTransform: "uppercase" }}>
                 {item.nome}
               </p>
-              <p style={{ fontSize: 9, color: "#ff4d4d", fontWeight: 700 }}>
+              <p style={{ fontSize: 10, color: "#ff4d4d", fontWeight: 700 }}>
                 Perda de {item.excessoQtd} unid.
               </p>
             </div>

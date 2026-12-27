@@ -1,5 +1,7 @@
 import React, { useState, useRef, useContext } from "react";
+import { createPortal } from "react-dom";
 import { X, CreditCard } from 'lucide-react';
+import { BankBadgeIcon } from "./ui";
 // import { CentraldeDadosContext } from "../centralDeDadosContext";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import { ModalBank } from "../components/ModalBank.jsx";
@@ -86,7 +88,7 @@ const ListaContratosAtivos = () => {
                 <div className="text-[10px] space-y-0.5 border-t border-white/20 pt-2">
                   <div className="flex justify-between">
                     <span className="text-white/60">Limite:</span>
-                    <span className="font-semibold">
+                    <span className="font-semibold tabular-nums">
                       R$ {(c.limiteEmprestimo || 0).toLocaleString('pt-BR', { maximumFractionDigits: 0 })}
                     </span>
                   </div>
@@ -130,7 +132,7 @@ const ListaContratosAtivos = () => {
             borderRadius: "6px",
             ontWeight: "600",
             whiteSpace: "pre-line", // respeita \n como quebra de linha
-            zIndex: 2147483647,
+            zIndex: "var(--z-tooltip)",
             pointerEvents: "none",
             maxWidth: "400px",
           }}
@@ -202,7 +204,7 @@ const ListaContratosAtivos = () => {
       id: 1,
       nome: "Agro Bank",
       cor: "linear-gradient(90deg, #003816, #4CAF50)",
-      icone: "🌱",
+      icone: "sprout",
       descricao:
         "Especialista no setor agrícola",
       cartoes: [
@@ -255,7 +257,7 @@ const ListaContratosAtivos = () => {
       id: 2,
       nome: "Mega Credit",
       cor: "linear-gradient(90deg, #003366, #99ccff)",
-      icone: "🏛️",
+      icone: "landmark",
       descricao: "Oferece muito crédito, mas cobra juros altíssimos.",
       cartoes: [
         {
@@ -307,7 +309,7 @@ const ListaContratosAtivos = () => {
       id: 3,
       nome: "Tech Bank",
       cor: "linear-gradient(90deg, #ff9900, #ffe0b3)",
-      icone: "💻",
+      icone: "laptop",
       descricao: "Banco digital focado em tecnologia e inovação.",
       cartoes: [
         {
@@ -360,7 +362,7 @@ const ListaContratosAtivos = () => {
       id: 4,
       nome: "Steel Bank",
       cor: "linear-gradient(90deg, #333333, #cccccc)",
-      icone: "⚙️",
+      icone: "cog",
       descricao: "Especializado em financiar o setor industrial.",
       cartoes: [
         {
@@ -413,7 +415,7 @@ const ListaContratosAtivos = () => {
       id: 5,
       nome: "Energy Plus",
       cor: "linear-gradient(90deg, #FFD700, #FFFF99)",
-      icone: "⚡",
+      icone: "zap",
       descricao: "Banco sustentável com foco em energia renovável.",
       cartoes: [
         {
@@ -466,7 +468,7 @@ const ListaContratosAtivos = () => {
       id: 6,
       nome: "Prime Capital",
       cor: "linear-gradient(90deg, #800080, #D8BFD8)",
-      icone: "💎",
+      icone: "gem",
       descricao:
         "Banco premium com serviços exclusivos para grandes investidores.",
       cartoes: [
@@ -520,7 +522,7 @@ const ListaContratosAtivos = () => {
       id: 7,
       nome: "Imob Bank",
       cor: "linear-gradient(90deg, #0000CC, #9999FF)",
-      icone: "🏠",
+      icone: "home",
       descricao: "Especialista em financiamento imobiliário e terrenos.",
       cartoes: [
         {
@@ -573,7 +575,7 @@ const ListaContratosAtivos = () => {
       id: 8,
       nome: "Green Energy",
       cor: "linear-gradient(90deg, #00CC00, #99FF99)",
-      icone: "🌿",
+      icone: "leaf",
       descricao: "Foco em investimentos sustentáveis e energia verde.",
       cartoes: [
         {
@@ -628,7 +630,7 @@ const ListaContratosAtivos = () => {
       id: 10,
       nome: "Future Tech",
       cor: "linear-gradient(90deg, #FF6600, #FFD699)",
-      icone: "🤖",
+      icone: "bot",
       descricao: "Banco digital futurista focado em inovações tecnológicas.",
       cartoes: [
         {
@@ -681,7 +683,7 @@ const ListaContratosAtivos = () => {
       id: 11,
       nome: "Ocean Bank",
       cor: "linear-gradient(90deg, #0066CC, #99CCFF)",
-      icone: "🌊",
+      icone: "waves",
       descricao:
         "Banco com foco em sustentabilidade marítima e investimentos em oceanos.",
       cartoes: [
@@ -735,7 +737,7 @@ const ListaContratosAtivos = () => {
       id: 12,
       nome: "Solar Bank",
       cor: "linear-gradient(90deg, #FFCC00, #FFF9E6)",
-      icone: "☀️",
+      icone: "sun",
       descricao: "Banco sustentável com foco em energia solar e limpa.",
       cartoes: [
         {
@@ -788,7 +790,7 @@ const ListaContratosAtivos = () => {
       id: 13,
       nome: "Crypto Bank",
       cor: "linear-gradient(90deg, #FF00FF, #FF99FF)",
-      icone: "🪙",
+      icone: "coins",
       descricao: "Focado em criptoativos e investimentos digitais.",
       cartoes: [
         {
@@ -841,7 +843,7 @@ const ListaContratosAtivos = () => {
       id: 14,
       nome: "Agro Bank Plus",
       cor: "linear-gradient(90deg, #003816, #4CAF50)",
-      icone: "🌱",
+      icone: "sprout",
       descricao: "Versão avançada do Agro Bank, com mais crédito e benefícios.",
       cartoes: [
         {
@@ -894,7 +896,7 @@ const ListaContratosAtivos = () => {
       id: 15,
       nome: "Tech Future",
       cor: "linear-gradient(90deg, #FF6F00, #FF8C42)",
-      icone: "💻",
+      icone: "laptop",
       descricao: "Banco digital focado em tecnologia e inovação futura.",
       cartoes: [
         {
@@ -1138,7 +1140,7 @@ const ListaContratosAtivos = () => {
               >
                 {/* Header */}
                 <div className="flex items-center gap-4 mb-4">
-                  <div className="text-4xl">{banco.icone}</div>
+                  <div className="flex items-center justify-center text-white"><BankBadgeIcon iconKey={banco.icone} size={28} /></div>
                   <div>
                     <h2 className="text-2xl font-bold text-white">
                       {banco.nome}

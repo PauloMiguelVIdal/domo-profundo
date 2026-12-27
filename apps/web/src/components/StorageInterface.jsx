@@ -72,7 +72,7 @@ export default function StorageInterface() {
         background: "linear-gradient(180deg,#0d001f 0%,#060010 100%)",
         borderRadius: 20,
         overflow: "hidden",
-        color: "#fff",
+        color: "rgb(var(--text-primary))",
       }}
     >
       {/* ══ CABEÇALHO ══ */}
@@ -86,7 +86,7 @@ export default function StorageInterface() {
         <Package size={16} color="#FFD966" />
         <h2 style={{
           fontSize: 13, fontWeight: 900, textTransform: "uppercase",
-          letterSpacing: ".14em", color: "#fff",
+          letterSpacing: ".14em", color: "rgb(var(--text-primary))",
         }}>
           Centro de Logística
         </h2>
@@ -124,7 +124,7 @@ export default function StorageInterface() {
                 Previsão de Produção
               </h3>
               <span style={{
-                fontSize: 8, fontWeight: 700, padding: "1px 7px", borderRadius: 99,
+                fontSize: 10, fontWeight: 700, padding: "1px 7px", borderRadius: 99,
                 background: "rgba(96,165,250,.15)", color: "#60a5fa",
                 border: "1px solid rgba(96,165,250,.25)",
               }}>
@@ -152,7 +152,7 @@ export default function StorageInterface() {
                       </span>
                     </div>
                     <span style={{
-                      fontSize: 9, fontWeight: 900, padding: "3px 10px", borderRadius: 99,
+                      fontSize: 10, fontWeight: 900, padding: "3px 10px", borderRadius: 99,
                       background: "rgba(96,165,250,.15)", color: "#60a5fa",
                       border: "1px solid rgba(96,165,250,.22)",
                     }}>
@@ -168,10 +168,10 @@ export default function StorageInterface() {
                     <div style={{
                       background: "rgba(0,0,0,.25)", borderRadius: 8, padding: "8px 10px",
                     }}>
-                      <p style={{ fontSize: 8, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.3)", marginBottom: 3 }}>
+                      <p style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.3)", marginBottom: 3 }}>
                         Slots necessários
                       </p>
-                      <p style={{ fontSize: 15, fontWeight: 800, color: "#fff" }}>
+                      <p style={{ fontSize: 15, fontWeight: 800, color: "rgb(var(--text-primary))" }}>
                         {item.totalSlots}
                       </p>
                     </div>
@@ -179,7 +179,7 @@ export default function StorageInterface() {
                       background: "rgba(0,0,0,.25)", borderRadius: 8, padding: "8px 10px",
                       textAlign: "right",
                     }}>
-                      <p style={{ fontSize: 8, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.3)", marginBottom: 3 }}>
+                      <p style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.3)", marginBottom: 3 }}>
                         Valor estimado
                       </p>
                       <p style={{ fontSize: 15, fontWeight: 800, color: "#34d399" }}>
@@ -197,7 +197,7 @@ export default function StorageInterface() {
                       borderRadius: 8, padding: "6px 10px",
                     }}>
                       <AlertTriangle size={13} color="#ff4d4d" style={{ flexShrink: 0 }} />
-                      <span style={{ fontSize: 9, fontWeight: 800, color: "#ff4d4d", textTransform: "uppercase", letterSpacing: ".04em" }}>
+                      <span style={{ fontSize: 10, fontWeight: 800, color: "#ff4d4d", textTransform: "uppercase", letterSpacing: ".04em" }}>
                         Perda de {item.excessoQtd} unid. — capacidade insuficiente
                       </span>
                     </div>
@@ -242,8 +242,8 @@ export default function StorageInterface() {
                 onChange={(e) => setSearch(e.target.value)}
                 style={{
                   background: "transparent", border: "none", outline: "none",
-                  color: "#fff", fontSize: 10, fontWeight: 600,
-                  width: "100%", fontFamily: "inherit",
+                  color: "rgb(var(--text-primary))", fontSize: 10, fontWeight: 600,
+                  width: "100%",
                 }}
               />
               {search && (
@@ -265,7 +265,7 @@ export default function StorageInterface() {
             border: "1px solid rgba(52,211,153,.18)",
             borderRadius: 10, flexShrink: 0,
           }}>
-            <span style={{ fontSize: 9, fontWeight: 700, color: "rgba(255,255,255,.4)", textTransform: "uppercase", letterSpacing: ".08em" }}>
+            <span style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,.4)", textTransform: "uppercase", letterSpacing: ".08em" }}>
               Valor total ativo
             </span>
             <span style={{ fontSize: 16, fontWeight: 900, color: "#34d399", letterSpacing: "-.01em" }}>
@@ -279,8 +279,8 @@ export default function StorageInterface() {
               display: "flex", flexDirection: "column", alignItems: "center",
               justifyContent: "center", flex: 1, gap: 8, opacity: 0.3,
             }}>
-              <span style={{ fontSize: 28 }}>📦</span>
-              <p style={{ fontSize: 11, color: "#fff", fontWeight: 700, textTransform: "uppercase", letterSpacing: ".08em" }}>
+              <Package size={28} aria-hidden="true" />
+              <p style={{ fontSize: 11, color: "rgb(var(--text-primary))", fontWeight: 700, textTransform: "uppercase", letterSpacing: ".08em" }}>
                 {search ? "Nenhum produto encontrado" : "Estoque vazio"}
               </p>
             </div>
@@ -311,14 +311,14 @@ export default function StorageInterface() {
                   {/* info */}
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{
-                      fontSize: 11, fontWeight: 800, color: "#fff",
+                      fontSize: 11, fontWeight: 800, color: "rgb(var(--text-primary))",
                       textTransform: "uppercase", letterSpacing: ".04em",
                       whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
                       marginBottom: 2,
                     }}>
                       {product.nome}
                     </p>
-                    <p style={{ fontSize: 9, color: "rgba(255,255,255,.28)", fontWeight: 600 }}>
+                    <p style={{ fontSize: 10, color: "rgba(255,255,255,.28)", fontWeight: 600 }}>
                       {product.categoriaFisica}
                       {product.unidade ? ` · ${product.unidade}` : ""}
                     </p>
@@ -326,9 +326,9 @@ export default function StorageInterface() {
 
                   {/* quantidade */}
                   <div style={{ textAlign: "right", flexShrink: 0 }}>
-                    <p style={{ fontSize: 14, fontWeight: 900, color: "#fff", lineHeight: 1 }}>
+                    <p style={{ fontSize: 14, fontWeight: 900, color: "rgb(var(--text-primary))", lineHeight: 1 }}>
                       {formatNumber(qty)}
-                      <span style={{ fontSize: 9, color: "rgba(255,255,255,.3)", fontWeight: 500, marginLeft: 3 }}>
+                      <span style={{ fontSize: 10, color: "rgba(255,255,255,.3)", fontWeight: 500, marginLeft: 3 }}>
                         {product.unidade}
                       </span>
                     </p>

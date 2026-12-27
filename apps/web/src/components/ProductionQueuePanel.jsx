@@ -11,7 +11,7 @@ export default function ProductionQueuePanel() {
   if (!productionQueue || productionQueue.length === 0) {
     return (
       <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-[1.5rem] p-4 text-center">
-        <span className="text-white/30 font-bold uppercase tracking-widest text-[9px]">Fila Vazia</span>
+        <span className="text-white/30 font-bold uppercase tracking-widest text-[10px]">Fila Vazia</span>
       </div>
     );
   }

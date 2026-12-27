@@ -2,27 +2,21 @@ import { productsCatalog } from "./TablePrice";
 import { Clock, Package } from "lucide-react";
 import { FORMULAS_EDIFICIOS } from "./productionFormulasConfig";
 import { useMemo } from "react";
+import { getSetorPaleta } from "../theme/setores";
 
 export default function ProductionQueueCard({ production, formula }) {
-  if (!production) return null;
-
   // Encontra o setor do edifício ao qual esta fórmula pertence
   const setorInfo = useMemo(() => {
-    const setores = [
-      { id: "agricultura", cor1: "#003816", cor3: "#0C9123" },
-      { id: "tecnologia", cor1: "#A64B00", cor3: "#FF6F00" },
-      { id: "industria", cor1: "#1A1A1A", cor3: "#808080" },
-      { id: "comercio", cor1: "#660000", cor3: "#E60000" },
-      { id: "imobiliario", cor1: "#000066", cor3: "#3333CC" },
-      { id: "energia", cor1: "#665200", cor3: "#E6B800" },
-    ];
-    
+    if (!formula?.id) return getSetorPaleta(null, "industria");
+
     const edificio = FORMULAS_EDIFICIOS.find(e => 
       e.formulas.some(f => f.id === formula.id)
     );
     
-    return setores.find(s => s.id === edificio?.setor) || setores[2];
-  }, [formula.id]);
+    return getSetorPaleta(edificio?.setor, "industria");
+  }, [formula?.id]);
+
+  if (!production) return null;
 
   const urgencyColor = production.diasRestantes <= 2 ? "#ff4d4d" : production.diasRestantes <= 5 ? "#ffb84d" : "#2ecc71";
 
@@ -60,7 +54,7 @@ export default function ProductionQueueCard({ production, formula }) {
               <li key={produtoId} className="flex items-center justify-between text-white">
                 <div className="flex items-center gap-2">
                   <span className="text-sm">{produto?.icon}</span>
-                  <span className="text-[9px] font-bold uppercase opacity-80">{produto?.nome}</span>
+                  <span className="text-[10px] font-bold uppercase opacity-80">{produto?.nome}</span>
                 </div>
                 <span className="font-black text-[10px]">+{qtd}</span>
               </li>

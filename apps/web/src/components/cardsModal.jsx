@@ -4,6 +4,9 @@ import { useUiStore } from "../stores/uiStore";
 import { useBuyBuildingMutation } from "../hooks/useGameApi";
 import { toCanonicalBuildingId } from "../lib/catalogBridge";
 import { applyAuthoritativeSaveToLegacyStores } from "../lib/stateAdapter";
+import { Check } from "lucide-react";
+import { StorageCategoryIcon } from "./ui";
+import { SETOR_PALETA } from "../theme/setores";
 import {
   EDIFICIOS_FINAIS_ESTATICOS,
   LICENCAS_ESTATICAS,
@@ -90,26 +93,19 @@ const EDIFICIOS_ARMAZENAMENTO_SET = new Set([
 
 // Mapa setor → configuração visual — definido UMA vez
 const SETORES_MAP = {
-  agricultura: { id: "agricultura", img: agricultura, cor1: "#003816", cor2: "#1A5E2A", cor3: "#0C9123", cor4: "#4CAF50" },
-  tecnologia:  { id: "tecnologia",  img: tecnologia,  cor1: "#A64B00", cor2: "#D45A00", cor3: "#FF6F00", cor4: "#FF8C42" },
-  industria:   { id: "industria",   img: industria,   cor1: "#1A1A1A", cor2: "#4D4D4D", cor3: "#808080", cor4: "#B3B3B3" },
-  comercio:    { id: "comercio",    img: comercio,    cor1: "#660000", cor2: "#A31919", cor3: "#E60000", cor4: "#FF4D4D" },
-  imobiliario: { id: "imobiliario", img: imobiliario, cor1: "#000066", cor2: "#1A1A8C", cor3: "#3333CC", cor4: "#6666FF" },
-  energia:     { id: "energia",     img: energia,     cor1: "#665200", cor2: "#A37F19", cor3: "#E6B800", cor4: "#FFD966" },
-  grafico:     { id: "grafico",     img: grafico,     cor1: "#6A00FF", cor2: "#6A00FF", cor3: "#6A00FF", cor4: "#6A00FF" },
+  agricultura: { ...SETOR_PALETA.agricultura, img: agricultura },
+  tecnologia:  { ...SETOR_PALETA.tecnologia,  img: tecnologia },
+  industria:   { ...SETOR_PALETA.industria,   img: industria },
+  comercio:    { ...SETOR_PALETA.comercio,    img: comercio },
+  imobiliario: { ...SETOR_PALETA.imobiliario, img: imobiliario },
+  energia:     { ...SETOR_PALETA.energia,     img: energia },
+  grafico:     { id: "grafico", img: grafico, cor1: "#6A00FF", cor2: "#6A00FF", cor3: "#6A00FF", cor4: "#6A00FF" },
 };
 
-// Mapa de ícones de armazenamento — O(1)
-const STORAGE_ICON_MAP = {
-  "agrícolas secos": "🌾", "biomassa / orgânicos": "🌱", "produtos manufaturados": "📦",
-  "animais": "🐄", "perecíveis": "🥩", "componentes eletrônicos": "🔌",
-  "bens de alto valor": "💎", "componentes industriais": "⚙️", "químicos": "🧪",
-  "minério": "🪨", "fluidos": "💧", "veículos": "🚗", "aeronaves": "✈️",
-  "energia": "⚡", "produtos digitais": "💾", "materiais sensíveis": "⚠️",
-};
+// Mapa de ícones de armazenamento migrado para <StorageCategoryIcon /> (ui/DomainIcons.tsx)
 
 // Mapa fator econômico — O(1)
-const FATOR_ECONOMICO_MAP = { recessão: 0.4, declinio: 0.8, estável: 1, progressiva: 1.1, aquecida: 1.25 };
+const FATOR_ECONOMICO_MAP = { recessão: 0.4, declinio: 0.8, "declínio": 0.8, estável: 1, progressiva: 1.1, aquecida: 1.25 };
 
 // Lookup map: nome do edifício → { setor, idx } — construído UMA vez na inicialização do módulo
 const EDIFICIO_LOOKUP_MAP = (() => {
@@ -187,7 +183,7 @@ const _ImoveisBaseIcons = React.memo(({ edificioBase, edificioEstatico, cor1, on
           data-tooltip-html={`Necessário: ${nec} | Atual: ${qtd}`}
         >
           <img src={img} style={{ height: "70%", width: "70%", objectFit: "contain" }} alt="" />
-          {qtd < nec && <span style={{ position: "absolute", bottom: -2, right: -2, width: 5, height: 5, borderRadius: "50%", background: "#fff", display: "block" }} />}
+          {qtd < nec && <span style={{ position: "absolute", bottom: -2, right: -2, width: 5, height: 5, borderRadius: "50%", background: "rgb(var(--text-primary))", display: "block" }} />}
         </div>
       );
     })}
@@ -196,7 +192,7 @@ const _ImoveisBaseIcons = React.memo(({ edificioBase, edificioEstatico, cor1, on
 
 const _ConstNecIcons = React.memo(({ arrayConstNece, arrayConstResources, cor1, onClickConstr, booleanPreReq }) => {
   const lista = [...(arrayConstNece || []), ...(arrayConstResources || [])].slice(0, 4);
-  if (!lista.length) return <span style={{ fontSize: 8, color: "rgba(255,255,255,.25)" }}>—</span>;
+  if (!lista.length) return <span style={{ fontSize: 10, color: "rgba(255,255,255,.25)" }}>—</span>;
   return (
     <div className="flex gap-[3px]">
       {lista.map((nome) => (
@@ -208,7 +204,7 @@ const _ConstNecIcons = React.memo(({ arrayConstNece, arrayConstResources, cor1, 
           data-tooltip-html={`Necessário: ${nome}`}
         >
           <img src={getImageUrl(nome)} style={{ height: "70%", width: "70%", objectFit: "contain" }} alt={nome} />
-          {!booleanPreReq(nome) && <span style={{ position: "absolute", bottom: -2, right: -2, width: 5, height: 5, borderRadius: "50%", background: "#fff", display: "block" }} />}
+          {!booleanPreReq(nome) && <span style={{ position: "absolute", bottom: -2, right: -2, width: 5, height: 5, borderRadius: "50%", background: "rgb(var(--text-primary))", display: "block" }} />}
         </div>
       ))}
     </div>
@@ -223,7 +219,7 @@ const _ImoveisECustoRow = React.memo(({ edificioBase, edificioEstatico, cor1, se
       data-tooltip-id="tooltip-faturado"
       data-tooltip-html="Imóveis base necessários para construir"
     >
-      <span style={{ fontSize: 6.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em", color: "rgba(255,255,255,.3)" }}>Imóveis base</span>
+      <span style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em", color: "rgba(255,255,255,.3)" }}>Imóveis base</span>
       <_ImoveisBaseIcons edificioBase={edificioBase} edificioEstatico={edificioEstatico} cor1={cor1} onClickLojas={onClickLojas} />
     </div>
     <div
@@ -232,7 +228,7 @@ const _ImoveisECustoRow = React.memo(({ edificioBase, edificioEstatico, cor1, se
       data-tooltip-html="Custo de construção do edifício"
     >
       <img src={ConstuirImg} style={{ height: 13, aspectRatio: "1" }} alt="" />
-      <span style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: 12, fontWeight: 700, color: "#fff" }}>
+      <span className="font-display" style={{ fontSize: 12, fontWeight: 700, color: "rgb(var(--text-primary))" }}>
         {formatarNumero(edificioEstatico.custoConstrucao)}
       </span>
     </div>
@@ -246,7 +242,7 @@ const _ImoveisSMartelo = React.memo(({ edificioBase, edificioEstatico, cor1, onC
     data-tooltip-id="tooltip-faturado"
     data-tooltip-html="Imóveis base necessários para construir"
   >
-    <span style={{ fontSize: 6.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em", color: "rgba(255,255,255,.3)", marginBottom: 2 }}>
+    <span style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em", color: "rgba(255,255,255,.3)", marginBottom: 2 }}>
       Imóveis base
     </span>
     <div className="flex items-center">
@@ -267,10 +263,10 @@ const _ConstrERecursosRow = React.memo(({ arrayConstNece, arrayConstResources, c
         data-tooltip-id="tooltip-faturado"
         data-tooltip-html="Construções necessárias para este edifício"
       >
-        <span style={{ fontSize: 6.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em", color: "rgba(255,255,255,.3)" }}>Constr. nec.</span>
+        <span style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em", color: "rgba(255,255,255,.3)" }}>Constr. nec.</span>
         {temConstr
           ? <_ConstNecIcons arrayConstNece={arrayConstNece} arrayConstResources={[]} cor1={cor1} onClickConstr={onClickConstr} booleanPreReq={booleanPreReq} />
-          : <span style={{ fontSize: 8, color: "rgba(255,255,255,.2)" }}>—</span>}
+          : <span style={{ fontSize: 10, color: "rgba(255,255,255,.2)" }}>—</span>}
       </div>
       <div
         style={{ width: "40%", background: "rgba(0,0,0,.32)", borderRadius: 6, padding: "4px 7px", display: "flex", flexDirection: "column", gap: 2, cursor: "pointer" }}
@@ -278,10 +274,10 @@ const _ConstrERecursosRow = React.memo(({ arrayConstNece, arrayConstResources, c
         data-tooltip-id="tooltip-faturado"
         data-tooltip-html="Recursos de construção consumidos"
       >
-        <span style={{ fontSize: 6.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em", color: "rgba(255,255,255,.3)" }}>Recursos</span>
+        <span style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em", color: "rgba(255,255,255,.3)" }}>Recursos</span>
         {temRecursos
           ? <_ConstNecIcons arrayConstNece={[]} arrayConstResources={arrayConstResources} cor1={cor1} onClickConstr={onClickConstr} booleanPreReq={booleanPreReq} />
-          : <span style={{ fontSize: 8, color: "rgba(255,255,255,.2)" }}>—</span>}
+          : <span style={{ fontSize: 10, color: "rgba(255,255,255,.2)" }}>—</span>}
       </div>
     </div>
   );
@@ -292,7 +288,7 @@ const TooltipCustom = React.memo(({ text, children }) => {
   const [show, setShow] = useState(false);
   const ref = useRef();
   const tooltip = show && ref.current && createPortal(
-    <div style={{ position: "absolute", top: ref.current.getBoundingClientRect().top - 40, left: ref.current.getBoundingClientRect().left + ref.current.offsetWidth / 2, transform: "translateX(-50%)", backgroundColor: "#FFFFFF", color: "#350973", padding: "6px 10px", borderRadius: "6px", fontWeight: "600", whiteSpace: "pre-line", zIndex: 2147483647, pointerEvents: "none", maxWidth: "400px" }}>{text}</div>,
+    <div style={{ position: "absolute", top: ref.current.getBoundingClientRect().top - 40, left: ref.current.getBoundingClientRect().left + ref.current.offsetWidth / 2, transform: "translateX(-50%)", backgroundColor: "rgb(var(--text-primary))", color: "rgb(var(--surface-panel))", padding: "6px 10px", borderRadius: "6px", fontWeight: "600", whiteSpace: "pre-line", zIndex: "var(--z-tooltip)", pointerEvents: "none", maxWidth: "400px" }}>{text}</div>,
     document.body
   );
   return (
@@ -370,8 +366,8 @@ const CardModalBase = ({ index }) => {
   const corPowerUp = useCallback((pu) => {
     switch (pu) {
       case "powerUpNv1": return "#8F5ADA";
-      case "powerUpNv2": return "#6411D9";
-      case "powerUpNv3": return "#350973";
+      case "powerUpNv2": return "rgb(var(--accent-strong))";
+      case "powerUpNv3": return "rgb(var(--surface-panel))";
       default:           return setorInfo.cor2;
     }
   }, [setorInfo.cor2]);
@@ -709,8 +705,8 @@ const CardModalBase = ({ index }) => {
     atualizarEco("centralEdificios", {
       ...economiaSetores.centralEdificios,
       quantidadeSetoresAtual:           carteiraNorm.reduce((a, arr) => a + (arr.length > 0 ? 1 : 0), 0),
-      QuantidadeEdifíciosAtual:         totalEd,
-      QuantidadeDiversosEdificiosAtual: nomesSet.size,
+      quantidadeEdificiosAtual:         totalEd,
+      quantidadeDiversosEdificiosAtual: nomesSet.size,
     });
   }, [
     isBackendOnline, activeSaveId, buyBuildingMutation, setEconomiaSetores,
@@ -740,9 +736,9 @@ const CardModalBase = ({ index }) => {
       ? { borderRadius: "20px 20px 20px 20px", border: `1.5px solid ${setorInfo.cor3}` }
       : { border: `1px solid ${setorInfo.cor3}55`, boxShadow: `0 0 0 1px ${setorInfo.cor1}88`, borderRadius: "20px 20px 20px 20px" };
     const gbl = powerUpSelecionado === "powerUpNv3"
-      ? `linear-gradient(135deg, #7a5500 0%, #b8870b 20%, #F27405 40%, #FFD700 60%, #F27405 80%, #7a5500 100%)`
+      ? `linear-gradient(135deg, #7a5500 0%, #b8870b 20%, rgb(var(--accent)) 40%, rgb(var(--signal-warning)) 60%, rgb(var(--accent)) 80%, #7a5500 100%)`
       : powerUpSelecionado === "powerUpNv2"
-      ? `linear-gradient(135deg, #350973 0%, #6411D9 25%, #8F5ADA 50%, #6411D9 75%, #350973 100%)`
+      ? `linear-gradient(135deg, rgb(var(--surface-panel)) 0%, rgb(var(--accent-strong)) 25%, #8F5ADA 50%, rgb(var(--accent-strong)) 75%, rgb(var(--surface-panel)) 100%)`
       : `transparent`;
     return { gradientLevel: gL, getGradient: gg, getBordaDinamica: gb, getGradientByLevel: gbl };
   }, [powerUpSelecionado, setorInfo, isProducao, isVenda, isEstoque]);
@@ -786,7 +782,7 @@ const CardModalBase = ({ index }) => {
   // ════════════════════════════════════════════════════════════════
   if (modalPowerup) {
     return (
-      <div className="fixed inset-0 flex justify-center items-center z-[150] bg-black/90 backdrop-blur-sm">
+      <div className="fixed inset-0 flex justify-center items-center z-modal bg-black/90 backdrop-blur-sm">
         <motion.div
           style={{ backgroundColor: setorInfo.cor1, borderColor: setorInfo.cor4 }}
           initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}
@@ -794,12 +790,14 @@ const CardModalBase = ({ index }) => {
           className="w-[90vw] h-[85vh] rounded-[24px] border-2 flex flex-col justify-between items-center relative overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.5)]"
         >
           <button
-            className="absolute top-4 right-4 w-[45px] h-[45px] flex justify-center items-center rounded-xl hover:scale-110 active:scale-95 transition-all z-10 shadow-lg"
+            type="button"
+            aria-label="Fechar power-ups"
+            className="absolute top-4 right-4 w-[45px] h-[45px] flex justify-center items-center rounded-xl hover:scale-110 active:scale-95 transition-all z-10 shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             style={{ backgroundColor: setorInfo.cor4 }} onClick={fecharModalPowerUp}
           >
             <img src={fechar} alt="Fechar" className="w-[50%]" />
           </button>
-          <div style={{ backgroundColor: setorInfo.cor2, borderColor: setorInfo.cor4 }} className="flex w-full h-[15%] border-b-2 text-[45px] fonteBold text-white justify-center items-center italic tracking-tighter shadow-xl">
+          <div style={{ backgroundColor: setorInfo.cor2, borderColor: setorInfo.cor4 }} className="flex w-full h-[15%] border-b-2 text-[45px] font-bold text-white justify-center items-center italic tracking-tighter shadow-xl">
             {nomeAtual}
           </div>
           <div className="flex-1 w-full p-6 overflow-hidden">
@@ -810,7 +808,7 @@ const CardModalBase = ({ index }) => {
                 const acAum  = li === 0 ? acumuladorPowerUp.aumFornece : acumuladorPowerUp.aumRecebe;
                 return (
                   <div key={label} className="w-[49%] h-full flex flex-col items-center">
-                    <div style={{ backgroundColor: setorInfo.cor2, borderColor: setorInfo.cor4 }} className="w-full h-[10%] border-l-4 fonteBold text-white flex items-center pl-6 rounded-r-xl text-[30px] mb-4 uppercase tracking-widest shadow-md">
+                    <div style={{ backgroundColor: setorInfo.cor2, borderColor: setorInfo.cor4 }} className="w-full h-[10%] border-l-4 font-bold text-white flex items-center pl-6 rounded-r-xl text-[30px] mb-4 uppercase tracking-widest shadow-md">
                       {label}
                     </div>
                     <div className="w-full h-[75%] overflow-y-auto pr-2 scrollbar-premium">
@@ -844,7 +842,7 @@ const CardModalBase = ({ index }) => {
                                     <div className="w-10 h-10 flex items-center justify-center bg-black/40 rounded-lg p-1 border border-white/5 shadow-inner">
                                       <img src={getImageUrl(edM.nome)} className="max-w-full max-h-full object-contain" onError={(e) => e.target.src = PróximoImg} />
                                     </div>
-                                    <span className="text-white text-[14px] fonteBold leading-tight">{edM.nome}</span>
+                                    <span className="text-white text-[14px] font-bold leading-tight">{edM.nome}</span>
                                   </div>
                                 </td>
                                 <td style={{ backgroundColor: b1 }} className="text-center text-white text-[11px] border-r border-black/20 font-black italic">N1<br/>{edM.redCusto.nível1}%</td>
@@ -863,11 +861,11 @@ const CardModalBase = ({ index }) => {
                     <div className="w-full h-[12%] flex justify-between gap-3 mt-4">
                       <div style={{ backgroundColor: setorInfo.cor2, borderBottomColor: setorInfo.cor4 }} className="flex-1 rounded-xl border-b-4 flex flex-col items-center justify-center text-white shadow-lg">
                         <span className="text-[10px] uppercase font-black opacity-40 tracking-tighter">Redução Total</span>
-                        <span className="text-[24px] fonteBold">-{acRed}%</span>
+                        <span className="text-[24px] font-bold">-{acRed}%</span>
                       </div>
                       <div style={{ backgroundColor: setorInfo.cor2, borderBottomColor: setorInfo.cor4 }} className="flex-1 rounded-xl border-b-4 flex flex-col items-center justify-center text-white shadow-lg">
                         <span className="text-[10px] uppercase font-black opacity-40 tracking-tighter">Aumento Total</span>
-                        <span className="text-[24px] fonteBold">+{acAum}%</span>
+                        <span className="text-[24px] font-bold">+{acAum}%</span>
                       </div>
                     </div>
                   </div>
@@ -887,7 +885,7 @@ const CardModalBase = ({ index }) => {
   return (
     <motion.div
       style={{ background: getGradientByLevel, ...getBordaDinamica }}
-      className="w-[220px] h-[320px] bg-white rounded-[20px] flex flex-col justify-center items-center shadow-lg perspective rounded-br-2xl"
+      className="w-[220px] h-[320px] bg-white rounded-[20px] flex flex-col justify-center items-center shadow-lg [perspective:1000px] rounded-br-2xl"
       initial={{ scale: 1 }} whileHover={{ scale: 1.05 }}
       transition={{ type: "spring", stiffness: 100, damping: 10 }}
     >
@@ -912,7 +910,7 @@ const CardModalBase = ({ index }) => {
         {liberado === false && (
           <motion.div
             style={{ background: "transparent" }}
-            className="w-[220px] h-[320px] rounded-[20px] flex flex-col justify-center items-center shadow-lg perspective z-[2] cursor-pointer absolute"
+            className="w-[220px] h-[320px] rounded-[20px] flex flex-col justify-center items-center shadow-lg [perspective:1000px] z-[2] cursor-pointer absolute"
             initial={{ scale: 1 }} transition={{ type: "spring", stiffness: 100, damping: 10 }}
             onClick={() => {
               const scrollIdx = LICENCAS_ESTATICAS[setorAtivo]?.findIndex((l) => l.edifíciosLiberados?.includes(nomeAtual)) ?? 0;
@@ -930,8 +928,8 @@ const CardModalBase = ({ index }) => {
             <div className="relative flex flex-col w-full h-full z-[2] py-2 px-3">
               <div style={{ background: temSaldo ? `${setorInfo.cor4}22` : "rgba(0,0,0,.45)", borderRadius: 8, padding: "6px 10px", marginBottom: 8, border: `1px solid ${temSaldo ? setorInfo.cor4 + "55" : setorInfo.cor4 + "33"}`, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
                 <img src={licença} style={{ height: 14, opacity: 0.9 }} alt="" />
-                <span style={{ fontSize: 9, fontWeight: 800, color: temSaldo ? setorInfo.cor4 : `${setorInfo.cor4}BB`, textTransform: "uppercase", letterSpacing: ".1em" }}>
-                  {temSaldo ? "✓ Pode desbloquear" : "Toque para ver licença"}
+                <span style={{ fontSize: 10, fontWeight: 700, color: temSaldo ? setorInfo.cor4 : `${setorInfo.cor4}BB`, textTransform: "uppercase", letterSpacing: ".1em" }}>
+                  {temSaldo ? <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}><Check size={10} aria-hidden="true" />Pode desbloquear</span> : "Toque para ver licença"}
                 </span>
               </div>
               <div className="flex flex-col items-center justify-center flex-1 gap-2">
@@ -940,15 +938,15 @@ const CardModalBase = ({ index }) => {
                     <img src={getImageUrl(nomeLicencaBlocking)} alt="" style={{ width: "55%", height: "55%", objectFit: "contain", filter: "drop-shadow(0 2px 4px rgba(0,0,0,.6))" }} />
                   </div>
                 </div>
-                <span style={{ fontSize: 8, fontWeight: 700, color: `${setorInfo.cor4}AA`, textTransform: "uppercase", letterSpacing: ".1em", textAlign: "center" }}>Licença necessária</span>
+                <span style={{ fontSize: 10, fontWeight: 700, color: `${setorInfo.cor4}AA`, textTransform: "uppercase", letterSpacing: ".1em", textAlign: "center" }}>Licença necessária</span>
               </div>
               <div style={{ display: "flex", alignItems: "stretch", gap: 4 }}>
                 <div style={{ width: "60%", background: temSaldo ? `${setorInfo.cor3}22` : "rgba(255,96,96,.1)", borderRadius: 7, padding: "5px 8px", border: `1px solid ${temSaldo ? setorInfo.cor3 + "66" : "rgba(255,96,96,.3)"}`, display: "flex", alignItems: "center", justifyContent: "space-between", boxShadow: temSaldo ? `0 0 8px 1px ${setorInfo.cor4}44` : "none" }}>
                   <div className="flex items-center gap-[4px]">
                     <img src={DolarImg} style={{ height: 10, opacity: 0.8 }} alt="" />
-                    <span style={{ fontSize: 7.5, fontWeight: 700, color: "rgba(255,255,255,.6)", textTransform: "uppercase", letterSpacing: ".05em" }}>Total</span>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,.6)", textTransform: "uppercase", letterSpacing: ".05em" }}>Total</span>
                   </div>
-                  <span style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: 13, fontWeight: 800, color: temSaldo ? setorInfo.cor4 : "#ff9090" }}>{formatarNumero(custoTotal)}</span>
+                  <span className="font-display" style={{ fontSize: 13, fontWeight: 700, color: temSaldo ? setorInfo.cor4 : "rgb(var(--money-negative-soft))" }}>{formatarNumero(custoTotal)}</span>
                 </div>
                 <div style={{ width: "40%" }} />
               </div>
@@ -958,7 +956,7 @@ const CardModalBase = ({ index }) => {
 
         {/* ── Overlay: sanção de monopólio ── */}
         {((rentabilidade > 200 && quantidadeAtivoAtual === 1) || (rentabilidade >= 150 && rentabilidade < 200 && quantidadeAtivoAtual >= 3) || (rentabilidade >= 120 && rentabilidade < 150 && quantidadeAtivoAtual >= 5) || (rentabilidade >= 70 && rentabilidade < 120 && quantidadeAtivoAtual >= 10)) && (
-          <motion.div style={{ background: "transparent" }} className="w-[220px] h-[320px] rounded-[20px] flex flex-col justify-center items-center shadow-lg perspective z-[2] cursor-pointer absolute" initial={{ scale: 1 }} transition={{ type: "spring", stiffness: 100, damping: 10 }}>
+          <motion.div style={{ background: "transparent" }} className="w-[220px] h-[320px] rounded-[20px] flex flex-col justify-center items-center shadow-lg [perspective:1000px] z-[2] cursor-pointer absolute" initial={{ scale: 1 }} transition={{ type: "spring", stiffness: 100, damping: 10 }}>
             <div className="absolute inset-0 rounded-[20px] z-0" style={{ background: `linear-gradient(135deg,${setorInfo.cor1} 0%,${setorInfo.cor2} 70%,${setorInfo.cor4} 100%)`, opacity: 0.9 }} />
             <motion.div className="relative flex justify-start items-center mt-[25px] flex-col w-full h-full z-[2]" animate={{ rotateY: flipped ? 180 : 0 }} transition={{ duration: 0.5, ease: "easeInOut" }} style={{ transformStyle: "preserve-3d" }}>
               <div style={{ backgroundColor: setorInfo.cor1 }} className="h-[40%] flex justify-center items-center aspect-square rounded-[20px] relative z-[2]">
@@ -972,8 +970,8 @@ const CardModalBase = ({ index }) => {
                   </div>
                 </div>
               </div>
-              <h2 className="text-white mt-[12px] text-[15px] text-center fonteBold">SANÇÃO DE MONOPÓLIO</h2>
-              <h2 className="text-white m-[12px] text-[12px] fonteBold">Por conta da alta rentabilidade, momentaneamente você não pode comprar mais desse edifício.</h2>
+              <h2 className="text-white mt-[12px] text-[15px] text-center font-bold">SANÇÃO DE MONOPÓLIO</h2>
+              <h2 className="text-white m-[12px] text-[12px] font-bold">Por conta da alta rentabilidade, momentaneamente você não pode comprar mais desse edifício.</h2>
             </motion.div>
           </motion.div>
         )}
@@ -985,12 +983,12 @@ const CardModalBase = ({ index }) => {
           <div className="w-[90%] h-[90%] flex items-center flex-col justify-between self-center">
 
             {/* HEADER */}
-            <div style={{ backgroundColor: setorInfo.cor1 }} className="w-full h-[22%] rounded-[10px] flex justify-between drop-shadow-xs">
+            <div style={{ backgroundColor: setorInfo.cor1 }} className="w-full h-[22%] rounded-[10px] flex justify-between drop-shadow-sm">
               <div style={{ background: `linear-gradient(135deg,${setorInfo.cor3} 0%,${setorInfo.cor1} 100%)` }} className="h-[100%] aspect-square rounded-[10px] flex items-center justify-center">
                 <img className="h-[70%]" src={getImageUrl(nomeAtual)} alt="" />
               </div>
               <div data-tooltip-id="tooltip-faturado" data-tooltip-html="Nome do edifício" className="flex p-[10px] justify-center items-center w-full h-full">
-                <h1 className="text-white fonteBold text-center text-[12px]">{nomeAtual}</h1>
+                <h1 className="text-white font-bold text-center text-[12px]">{nomeAtual}</h1>
               </div>
             </div>
 
@@ -1001,13 +999,13 @@ const CardModalBase = ({ index }) => {
               <div className="w-full flex flex-col justify-around gap-[4px]" style={{ flex: 1, padding: "4px 0" }}>
                 <div style={{ background: "rgba(0,0,0,.32)", borderRadius: 7, padding: "5px 8px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                   <div className="flex flex-col gap-[1px]">
-                    <span style={{ fontSize: 7.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", color: "rgba(255,255,255,.38)" }}>Renda / dia</span>
-                    <span style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: 22, fontWeight: 700, color: "#C87AFF", lineHeight: 1 }}>+ {formatarNumero(valorFatuFinal)}</span>
-                    <span style={{ fontSize: 7, color: "rgba(255,255,255,.3)", marginTop: 1 }}>automático · sem ação</span>
+                    <span style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", color: "rgba(255,255,255,.38)" }}>Renda / dia</span>
+                    <span className="font-display" style={{ fontSize: 22, fontWeight: 700, color: "rgb(var(--accent-kpi))", lineHeight: 1 }}>+ {formatarNumero(valorFatuFinal)}</span>
+                    <span style={{ fontSize: 10, color: "rgba(255,255,255,.3)", marginTop: 1 }}>automático · sem ação</span>
                   </div>
                   <div style={{ background: "rgba(0,0,0,.28)", borderRadius: 7, padding: "4px 7px", minWidth: 44, textAlign: "center" }} data-tooltip-id="tooltip-faturado" data-tooltip-html="Dias para recuperar o investimento. Fórmula: (100/ROI%)×30">
-                    <div style={{ fontSize: 7, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em", color: "rgba(255,255,255,.38)" }}>Payback</div>
-                    <div style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: 14, fontWeight: 700, color: "#C87AFF", lineHeight: 1 }}>{paybackDias ? `${paybackDias}d` : "∞"}</div>
+                    <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em", color: "rgba(255,255,255,.38)" }}>Payback</div>
+                    <div className="font-display" style={{ fontSize: 14, fontWeight: 700, color: "rgb(var(--accent-kpi))", lineHeight: 1 }}>{paybackDias ? `${paybackDias}d` : "∞"}</div>
                   </div>
                 </div>
                 {(() => {
@@ -1015,12 +1013,12 @@ const CardModalBase = ({ index }) => {
                   return (
                     <div className="flex gap-[4px] items-stretch" style={{ minHeight: semRequisitos ? "68px" : "42px", transition: "all 0.3s ease" }}>
                       <div style={{ flex: 1, background: "rgba(0,0,0,.28)", borderRadius: 7, padding: semRequisitos ? "8px 10px" : "4px 7px", display: "flex", flexDirection: "column", justifyContent: "center" }} data-tooltip-id="tooltip-faturado" data-tooltip-html="Faturamento mensal estimado na economia atual">
-                        <div style={{ fontSize: 7, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em", color: "rgba(255,255,255,.38)" }}>Fatu. mensal</div>
-                        <div style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: semRequisitos ? 18 : 13, fontWeight: 700, color: "#fff", lineHeight: 1 }}>{formatarNumero(fatuMensal)}</div>
+                        <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em", color: "rgba(255,255,255,.38)" }}>Fatu. mensal</div>
+                        <div className="font-display" style={{ fontSize: semRequisitos ? 18 : 13, fontWeight: 700, color: "rgb(var(--text-primary))", lineHeight: 1 }}>{formatarNumero(fatuMensal)}</div>
                       </div>
                       <div style={{ flex: 0.8, background: "rgba(0,0,0,.28)", borderRadius: 7, padding: semRequisitos ? "8px 10px" : "4px 7px", display: "flex", flexDirection: "column", justifyContent: "center" }} data-tooltip-id="tooltip-faturado" data-tooltip-html="ROI — Rendimento sobre o investimento">
-                        <div style={{ fontSize: 7, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em", color: "rgba(255,255,255,.38)" }}>ROI</div>
-                        <div style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: semRequisitos ? 18 : 13, fontWeight: 700, color: rentabilidade >= 0 ? "#7aff9a" : "#ff9090", lineHeight: 1 }}>{rentabilidade.toFixed(0)}%</div>
+                        <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em", color: "rgba(255,255,255,.38)" }}>ROI</div>
+                        <div className="font-display" style={{ fontSize: semRequisitos ? 18 : 13, fontWeight: 700, color: rentabilidade >= 0 ? "rgb(var(--money-positive))" : "rgb(var(--money-negative-soft))", lineHeight: 1 }}>{rentabilidade.toFixed(0)}%</div>
                       </div>
                       <div className={`flex gap-[4px] ${semRequisitos ? "flex-col w-[32px]" : "flex-row items-center"}`}>
                         <div style={{ width: semRequisitos ? "100%" : 32, flex: semRequisitos ? 1 : "0 0 32px", height: semRequisitos ? "auto" : 32, borderRadius: 7, backgroundColor: setorInfo.cor1, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }} onClick={onClickFinancas} className="hover:scale-110 transition-transform">
@@ -1043,7 +1041,7 @@ const CardModalBase = ({ index }) => {
               <div className="w-full flex flex-col justify-around gap-[4px]" style={{ flex: 1, padding: "4px 0" }}>
                 <div className="flex gap-[3px]" style={{ minHeight: 34 }}>
                   <div style={{ width: "70%", background: "rgba(0,0,0,.32)", borderRadius: 7, padding: "4px 7px" }}>
-                    <div style={{ fontSize: 7, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", color: "rgba(255,255,255,.38)", marginBottom: 3 }}>Produtos gerados</div>
+                    <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", color: "rgba(255,255,255,.38)", marginBottom: 3 }}>Produtos gerados</div>
                     <div className="flex flex-row items-center gap-2">
                       {todosOutputsIds.slice(0, 2).map((id) => {
                         const produto = productsCatalog[id];
@@ -1057,8 +1055,8 @@ const CardModalBase = ({ index }) => {
                     </div>
                   </div>
                   <div style={{ width: "30%", background: `linear-gradient(135deg,${setorInfo.cor3} 0%,${setorInfo.cor1} 100%)`, borderRadius: 7, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", cursor: "pointer", gap: 2 }} data-tooltip-id="tooltip-faturado" data-tooltip-html="Ver todos os produtos que este edifício pode produzir" onClick={() => { handleShow("produtosList"); handleFlip(); }} className="hover:scale-[1.05] ease-in-out">
-                    <span style={{ fontSize: 16, fontWeight: 700, color: "#fff", lineHeight: 1 }}>+</span>
-                    <span style={{ fontSize: 6.5, fontWeight: 700, color: "rgba(255,255,255,.7)", textAlign: "center", textTransform: "uppercase", letterSpacing: ".04em" }}>Produtos</span>
+                    <span style={{ fontSize: 16, fontWeight: 700, color: "rgb(var(--text-primary))", lineHeight: 1 }}>+</span>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,.7)", textAlign: "center", textTransform: "uppercase", letterSpacing: ".04em" }}>Produtos</span>
                   </div>
                 </div>
                 {(() => {
@@ -1066,16 +1064,16 @@ const CardModalBase = ({ index }) => {
                   return (
                     <div className="flex gap-[4px] w-full" style={{ minHeight: semRequisitosEmbaixo ? "68px" : "52px", transition: "all 0.3s ease" }}>
                       <div style={{ flex: "0 0 65%", background: "rgba(0,0,0,.32)", borderRadius: 7, padding: semRequisitosEmbaixo ? "8px 10px" : "5px 8px", display: "flex", flexDirection: "column", gap: semRequisitosEmbaixo ? 5 : 3, justifyContent: "center" }}>
-                        <div style={{ fontSize: 7, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", color: "rgba(255,255,255,.38)" }}>Expande arm. de</div>
+                        <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", color: "rgba(255,255,255,.38)" }}>Expande arm. de</div>
                         <div className="flex gap-[4px] flex-wrap items-center">
                           {categoriasStorage.length > 0 ? categoriasStorage.map((cat, idx) => (
-                            <div key={idx} title={cat} style={{ display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.1)", borderRadius: 4, width: semRequisitosEmbaixo ? 28 : 17, height: semRequisitosEmbaixo ? 28 : 17, fontSize: semRequisitosEmbaixo ? 14 : 10, transition: "all 0.2s ease" }}>{STORAGE_ICON_MAP[cat] || "📦"}</div>
-                          )) : <span style={{ fontSize: 7, color: "rgba(255,255,255,.2)" }}>—</span>}
+                            <div key={idx} title={cat} style={{ display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.1)", borderRadius: 4, width: semRequisitosEmbaixo ? 28 : 17, height: semRequisitosEmbaixo ? 28 : 17, transition: "all 0.2s ease" }}><StorageCategoryIcon category={cat} size={semRequisitosEmbaixo ? 14 : 10} /></div>
+                          )) : <span style={{ fontSize: 10, color: "rgba(255,255,255,.2)" }}>—</span>}
                         </div>
                       </div>
                       <div style={{ flex: "0 0 35%", background: "rgba(0,0,0,.32)", borderRadius: 7, padding: "5px 4px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center" }} data-tooltip-id="tooltip-faturado" data-tooltip-html="Slots de armazenamento adicionados">
-                        <div style={{ fontSize: 7, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em", color: "rgba(255,255,255,.38)" }}>Capacidade</div>
-                        <div style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: semRequisitosEmbaixo ? 18 : 16, fontWeight: 700, color: "#7aff9a", lineHeight: 1, margin: "1px 0", transition: "all 0.2s ease" }}>
+                        <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em", color: "rgba(255,255,255,.38)" }}>Capacidade</div>
+                        <div className="font-display" style={{ fontSize: semRequisitosEmbaixo ? 18 : 16, fontWeight: 700, color: "rgb(var(--money-positive))", lineHeight: 1, margin: "1px 0", transition: "all 0.2s ease" }}>
                           +{capacidadeDisplay}
                         </div>
                         <div style={{ fontSize: semRequisitosEmbaixo ? 7 : 6, color: "rgba(255,255,255,.3)", textTransform: "uppercase" }}>slots</div>
@@ -1093,22 +1091,22 @@ const CardModalBase = ({ index }) => {
               <div className="w-full flex flex-col justify-around gap-[4px]" style={{ flex: 1, padding: "4px 0" }}>
                 <div className="flex gap-[3px]" style={{ minHeight: 34 }}>
                   <div style={{ width: "70%", background: "rgba(0,0,0,.32)", borderRadius: 7, padding: "4px 7px" }}>
-                    <div style={{ fontSize: 7, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", color: "rgba(255,255,255,.38)", marginBottom: 3 }}>Aceita vender</div>
+                    <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", color: "rgba(255,255,255,.38)", marginBottom: 3 }}>Aceita vender</div>
                     <div className="flex flex-row items-center gap-1">
-                      {produtosVendaIds.slice(0, 4).map((id) => (<div key={id} className="flex items-center justify-center bg-white/5 w-6 h-6 rounded border border-white/10"><span className="text-sm">{productsCatalog[id]?.icon || "📦"}</span></div>))}
+                      {produtosVendaIds.slice(0, 4).map((id) => (<div key={id} className="flex items-center justify-center bg-white/5 w-6 h-6 rounded border border-white/10"><span className="text-sm flex items-center justify-center">{productsCatalog[id]?.icon || <StorageCategoryIcon category={productsCatalog[id]?.categoriaFisica} size={12} />}</span></div>))}
                       {produtosVendaIds.length > 4 && <span className="text-[10px] text-white/40 font-bold ml-1">+ {produtosVendaIds.length - 4}</span>}
                     </div>
                   </div>
                   <div style={{ width: "30%", background: `linear-gradient(135deg,${setorInfo.cor3} 0%,${setorInfo.cor1} 100%)`, borderRadius: 7, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", cursor: "pointer", gap: 1 }} onClick={() => { handleShow("vendasList"); handleFlip(); }} className="hover:scale-[1.05] transition-transform">
                     <span className="text-[14px] font-bold text-white">+</span>
-                    <span className="text-[6px] font-bold text-white/70 uppercase">Produtos</span>
+                    <span className="text-[10px] font-bold text-white/70 uppercase">Produtos</span>
                   </div>
                 </div>
                 <div className="flex gap-[4px]" style={{ minHeight: 40 }}>
                   <div style={{ width: "60%", background: "rgba(0,0,0,.32)", borderRadius: 7, padding: "5px 8px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
-                    <div style={{ fontSize: 7, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.38)", marginBottom: 2 }}>Expande arm. de</div>
+                    <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.38)", marginBottom: 2 }}>Expande arm. de</div>
                     <div className="flex gap-[3px] flex-wrap items-center">
-                      {categoriasStorage.map((cat, idx) => (<div key={idx} style={{ background: "rgba(255,255,255,.05)", borderRadius: 4, width: 18, height: 18, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, border: "1px solid rgba(255,255,255,.1)" }}>{STORAGE_ICON_MAP[cat] || "📦"}</div>))}
+                      {categoriasStorage.map((cat, idx) => (<div key={idx} style={{ background: "rgba(255,255,255,.05)", borderRadius: 4, width: 18, height: 18, display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(255,255,255,.1)" }}><StorageCategoryIcon category={cat} size={10} /></div>))}
                     </div>
                   </div>
                   <div style={{ width: "20%", borderRadius: 7, backgroundColor: setorInfo.cor1, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }} onClick={onClickFinancas}><img src={DolarImg} className="h-[14px]" /></div>
@@ -1116,17 +1114,17 @@ const CardModalBase = ({ index }) => {
                 </div>
                 <div className="flex gap-[4px]" style={{ minHeight: 42 }}>
                   <div style={{ width: "40%", background: "rgba(0,0,0,.32)", borderRadius: 7, padding: "4px 8px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
-                    <span style={{ fontSize: 7, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.38)" }}>Renda / dia</span>
-                    <span style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: 16, fontWeight: 700, color: "#C87AFF", lineHeight: 1 }}>+{formatarNumero(valorFatuFinal)}</span>
+                    <span style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.38)" }}>Renda / dia</span>
+                    <span className="font-display" style={{ fontSize: 16, fontWeight: 700, color: "rgb(var(--accent-kpi))", lineHeight: 1 }}>+{formatarNumero(valorFatuFinal)}</span>
                   </div>
                   <div style={{ width: "30%", background: "rgba(0,0,0,.32)", borderRadius: 7, padding: "4px 6px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center" }}>
-                    <span style={{ fontSize: 7, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.38)" }}>Capacidade</span>
-                    <span style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: 14, fontWeight: 700, color: "#7aff9a", lineHeight: 1 }}>+{capacidadeDisplay}</span>
+                    <span style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.38)" }}>Capacidade</span>
+                    <span className="font-display" style={{ fontSize: 14, fontWeight: 700, color: "rgb(var(--money-positive))", lineHeight: 1 }}>+{capacidadeDisplay}</span>
                   </div>
                   <div style={{ width: "30%", background: "rgba(0,0,0,.32)", borderRadius: 7, padding: "4px 6px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center" }} data-tooltip-id="tooltip-faturado" data-tooltip-html="Custo de construção do edifício">
                     <div className="flex items-center gap-1">
                       <img src={ConstuirImg} style={{ height: 10, opacity: 0.6 }} alt="" />
-                      <span style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: 13, fontWeight: 700, color: "#fff", lineHeight: 1 }}>{formatarNumero(custoConstrução)}</span>
+                      <span className="font-display" style={{ fontSize: 13, fontWeight: 700, color: "rgb(var(--text-primary))", lineHeight: 1 }}>{formatarNumero(custoConstrução)}</span>
                     </div>
                   </div>
                 </div>
@@ -1135,7 +1133,7 @@ const CardModalBase = ({ index }) => {
                     <_ImoveisSMartelo edificioBase={edificioBase} edificioEstatico={edificioEstatico} cor1={setorInfo.cor1} onClickLojas={onClickLojas} />
                   </div>
                   <div style={{ width: "50%", background: "rgba(0,0,0,.32)", borderRadius: 7, padding: "4px 7px", display: "flex", flexDirection: "column", gap: 2, cursor: "pointer" }} onClick={onClickConstr}>
-                    <span style={{ fontSize: 6.5, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.3)" }}>Recursos</span>
+                    <span style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "rgba(255,255,255,.3)" }}>Recursos</span>
                     <_ConstNecIcons arrayConstNece={arrayConstNece} arrayConstResources={arrayConstResources} cor1={setorInfo.cor1} onClickConstr={onClickConstr} booleanPreReq={booleanPreReq} />
                   </div>
                 </div>
@@ -1147,25 +1145,25 @@ const CardModalBase = ({ index }) => {
               <div className="w-full flex flex-col justify-around gap-[4px]" style={{ flex: 1, padding: "4px 0" }}>
                 <div className="flex gap-[4px]" style={{ minHeight: 60 }}>
                   <div style={{ flex: 1.5, background: "rgba(0,0,0,.32)", borderRadius: 7, padding: "7px 10px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
-                    <span style={{ fontSize: 7.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", color: "rgba(255,255,255,.38)" }}>Custo fixo / mês</span>
-                    <span style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: 24, fontWeight: 700, color: "#7ac8ff", lineHeight: 1 }}>- {formatarNumero(valorImpostoFixoFinal || 0)}</span>
-                    <span style={{ fontSize: 7, color: "rgba(255,255,255,.3)", marginTop: 2 }}>manutenção mensal</span>
+                    <span style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", color: "rgba(255,255,255,.38)" }}>Custo fixo / mês</span>
+                    <span className="font-display" style={{ fontSize: 24, fontWeight: 700, color: "rgb(var(--signal-info))", lineHeight: 1 }}>- {formatarNumero(valorImpostoFixoFinal || 0)}</span>
+                    <span style={{ fontSize: 10, color: "rgba(255,255,255,.3)", marginTop: 2 }}>manutenção mensal</span>
                   </div>
                   <div style={{ flex: 1, background: "rgba(0,0,0,.32)", borderRadius: 7, padding: "7px 10px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center" }} data-tooltip-id="tooltip-faturado" data-tooltip-html="Slots de armazenamento adicionados">
-                    <div style={{ fontSize: 7, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em", color: "rgba(255,255,255,.38)" }}>Capacidade</div>
-                    <div style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: 18, fontWeight: 700, color: "#7aff9a", lineHeight: 1, margin: "2px 0" }}>
+                    <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em", color: "rgba(255,255,255,.38)" }}>Capacidade</div>
+                    <div className="font-display" style={{ fontSize: 18, fontWeight: 700, color: "rgb(var(--money-positive))", lineHeight: 1, margin: "2px 0" }}>
                       +{capacidadeDisplay}
                     </div>
-                    <div style={{ fontSize: 6.5, color: "rgba(255,255,255,.3)", textTransform: "uppercase" }}>slots</div>
+                    <div style={{ fontSize: 10, color: "rgba(255,255,255,.3)", textTransform: "uppercase" }}>slots</div>
                   </div>
                 </div>
                 <div className="flex gap-[4px] items-stretch">
                   <div style={{ flex: 1, background: "rgba(0,0,0,.32)", borderRadius: 7, padding: "8px 10px", display: "flex", flexDirection: "column", gap: 5, justifyContent: "center" }}>
-                    <div style={{ fontSize: 7, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", color: "rgba(255,255,255,.38)" }}>Expande arm. de</div>
+                    <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", color: "rgba(255,255,255,.38)" }}>Expande arm. de</div>
                     <div className="flex gap-[6px] flex-wrap items-center justify-center">
                       {categoriasStorage.length > 0
-                        ? categoriasStorage.map((cat, idx) => (<div key={idx} title={cat} style={{ display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.12)", borderRadius: 5, width: 26, height: 26, fontSize: 14 }}>{STORAGE_ICON_MAP[cat] || "📦"}</div>))
-                        : <span style={{ fontSize: 7, color: "rgba(255,255,255,.2)" }}>Nenhum perfil</span>
+                        ? categoriasStorage.map((cat, idx) => (<div key={idx} title={cat} style={{ display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.12)", borderRadius: 5, width: 26, height: 26 }}><StorageCategoryIcon category={cat} size={14} /></div>))
+                        : <span style={{ fontSize: 10, color: "rgba(255,255,255,.2)" }}>Nenhum perfil</span>
                       }
                     </div>
                   </div>
@@ -1183,15 +1181,15 @@ const CardModalBase = ({ index }) => {
             <div className="w-full">
               <div className="flex gap-[4px] items-stretch" style={{ height: 26 }}>
                 <div style={{ height: 26, minWidth: 32, borderRadius: 7, background: quantidadeAtivoAtual > 0 ? "rgba(100,17,217,.2)" : "rgba(0,0,0,.28)", border: quantidadeAtivoAtual > 0 ? `1px solid ${corPowerUpAtual}` : "1px solid rgba(255,255,255,.12)", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 6px", flexShrink: 0 }} data-tooltip-id="tooltip-faturado" data-tooltip-html="Quantidade atual deste edifício na sua carteira">
-                  <span style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: 14, fontWeight: 700, color: "#fff" }}>{quantidadeAtivoAtual}</span>
+                  <span className="font-display" style={{ fontSize: 14, fontWeight: 700, color: "rgb(var(--text-primary))" }}>{quantidadeAtivoAtual}</span>
                 </div>
-                <button onClick={comprarCard} style={{ flex: 1, height: 26, borderRadius: 8, border: "none", fontFamily: "'Nunito',sans-serif", fontSize: 11, fontWeight: 700, cursor: podeComprar ? "pointer" : "not-allowed", color: "#fff", letterSpacing: ".04em", backgroundColor: podeComprar ? "#6411D9" : "#B0A7C0" }} className="fonteBold" title={!podeComprar ? motivo : ""}>
+                <button onClick={comprarCard} style={{ flex: 1, height: 26, borderRadius: 8, border: "none", fontSize: 11, fontWeight: 700, cursor: podeComprar ? "pointer" : "not-allowed", color: "rgb(var(--text-primary))", letterSpacing: ".04em", backgroundColor: podeComprar ? "rgb(var(--accent-strong))" : "#B0A7C0" }} className="font-bold" title={!podeComprar ? motivo : ""}>
                   Comprar
                 </button>
                 {liberado !== false && (
                   <div style={{ height: 26, borderRadius: 7, padding: "0 7px", flexShrink: 0, background: podePagar ? `${setorInfo.cor3}22` : "rgba(255,96,96,.1)", border: `1px solid ${podePagar ? setorInfo.cor3 + "55" : "rgba(255,96,96,.25)"}`, display: "flex", alignItems: "center", gap: 4, boxShadow: podePagar ? `0 0 8px 1px ${setorInfo.cor4}44` : "none" }}>
                     <div style={{ width: 4, height: 4, borderRadius: "50%", background: podePagar ? setorInfo.cor4 : "#ff6060", flexShrink: 0, boxShadow: `0 0 4px ${podePagar ? setorInfo.cor4 : "#ff6060"}` }} />
-                    <span style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: 11, fontWeight: 800, color: podePagar ? setorInfo.cor4 : "#ff9090", whiteSpace: "nowrap" }}>{formatarNumero(custoTotalInvestimento)}</span>
+                    <span className="font-display" style={{ fontSize: 11, fontWeight: 700, color: podePagar ? setorInfo.cor4 : "rgb(var(--money-negative-soft))", whiteSpace: "nowrap" }}>{formatarNumero(custoTotalInvestimento)}</span>
                   </div>
                 )}
               </div>
@@ -1211,7 +1209,7 @@ const CardModalBase = ({ index }) => {
             <div onClick={() => handleFlip()} className="w-[90%] h-[90%] flex flex-col self-center gap-3">
               <div style={{ backgroundColor: setorInfo.cor1 }} className="w-full h-[60px] min-h-[60px] rounded-[10px] flex justify-between overflow-hidden drop-shadow-sm">
                 <div style={{ background: `linear-gradient(135deg,${setorInfo.cor3} 0%,${setorInfo.cor1} 100%)` }} className="h-full aspect-square flex items-center justify-center"><img className="h-[60%]" src={constNece} alt="ícone" /></div>
-                <div className="flex p-3 justify-center items-center"><h1 className="text-white fonteBold text-[12px] uppercase tracking-wider">Requisitos de Obra</h1></div>
+                <div className="flex p-3 justify-center items-center"><h1 className="text-white font-bold text-[12px] uppercase tracking-wider">Requisitos de Obra</h1></div>
               </div>
               <div className="flex-1 overflow-y-auto pr-1 flex flex-col gap-4 scrollbar-custom">
                 {arrayConstResources.length > 0 && (
@@ -1227,7 +1225,7 @@ const CardModalBase = ({ index }) => {
                             </div>
                             <span className="text-[11px] text-white/90 font-medium uppercase">{nome}</span>
                           </div>
-                          <span className="text-[9px] text-white/30 italic">Material</span>
+                          <span className="text-[10px] text-white/30 italic">Material</span>
                         </div>
                       ))}
                     </div>
@@ -1246,7 +1244,7 @@ const CardModalBase = ({ index }) => {
                             </div>
                             <span className="text-[11px] text-white/90 font-medium uppercase">{nome}</span>
                           </div>
-                          <span className="text-[9px] text-white/30 italic">Requisito</span>
+                          <span className="text-[10px] text-white/30 italic">Requisito</span>
                         </div>
                       ))}
                     </div>
@@ -1260,7 +1258,7 @@ const CardModalBase = ({ index }) => {
             <div onClick={() => handleFlip()} className="w-[90%] h-[92%] flex flex-col self-center gap-3 p-1 overflow-hidden">
               <div style={{ backgroundColor: setorInfo.cor1 }} className="w-full h-[60px] min-h-[60px] rounded-[10px] flex justify-between overflow-hidden drop-shadow-sm shrink-0">
                 <div style={{ background: `linear-gradient(135deg,${setorInfo.cor3} 0%,${setorInfo.cor1} 100%)` }} className="h-full aspect-square flex items-center justify-center"><img className="h-[60%]" src={terrenoImg} alt="ícone" /></div>
-                <div className="flex p-3 justify-center items-center"><h1 className="text-white fonteBold text-[12px] uppercase tracking-wider text-right">Imóveis Necessários</h1></div>
+                <div className="flex p-3 justify-center items-center"><h1 className="text-white font-bold text-[12px] uppercase tracking-wider text-right">Imóveis Necessários</h1></div>
               </div>
               <div className="w-full flex-1 flex flex-col gap-2 overflow-y-auto overflow-x-hidden pr-1 scrollbar-custom">
                 {[
@@ -1281,7 +1279,7 @@ const CardModalBase = ({ index }) => {
                         <span className="text-white/40 text-[14px] font-semibold">{necessarios}</span>
                       </div>
                       <div style={{ backgroundColor: setorInfo.cor2 }} className="h-full min-w-[52px] px-2 flex flex-col justify-center items-center rounded-lg border border-white/5 shadow-sm">
-                        <span className="text-white/30 text-[7px] uppercase font-bold mb-0.5 tracking-tighter">Custo Falta</span>
+                        <span className="text-white/30 text-[10px] uppercase font-bold mb-0.5 tracking-tighter">Custo Falta</span>
                         <h2 className={`text-[10px] font-bold ${temSuficiente ? "text-green-400/80" : "text-white"}`}>{valorFalta > 0 ? formatarNumero(valorFalta) : "OK"}</h2>
                       </div>
                     </div>
@@ -1295,7 +1293,7 @@ const CardModalBase = ({ index }) => {
             <div onClick={() => handleFlip()} className="w-[90%] h-[90%] flex items-center flex-col justify-between self-center">
               <div style={{ backgroundColor: setorInfo.cor1 }} className="w-full h-[15%] rounded-[10px] flex justify-between">
                 <div style={{ background: `linear-gradient(135deg,${setorInfo.cor3} 0%,${setorInfo.cor1} 100%)` }} className="h-[100%] aspect-square rounded-[10px] flex items-center justify-center"><img className="h-[70%]" src={licença} alt="" /></div>
-                <div className="flex p-[10px] justify-center items-center"><h1 className="text-white fonteBold text-[12px]">Licenças Necessárias</h1></div>
+                <div className="flex p-[10px] justify-center items-center"><h1 className="text-white font-bold text-[12px]">Licenças Necessárias</h1></div>
               </div>
               <div className="h-[75%] w-full"></div>
               <LicenseNec />
@@ -1305,16 +1303,16 @@ const CardModalBase = ({ index }) => {
           {visibleId === "powerUp" && isModalOpen && (
             <div onClick={() => handleFlip()} className="w-[90%] h-[90%] flex items-center flex-col justify-around self-center">
               <div style={{ backgroundColor: setorInfo.cor1 }} className="w-full h-[20%] rounded-[10px] flex justify-between">
-                <div style={{ background: `linear-gradient(135deg,${setorInfo.cor4} 0%,${corPowerUpAtual} 30%,#350973 70%,${setorInfo.cor1} 100%)` }} className="h-[100%] aspect-square rounded-[10px] flex items-center justify-center"><img className="h-[70%] rotate-[270deg]" src={PróximoImg} alt="" /></div>
-                <div className="flex p-[10px] justify-center items-center"><h1 className="text-white fonteBold text-[12px]">Power Ups</h1></div>
+                <div style={{ background: `linear-gradient(135deg,${setorInfo.cor4} 0%,${corPowerUpAtual} 30%,rgb(var(--surface-panel)) 70%,${setorInfo.cor1} 100%)` }} className="h-[100%] aspect-square rounded-[10px] flex items-center justify-center"><img className="h-[70%] rotate-[270deg]" src={PróximoImg} alt="" /></div>
+                <div className="flex p-[10px] justify-center items-center"><h1 className="text-white font-bold text-[12px]">Power Ups</h1></div>
               </div>
               <div className="h-[20%] w-full flex justify-between flex-col items-center">
                 <div style={{ backgroundColor: setorInfo.cor1 }} className="w-full flex items-center justify-center rounded-[10px] p-[5px] h-full">
                   <div className="w-[100%] rounded-[20px] flex justify-around items-center h-full">
-                    {[{ bg: "#8F5ADA", nv: "nível1" }, { bg: "#6411D9", nv: "nível2" }, { bg: "#350973", nv: "nível3" }].map(({ bg, nv }) => (
+                    {[{ bg: "#8F5ADA", nv: "nível1" }, { bg: "rgb(var(--accent-strong))", nv: "nível2" }, { bg: "rgb(var(--surface-panel))", nv: "nível3" }].map(({ bg, nv }) => (
                       <div key={nv} data-tooltip-id="tooltip-faturado" data-tooltip-html={`Qtd mínima para Power Up ${nv}`} style={{ backgroundColor: setorInfo.cor2 }} className="flex justify-around items-center w-[30%] h-full rounded-[10px] p-[2px]">
                         <div style={{ backgroundColor: bg }} className="w-[80%] aspect-square rounded-[7px] flex items-center justify-center hover:scale-[1.20] duration-300 ease-in-out cursor-pointer"><img className="h-[70%] aspect-square rotate-[270deg]" src={PróximoImg} /></div>
-                        <div className="flex justify-center items-center w-full"><h2 className="text-white text-[10px] fonteBold">{edificioEstatico?.powerUp?.[nv]?.quantidadeMínima}</h2></div>
+                        <div className="flex justify-center items-center w-full"><h2 className="text-white text-[10px] font-bold">{edificioEstatico?.powerUp?.[nv]?.quantidadeMínima}</h2></div>
                       </div>
                     ))}
                   </div>
@@ -1322,7 +1320,7 @@ const CardModalBase = ({ index }) => {
               </div>
               <div style={{ backgroundColor: setorInfo.cor2 }} className="h-[50%] w-full rounded-[10px] flex flex-col items-center justify-around">
                 <p className="text-white text-[10px] h-[65%] p-[5px]">{edificioEstatico?.desc}.</p>
-                <button data-tooltip-id="tooltip-faturado" data-tooltip-html="Exibe tabela com todos os power-ups deste edifício." onClick={openModalPowerUps} className="w-[85%] h-[25%] z-50 text-white text-[10px] bg-[#6411D9] rounded-[10px] hover:scale-[1.10] duration-300 ease-in-out">Todos power ups</button>
+                <button data-tooltip-id="tooltip-faturado" data-tooltip-html="Exibe tabela com todos os power-ups deste edifício." onClick={openModalPowerUps} className="w-[85%] h-[25%] z-50 text-white text-[10px] bg-accent-strong rounded-[10px] hover:scale-[1.10] duration-300 ease-in-out">Todos power ups</button>
               </div>
             </div>
           )}
@@ -1331,7 +1329,7 @@ const CardModalBase = ({ index }) => {
             <div onClick={() => handleFlip()} className="w-[90%] h-[90%] flex items-center flex-col justify-between self-center relative z-[20] overflow-visible" style={{ pointerEvents: "auto" }}>
               <div style={{ backgroundColor: setorInfo.cor1 }} className="w-full h-[20%] rounded-[10px] flex justify-between">
                 <div className="h-[100%] aspect-square rounded-[10px] flex items-center justify-center" style={{ background: `linear-gradient(135deg,${setorInfo.cor3} 0%,${setorInfo.cor1} 100%)` }}><img className="h-[70%]" src={DolarImg} alt="" /></div>
-                <div className="flex p-[10px] justify-center items-center"><h1 className="text-white fonteBold text-[12px]">Finanças do edifício</h1></div>
+                <div className="flex p-[10px] justify-center items-center"><h1 className="text-white font-bold text-[12px]">Finanças do edifício</h1></div>
               </div>
               {[
                 [{ img: imgFatuMensal,      text: "Faturamento mensal estimado\ncaso você detenha o edifício por um mês.", val: formatarNumero(valorFatu * 30) },
@@ -1349,7 +1347,7 @@ const CardModalBase = ({ index }) => {
                       <div className="h-full flex items-center justify-center aspect-square rounded-[10px]" style={{ backgroundColor: setorInfo.cor1 }}>
                         <TooltipCustom text={text}><img className="h-[20px]" src={img} alt="" /></TooltipCustom>
                       </div>
-                      <h2 className="text-white mr-[8px] text-[15px] fonteBold">{val}</h2>
+                      <h2 className="text-white mr-[8px] text-[15px] font-bold">{val}</h2>
                     </div>
                   ))}
                 </div>
@@ -1361,7 +1359,7 @@ const CardModalBase = ({ index }) => {
             <div onClick={() => handleFlip()} className="w-[90%] h-[90%] flex items-center flex-col justify-start self-center gap-[10px]">
               <div style={{ backgroundColor: setorInfo.cor1 }} className="w-full h-[60px] min-h-[60px] rounded-[10px] flex justify-between overflow-hidden">
                 <div style={{ background: `linear-gradient(135deg,${setorInfo.cor3} 0%,${setorInfo.cor1} 100%)` }} className="h-[100%] aspect-square flex items-center justify-center"><img src={component} className="h-[60%]" alt="" /></div>
-                <div className="flex p-[10px] justify-center items-center"><h1 className="text-white fonteBold text-[12px]">Todos os produtos</h1></div>
+                <div className="flex p-[10px] justify-center items-center"><h1 className="text-white font-bold text-[12px]">Todos os produtos</h1></div>
               </div>
               <div className="w-full flex-1 overflow-y-auto pr-1 flex flex-col gap-2 scrollbar-custom">
                 {todosOutputsIds.map((id) => {
@@ -1372,7 +1370,7 @@ const CardModalBase = ({ index }) => {
                         <span className="text-xl">{produto?.icon}</span>
                         <span className="text-[11px] text-white/90 uppercase font-medium tracking-wider">{produto?.nome}</span>
                       </div>
-                      <span className="text-[8px] text-white/30 italic">Output</span>
+                      <span className="text-[10px] text-white/30 italic">Output</span>
                     </div>
                   );
                 })}
@@ -1384,14 +1382,14 @@ const CardModalBase = ({ index }) => {
             <div onClick={() => handleFlip()} className="w-[90%] h-[90%] flex items-center flex-col justify-start self-center gap-[6px]">
               <div style={{ backgroundColor: setorInfo.cor1 }} className="w-full h-[20%] rounded-[10px] flex justify-between">
                 <div style={{ background: `linear-gradient(135deg,${setorInfo.cor3} 0%,${setorInfo.cor1} 100%)` }} className="h-[100%] aspect-square rounded-[10px] flex items-center justify-center"><img src={sell} className="h-[60%]" alt="" /></div>
-                <div className="flex p-[10px] justify-center items-center"><h1 className="text-white fonteBold text-[12px]">Produtos à venda</h1></div>
+                <div className="flex p-[10px] justify-center items-center"><h1 className="text-white font-bold text-[12px]">Produtos à venda</h1></div>
               </div>
               <div style={{ backgroundColor: setorInfo.cor2 }} className="w-full flex-1 rounded-[10px] p-[8px] flex flex-wrap gap-[5px] content-start overflow-y-auto">
                 {produtosVendaIds.map((id) => {
                   const produto = productsCatalog[id];
                   return (
-                    <span key={id} style={{ display: "flex", alignItems: "center", gap: 4, background: "rgba(255,255,255,.1)", border: "1px solid rgba(255,255,255,.2)", borderRadius: 6, padding: "3px 7px", fontSize: 9, fontWeight: 700, color: "#fff", whiteSpace: "nowrap" }}>
-                      <span className="text-[12px]">{produto?.icon || "📦"}</span>
+                    <span key={id} style={{ display: "flex", alignItems: "center", gap: 4, background: "rgba(255,255,255,.1)", border: "1px solid rgba(255,255,255,.2)", borderRadius: 6, padding: "3px 7px", fontSize: 10, fontWeight: 700, color: "rgb(var(--text-primary))", whiteSpace: "nowrap" }}>
+                      <span className="text-[12px] flex items-center justify-center">{produto?.icon || <StorageCategoryIcon category={produto?.categoriaFisica} size={12} />}</span>
                       {produto?.nome || id}
                     </span>
                   );

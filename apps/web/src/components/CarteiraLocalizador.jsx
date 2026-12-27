@@ -1,4 +1,5 @@
 import React, { useContext, useMemo, useEffect } from "react";
+import { Inbox } from "lucide-react";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import { Localizador } from "./localizador";
 import { useCentralStore } from "../stores/useCentralStore";
@@ -72,8 +73,8 @@ export const CarteiraLocalizador = ({ abrirModalSell, setorFiltro }) => {
         alignItems: "center", justifyContent: "center",
         height: "100%", gap: 8, opacity: 0.4
       }}>
-        <span style={{ fontSize: 22 }}>📭</span>
-        <span style={{ color: "#fff", fontSize: 13 }}>
+        <Inbox size={22} aria-hidden="true" />
+        <span style={{ color: "rgb(var(--text-primary))", fontSize: 13 }}>
           {(setorFiltro && setorFiltro !== "todos")
             ? `Nenhum edifício em ${setorFiltro}`
             : "Nenhum edifício na carteira ainda"}

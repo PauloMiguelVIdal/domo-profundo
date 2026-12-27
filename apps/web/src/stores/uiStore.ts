@@ -32,11 +32,14 @@ export interface UiStoreState {
   backendStatus: BackendStatus;
   lastSyncError: string | null;
   isSyncing: boolean;
+  contemplationMode: boolean;
   setActiveSaveId: (saveId: string | null) => void;
   hydrateActiveSaveIdFromStorage: () => void;
   setBackendStatus: (status: BackendStatus) => void;
   setLastSyncError: (error: string | null) => void;
   setIsSyncing: (isSyncing: boolean) => void;
+  setContemplationMode: (enabled: boolean) => void;
+  toggleContemplationMode: () => void;
 }
 
 /**
@@ -48,6 +51,7 @@ export const useUiStore = create<UiStoreState>((set) => ({
   backendStatus: "checking",
   lastSyncError: null,
   isSyncing: false,
+  contemplationMode: false,
   setActiveSaveId: (saveId) => {
     writeActiveSaveId(saveId);
     set({ activeSaveId: saveId });
@@ -61,4 +65,15 @@ export const useUiStore = create<UiStoreState>((set) => ({
   setBackendStatus: (backendStatus) => set({ backendStatus }),
   setLastSyncError: (lastSyncError) => set({ lastSyncError }),
   setIsSyncing: (isSyncing) => set({ isSyncing }),
+  setContemplationMode: (contemplationMode) => set({ contemplationMode }),
+  toggleContemplationMode: () => set((s) => ({ contemplationMode: !s.contemplationMode })),
 }));
+
+export const selectIsOfflineMode = (s: UiStoreState): boolean =>
+  s.backendStatus === "offline";
+
+export const selectIsBackendOnline = (s: UiStoreState): boolean =>
+  s.backendStatus === "online" && Boolean(s.activeSaveId);
+
+export const selectIsBackendBootstrapping = (s: UiStoreState): boolean =>
+  s.backendStatus === "checking" || (s.backendStatus === "online" && !s.activeSaveId);

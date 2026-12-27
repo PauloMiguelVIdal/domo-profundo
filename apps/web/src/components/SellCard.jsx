@@ -1,7 +1,7 @@
 // SellCard.jsx
 import { useGame } from "./GameContext";
 import { productsCatalog } from "./TablePrice";
-import { Clock, Box, TrendingUp } from "lucide-react";
+import { Clock, Box, Scale, TrendingUp } from "lucide-react";
 import React, { useContext, useState } from "react";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import { useCentralStore } from "../stores/useCentralStore";
@@ -44,7 +44,7 @@ export default function SellCard({ contrato, edificio }) {
         </div>
         <div className="flex justify-between text-[11px]">
           <span className="text-white/50 uppercase">Pagamento:</span>
-          <span className="text-yellow-400 font-black">${contrato.valorTotal.toLocaleString()}</span>
+          <span className="text-yellow-400 font-black tabular-nums">${contrato.valorTotal.toLocaleString()}</span>
         </div>
         <div className="flex justify-between text-[11px]">
           <span className="text-white/50 uppercase">Prazo:</span>
@@ -94,7 +94,7 @@ export default function SellCard({ contrato, edificio }) {
         : "bg-white/5 text-white/20 cursor-not-allowed"
   }`}
 >
-  {aceito ? "⚖️ Contrato em Vigor" : podeVender ? "Assinar Contrato" : "Estoque Insuficiente"}
+  {aceito ? <span className="inline-flex items-center gap-1.5"><Scale size={14} aria-hidden="true" />Contrato em Vigor</span> : podeVender ? "Assinar Contrato" : "Estoque Insuficiente"}
 </button>
     </div>
   );

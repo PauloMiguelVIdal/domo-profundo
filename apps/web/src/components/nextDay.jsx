@@ -2,14 +2,18 @@ import React, { useEffect, useState, useCallback, useContext, useRef } from "rea
 import PróximoImg from "../../public/outrasImagens/proximo.png";
 import Sorteio from "./Sorteio";
 import { Tooltip } from "react-tooltip";
-import "react-tooltip/dist/react-tooltip.css";
 import useSound from "use-sound";
 import nextDayAudio from "../../public/sounds/nextDayAudio.mp3";
 import newStageAudio from "../../public/sounds/newStageAudio.mp3";
 import { useHotkeys } from "react-hotkeys-hook";
 
 import { useCentralStore } from "../stores/useCentralStore";
-import { useUiStore } from "../stores/uiStore";
+import {
+  selectIsBackendBootstrapping,
+  selectIsBackendOnline,
+  selectIsOfflineMode,
+  useUiStore,
+} from "../stores/uiStore";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import { useAdvanceDayMutation } from "../hooks/useGameApi";
 import {
@@ -19,12 +23,13 @@ import {
 
 import { usePipeline } from "./PipelineContext";
 import { useGame } from "../components/GameContext";
+import { subscribeVisualEffect } from "../lib/visualEffectsBus";
 import { salvarNoStorage } from "./usePersistencia";
 
 // ─── UI ─────────────────────────────────────────────
 const tooltipStyle = {
-  backgroundColor: "#FFFFFF",
-  color: "#350973",
+  backgroundColor: "rgb(var(--text-primary))",
+  color: "rgb(var(--surface-panel))",
   borderRadius: "6px",
   padding: "6px 10px",
   fontWeight: "600",
@@ -32,7 +37,7 @@ const tooltipStyle = {
 };
 
 const TooltipPadrao = ({ id }) => (
-  <Tooltip id={id} style={tooltipStyle} border="1px solid #350973" />
+  <Tooltip id={id} style={tooltipStyle} border="1px solid rgb(var(--surface-panel))" />
 );
 
 const TODAS_LOJAS = ["terrenos", "lojasP", "lojasM", "lojasG"];
@@ -48,10 +53,11 @@ export function NextDay() {
   const algumModalAberto = useCentralStore((s) => s.algumModalAberto);
 
   // ── Backend autoritativo (Fase 5B) ──
-  const backendStatus = useUiStore((s) => s.backendStatus);
   const activeSaveId = useUiStore((s) => s.activeSaveId);
   const advanceDayMutation = useAdvanceDayMutation();
-  const isBackendOnline = backendStatus === "online" && Boolean(activeSaveId);
+  const isBackendOnline = useUiStore(selectIsBackendOnline);
+  const isOfflineMode = useUiStore(selectIsOfflineMode);
+  const isBackendBootstrapping = useUiStore(selectIsBackendBootstrapping);
 
   // ── Context ──
   const {
@@ -92,7 +98,7 @@ export function NextDay() {
   // ─── PERSISTIR ECONOMIA APÓS CRÉDITO ───────────────
   // Sempre que o saldo mudar no modo offline, persiste no storage.
   useEffect(() => {
-    if (isBackendOnline) return;
+    if (!isOfflineMode) return;
     if (!salvarPendenteRef.current) return;
     salvarPendenteRef.current = false;
     salvarNoStorage(
@@ -101,7 +107,7 @@ export function NextDay() {
       economiaSetores,
       getPipelinesParaSalvar()
     );
-  }, [isBackendOnline, economiaSetores.saldo]);
+  }, [isOfflineMode, economiaSetores.saldo]);
 
   // ─── FATURAMENTO PRÉ-270 ───────────────────────────
   // Só roda até o dia 269 (inclusive). A partir do dia 270
@@ -163,6 +169,7 @@ export function NextDay() {
 
   // ─── NEXT DAY ──────────────────────────────────────
   const ProximoDia = useCallback(async () => {
+    if (isBackendBootstrapping) return;
     const state = useCentralStore.getState();
 
     if (isBackendOnline && activeSaveId) {
@@ -207,7 +214,7 @@ export function NextDay() {
       return;
     }
 
-    console.log("▶️ Tentando avançar dia:", state.dia);
+    console.log("▶Tentando avançar dia:", state.dia);
 
     if (state.modalExcesso.confirmarAvanco) {
       atualizarDados("modalExcesso", {
@@ -218,23 +225,23 @@ export function NextDay() {
 
     // ── BLOQUEIOS ────────────────────────────────────
     if (economiaSetores.saldo < 0) {
-      console.log("⛔ Bloqueado: saldo negativo");
+      console.log("Bloqueado: saldo negativo");
       atualizarEco("fimGame", true);
       return;
     }
 
     if (state.dia % 30 === 0 && !state.despesas.despesasPagas) {
-      console.log("⛔ Bloqueado: despesas mensais não pagas");
+      console.log("Bloqueado: despesas mensais não pagas");
       return;
     }
 
     if (!economiaSetores.despesasEmprestimo?.despesasPagas) {
-      console.log("⛔ Bloqueado: empréstimo pendente");
+      console.log("Bloqueado: empréstimo pendente");
       return;
     }
 
     if (algumModalAberto()) {
-      console.log("⛔ Bloqueado: modal aberto");
+      console.log("Bloqueado: modal aberto");
       return;
     }
 
@@ -243,7 +250,7 @@ export function NextDay() {
     // if (overflows.length > 0) { ... }
 
     // ── EXECUÇÃO ─────────────────────────────────────
-    console.log("✅ Avançando dia");
+    console.log("Avançando dia");
 
     buttonNextDayAudio();
 
@@ -256,7 +263,7 @@ export function NextDay() {
     const faturamentoBase = calcularFaturamentoBase();
 
     if (novoDia < 270 && faturamentoBase > 0) {
-      console.log("💰 Faturamento base do dia:", faturamentoBase);
+      console.log("Faturamento base do dia:", faturamentoBase);
       atualizarEcoCallback("saldo", (s) => (s ?? 0) + faturamentoBase);
     }
 
@@ -265,7 +272,7 @@ export function NextDay() {
     processProductions();
     executarPipelinesHoje();
 
-    // ⚠️ processSellQueue SEMPRE recebe 0 aqui.
+    // processSellQueue SEMPRE recebe 0 aqui.
     // - Pré-270: faturamento base já foi creditado acima.
     // - Pós-270: PayTexes credita o faturamento final.
     // O processSellQueue só deve LIQUIDAR as vendas concluídas.
@@ -322,7 +329,7 @@ export function NextDay() {
         (state.dia % 30 === 0 && !state.despesas.despesasPagas) ||
         isNKeyDown
       ) {
-        console.log("⛔ Hotkey bloqueado");
+        console.log("Hotkey bloqueado");
         return;
       }
 
@@ -338,9 +345,22 @@ export function NextDay() {
   const bloqueadoPorDespesas = dia % 30 === 0 && !despesasPagas;
   const botaoDesabilitado = bloqueadoPorDespesas || advanceDayMutation.isPending;
 
+  useEffect(() => {
+    return subscribeVisualEffect("day:request-advance", () => {
+      if (botaoDesabilitado || algumModalAberto()) return;
+      void ProximoDia();
+    });
+  }, [botaoDesabilitado, algumModalAberto, ProximoDia]);
+
   return (
     <div className="flex">
       <button
+        type="button"
+        aria-label={
+          bloqueadoPorDespesas
+            ? "Pague as despesas mensais antes de avançar"
+            : "Avançar para o próximo dia"
+        }
         data-tooltip-id="saldo-tip"
         data-tooltip-content={
           bloqueadoPorDespesas
@@ -350,7 +370,7 @@ export function NextDay() {
         className={`h-[50px] aspect-square rounded-[10px] flex items-center justify-center transition-transform ${
           botaoDesabilitado
             ? "bg-[#ebac75ff] cursor-not-allowed"
-            : "bg-laranja hover:bg-[#E56100] active:scale-95 hover:scale-[1.05]"
+            : "bg-accent hover:bg-accent-hover active:scale-95 hover:scale-[1.05]"
         }`}
         onClick={() => void ProximoDia()}
         disabled={botaoDesabilitado}

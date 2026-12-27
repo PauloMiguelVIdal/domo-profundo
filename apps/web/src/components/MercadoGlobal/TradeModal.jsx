@@ -1,5 +1,6 @@
 // MercadoGlobal/TradeModal.jsx
 import React, { useContext, useState } from 'react';
+import { Coins, Package } from 'lucide-react';
 import { productsCatalog } from '../TablePrice';
 import { useGame } from '../GameContext';
 import { DadosEconomyGlobalContext } from '../../dadosEconomyGlobal';
@@ -85,17 +86,17 @@ export function TradeModal({ produtoId, lado, ctx, onClose }) {
   return (
     <div style={{
       position: 'fixed', inset: 0, background: 'rgba(0,0,0,.85)',
-      display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000,
+      display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 'var(--z-modal)',
     }} onClick={onClose}>
-      <div onClick={e => e.stopPropagation()} style={{
-        background: '#1a0e2e', border: '1px solid rgba(200,122,255,.4)',
+      <div className="font-display" onClick={e => e.stopPropagation()} style={{
+        background: 'rgb(var(--surface-modal-dark))', border: '1px solid rgb(var(--accent-kpi) / 0.4)',
         borderRadius: 16, padding: 20, width: 380, maxWidth: '92vw',
-        color: '#fff', fontFamily: "'Rajdhani',sans-serif",
+        color: 'rgb(var(--text-primary))',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
           <span style={{ fontSize: 26 }}>{produto.icon}</span>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 15, fontWeight: 800 }}>{produto.nome}</div>
+            <div style={{ fontSize: 15, fontWeight: 700 }}>{produto.nome}</div>
             <div style={{ fontSize: 10, color: 'rgba(255,255,255,.4)' }}>
               {lado === 'buy' ? 'Comprar do mercado' : 'Vender ao mercado'}
             </div>
@@ -103,25 +104,25 @@ export function TradeModal({ produtoId, lado, ctx, onClose }) {
         </div>
 
         <div style={{ fontSize: 11, color: 'rgba(255,255,255,.5)', marginBottom: 4 }}>
-          Preço unitário: <strong style={{ color: '#C87AFF' }}>R$ {preco.toLocaleString('pt-BR')}</strong>
+          Preço unitário: <strong style={{ color: 'rgb(var(--accent-kpi))', fontVariantNumeric: 'tabular-nums' }}>R$ {preco.toLocaleString('pt-BR')}</strong>
         </div>
 
         <div style={{ fontSize: 10, color: 'rgba(255,255,255,.4)', marginBottom: 12 }}>
           {lado === 'buy' ? (
-            <>Cabe no estoque: <b style={{ color: '#7aff9a' }}>{maxComprarPorEspaco}</b> · Saldo permite: <b style={{ color: '#7ac8ff' }}>{maxComprarPorSaldo}</b> · Entrega em <b style={{ color: '#FFD700' }}>10 dias</b></>
+            <>Cabe no estoque: <b style={{ color: 'rgb(var(--money-positive))' }}>{maxComprarPorEspaco}</b> · Saldo permite: <b style={{ color: 'rgb(var(--signal-info))' }}>{maxComprarPorSaldo}</b> · Entrega em <b style={{ color: 'rgb(var(--signal-warning))' }}>10 dias</b></>
           ) : (
-            <>Disponível: <b style={{ color: '#7aff9a' }}>{maxVender}</b> · Liquidação em <b style={{ color: '#FFD700' }}>10 dias</b></>
+            <>Disponível: <b style={{ color: 'rgb(var(--money-positive))' }}>{maxVender}</b> · Liquidação em <b style={{ color: 'rgb(var(--signal-warning))' }}>10 dias</b></>
           )}
         </div>
 
         <div style={{
-          background: 'rgba(255,215,0,.08)', border: '1px solid rgba(255,215,0,.25)',
-          borderRadius: 8, padding: '6px 10px', fontSize: 10, color: '#FFD700',
+          background: 'rgb(var(--signal-warning) / 0.08)', border: '1px solid rgb(var(--signal-warning) / 0.25)',
+          borderRadius: 8, padding: '6px 10px', fontSize: 10, color: 'rgb(var(--signal-warning))',
           marginBottom: 12,
         }}>
           {lado === 'buy'
-            ? '💰 Saldo será debitado agora · 📦 Entrega em 10 dias'
-            : '📦 Estoque será debitado agora · 💰 Crédito em 10 dias'}
+            ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}><Coins size={12} aria-hidden="true" />Saldo será debitado agora · <Package size={12} aria-hidden="true" />Entrega em 10 dias</span>
+            : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}><Package size={12} aria-hidden="true" />Estoque será debitado agora · <Coins size={12} aria-hidden="true" />Crédito em 10 dias</span>}
         </div>
 
         <input
@@ -130,8 +131,7 @@ export function TradeModal({ produtoId, lado, ctx, onClose }) {
           style={{
             width: '100%', padding: '10px 14px', borderRadius: 8,
             background: 'rgba(0,0,0,.35)', border: '1px solid rgba(255,255,255,.15)',
-            color: '#fff', fontSize: 16, fontWeight: 800, marginBottom: 12, outline: 'none',
-            fontFamily: 'inherit',
+            color: 'rgb(var(--text-primary))', fontSize: 16, fontWeight: 700, marginBottom: 12, outline: 'none',
           }}
         />
 
@@ -139,8 +139,8 @@ export function TradeModal({ produtoId, lado, ctx, onClose }) {
           background: 'rgba(0,0,0,.3)', borderRadius: 8, padding: 12,
           marginBottom: 14, textAlign: 'center',
         }}>
-          <div style={{ fontSize: 9, color: 'rgba(255,255,255,.4)' }}>VALOR TOTAL</div>
-          <div style={{ fontSize: 22, fontWeight: 900, color: lado === 'buy' ? '#7ac8ff' : '#7aff9a' }}>
+          <div style={{ fontSize: 10, color: 'rgba(255,255,255,.4)' }}>VALOR TOTAL</div>
+          <div style={{ fontSize: 22, fontWeight: 700, color: lado === 'buy' ? 'rgb(var(--signal-info))' : 'rgb(var(--money-positive))' }}>
             R$ {valorTotal.toLocaleString('pt-BR')}
           </div>
         </div>
@@ -148,7 +148,7 @@ export function TradeModal({ produtoId, lado, ctx, onClose }) {
         {erroServidor && (
           <div style={{
             background: 'rgba(255,80,80,.12)', border: '1px solid rgba(255,80,80,.4)',
-            borderRadius: 8, padding: '6px 10px', fontSize: 10, color: '#ff9090',
+            borderRadius: 8, padding: '6px 10px', fontSize: 10, color: 'rgb(var(--money-negative-soft))',
             marginBottom: 12,
           }}>
             {erroServidor}
@@ -160,17 +160,16 @@ export function TradeModal({ produtoId, lado, ctx, onClose }) {
             flex: 1, padding: 10, borderRadius: 8,
             background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.1)',
             color: 'rgba(255,255,255,.6)', fontSize: 12, fontWeight: 700, cursor: 'pointer',
-            fontFamily: 'inherit',
           }}>Cancelar</button>
           <button
             onClick={() => void confirmar()}
             disabled={qtd > max || qtd < 1 || max === 0 || placeMarketOrderMutation.isPending}
             style={{
               flex: 2, padding: 10, borderRadius: 8,
-              background: lado === 'buy' ? 'rgba(122,200,255,.3)' : 'rgba(122,255,154,.3)',
-              border: `1px solid ${lado === 'buy' ? '#7ac8ff' : '#7aff9a'}`,
-              color: lado === 'buy' ? '#7ac8ff' : '#7aff9a',
-              fontSize: 12, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit',
+              background: lado === 'buy' ? 'rgb(var(--signal-info) / 0.3)' : 'rgb(var(--money-positive) / 0.3)',
+              border: `1px solid ${lado === 'buy' ? 'rgb(var(--signal-info))' : 'rgb(var(--money-positive))'}`,
+              color: lado === 'buy' ? 'rgb(var(--signal-info))' : 'rgb(var(--money-positive))',
+              fontSize: 12, fontWeight: 700, cursor: 'pointer',
               opacity: (qtd > max || qtd < 1 || max === 0 || placeMarketOrderMutation.isPending) ? 0.4 : 1,
             }}
           >Confirmar {lado === 'buy' ? 'compra' : 'venda'}</button>

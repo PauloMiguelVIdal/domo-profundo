@@ -1,16 +1,28 @@
 import React, { useState, useContext } from 'react';
-import { ChevronLeft, ChevronRight, DollarSign, Calendar, CreditCard, AlertCircle } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Calendar, ChevronLeft, ChevronRight, Clock, CreditCard, DollarSign } from 'lucide-react';
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import { DEFAULT_NEW_GAME_CONFIG } from "../config/newGameConfig";
 import { useCentralStore } from "../stores/useCentralStore";
+import {
+  selectIsBackendBootstrapping,
+  selectIsBackendOnline,
+  useUiStore,
+} from "../stores/uiStore";
+import { usePayLoanInstallmentMutation } from "../hooks/useGameApi";
+import { applyAuthoritativeSaveToLegacyStores } from "../lib/stateAdapter";
 
 
 const LoanCarousel = () => {
   // const { dados } = useContext(CentraldeDadosContext);
-  const { economiaSetores, atualizarEco } = useContext(DadosEconomyGlobalContext);
+  const { economiaSetores, setEconomiaSetores, atualizarEco } = useContext(DadosEconomyGlobalContext);
   
   const [currentIndex, setCurrentIndex] = useState(0);
   const dia              = useCentralStore((s) => s.dia);
+  const atualizarDados   = useCentralStore((s) => s.atualizarDados);
+  const activeSaveId     = useUiStore((s) => s.activeSaveId);
+  const isBackendOnline  = useUiStore(selectIsBackendOnline);
+  const isBackendBootstrapping = useUiStore(selectIsBackendBootstrapping);
+  const payInstallmentMutation = usePayLoanInstallmentMutation();
   const diaAtualJogo = dia || DEFAULT_NEW_GAME_CONFIG.initialDay;
   const saldoAtual = economiaSetores?.saldo ?? 0;
   const contratosBancos = economiaSetores?.contratosBancos || [];
@@ -34,9 +46,33 @@ const LoanCarousel = () => {
     setCurrentIndex((prev) => (prev === contratosComEmprestimos.length - 1 ? 0 : prev + 1));
   };
 
-  const handlePayInstallment = (contratoIndex) => {
+  const handlePayInstallment = async (contratoIndex) => {
     const activeLoan = activeLoans[contratoIndex];
-    if (!activeLoan) return;
+    if (!activeLoan || isBackendBootstrapping) return;
+
+    if (isBackendOnline && activeSaveId && activeLoan.serverLoanId) {
+      if (payInstallmentMutation.isPending) return;
+      try {
+        const res = await payInstallmentMutation.mutateAsync({
+          saveId: activeSaveId,
+          loanId: activeLoan.serverLoanId,
+        });
+        applyAuthoritativeSaveToLegacyStores(res.save, {
+          updateCentralStore: (updater) => {
+            useCentralStore.setState(updater);
+          },
+          setEconomiaSetores,
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Erro ao pagar parcela do empréstimo.";
+        atualizarDados("modalAlert", {
+          estadoModal: true,
+          head: "Pagamento recusado",
+          content: message,
+        });
+      }
+      return;
+    }
 
     const valorParcela = activeLoan.valorParcela ?? 0;
     const vencimento = activeLoan.proximoVencimento;
@@ -48,25 +84,18 @@ const LoanCarousel = () => {
     const novoSaldo = saldoAtual - valorParcela;
     atualizarEco("saldo", novoSaldo);
 
-        atualizarEco("despesasEmprestimo", {
-          ...economiaSetores.despesas,
-          diaPagarDespesas: true,
-          despesasPagas: true,
-          proximoPagamento: "30",
-        });
-
-
     const parcelaAntes = activeLoan.parcelaAtual || 1;
     const novoSaldoDevedor = Math.max(
       0,
       (activeLoan.saldoDevedor ?? activeLoan.totalComJuros) - valorParcela
     );
 
+    const nextActiveLoans = { ...activeLoans };
+
     // Se foi a última parcela, quita o empréstimo
     if (parcelaAntes >= activeLoan.parcelas) {
-      const novosLoans = { ...activeLoans };
-      delete novosLoans[contratoIndex];
-      atualizarEco("activeLoans", novosLoans);
+      delete nextActiveLoans[contratoIndex];
+      atualizarEco("activeLoans", nextActiveLoans);
 
       // Restaura o limite disponível respeitando atualizações de limite do contrato
       const limiteContrato = contratosBancos[contratoIndex]?.limiteEmprestimo;
@@ -77,22 +106,30 @@ const LoanCarousel = () => {
       });
     } else {
       // Atualiza para próxima parcela
-      atualizarEco("activeLoans", {
-        ...activeLoans,
-        [contratoIndex]: {
-          ...activeLoan,
-          parcelaAtual: parcelaAntes + 1,
-          saldoDevedor: novoSaldoDevedor,
-          proximoVencimento: vencimento + 30,
-        },
-      });
+      nextActiveLoans[contratoIndex] = {
+        ...activeLoan,
+        parcelaAtual: parcelaAntes + 1,
+        saldoDevedor: novoSaldoDevedor,
+        proximoVencimento: vencimento + 30,
+      };
+      atualizarEco("activeLoans", nextActiveLoans);
     }
+
+    const hasOtherOverdueLoans = Object.values(nextActiveLoans).some(
+      (loan) => loan && diaAtualJogo >= loan.proximoVencimento
+    );
+    atualizarEco("despesasEmprestimo", {
+      ...(economiaSetores.despesasEmprestimo || {}),
+      diaPagarDespesas: hasOtherOverdueLoans,
+      despesasPagas: !hasOtherOverdueLoans,
+      proximoPagamento: "30",
+    });
   };
 
   // Se não há empréstimos ativos
   if (contratosComEmprestimos.length === 0) {
     return (
-      <div className="w-full bg-gradient-to-br from-[#290064] to-[#350973] rounded-3xl min-h-[220px] p-6 flex items-center justify-center shadow-2xl">
+      <div className="w-full bg-gradient-to-br from-[#290064] to-surface-panel rounded-3xl min-h-[220px] p-6 flex items-center justify-center shadow-2xl">
         <div className="text-center">
           <div className="flex justify-center mb-3">
             <div className="p-3 rounded-full bg-white/10">
@@ -156,15 +193,17 @@ const {
 
         {/* Alerta de atraso */}
         {isAtrasado && (
-          <div className="absolute top-2 left-1/2 -translate-x-1/2 bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full animate-pulse z-10">
-            ⚠️ ATRASADO
+          <div className="absolute top-2 left-1/2 -translate-x-1/2 bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full animate-pulse z-10 inline-flex items-center gap-1">
+            <AlertTriangle size={12} aria-hidden="true" />
+            ATRASADO
           </div>
         )}
 
         {/* Alerta de vencimento próximo */}
         {isProximoVencimento && !isAtrasado && (
-          <div className="absolute top-2 left-1/2 -translate-x-1/2 bg-yellow-500 text-gray-900 text-xs font-bold px-3 py-1 rounded-full animate-pulse z-10">
-            ⏰ VENCE EM BREVE
+          <div className="absolute top-2 left-1/2 -translate-x-1/2 bg-signal-warning text-surface-deep text-xs font-bold px-3 py-1 rounded-full animate-pulse z-10 inline-flex items-center gap-1">
+            <Clock size={12} aria-hidden="true" />
+            VENCE EM BREVE
           </div>
         )}
 
@@ -201,7 +240,7 @@ const {
           <div className="flex-1 flex flex-col justify-center mt-2">
             <div className="bg-white/10 backdrop-blur-md rounded-xl p-4">
               <p className="text-white/70 text-xs mb-1">Próxima parcela</p>
-              <p className="text-3xl font-bold text-white mb-3">
+              <p className="text-3xl font-bold text-white mb-3 tabular-nums">
                 R$ {currentLoan.valorParcela.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
               </p>
               
@@ -225,7 +264,7 @@ const {
 
                 <div className="flex justify-between items-center text-xs pb-2 border-b border-white/20">
                   <span className="text-white/80">Saldo devedor:</span>
-                  <span className="font-semibold text-white">
+                  <span className="font-semibold text-white tabular-nums">
                     R$ {currentLoan.saldoDevedor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
@@ -233,10 +272,10 @@ const {
 
               <button
                 onClick={() => handlePayInstallment(currentContratoIndex)}
-                disabled={!podeAbrirPagamento()}
+                disabled={!podeAbrirPagamento() || payInstallmentMutation.isPending || isBackendBootstrapping}
                 className={`w-full py-2.5 rounded-lg font-semibold transition-all duration-300 flex items-center justify-center gap-2 text-sm ${
                   podeAbrirPagamento()
-                    ? 'bg-white text-gray-800 hover:scale-[1.02] hover:shadow-lg'
+                    ? 'bg-accent text-fg-primary hover:bg-accent-hover hover:scale-[1.02] hover:shadow-lg'
                     : 'bg-white/20 text-white/50 cursor-not-allowed'
                 }`}
               >

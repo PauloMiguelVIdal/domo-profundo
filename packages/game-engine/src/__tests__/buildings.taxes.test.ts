@@ -7,6 +7,7 @@ import {
   calculateTotalPatrimonioCents,
   createInitialGameState,
   DomainError,
+  multiplyBps,
   payMonthlyExpenses,
   processDailyBuildingFinances,
   reaisToCents,
@@ -101,5 +102,101 @@ describe("buildings, synergies, divestment, and taxes", () => {
     const paid = payMonthlyExpenses(fin.nextState);
     expect(paid.monthlyExpensesPaid).toBe(true);
     expect(paid.monthlyExpensesDueCents).toBe(0n);
+  });
+
+  it("does not multiply post-270 monthly revenue tax across multiple buildings in the same sector", () => {
+    const profitableInAgri = BUILDINGS_CATALOG.filter(
+      (b) => b.sector === "agricultura" && BigInt(b.dailyUnitRevenueCents) > 0n && b.revenueTaxBps > 0
+    );
+    expect(profitableInAgri.length).toBeGreaterThanOrEqual(2);
+    const b1 = profitableInAgri[0]!;
+    const b2 = profitableInAgri[1]!;
+
+    let state = {
+      ...createInitialGameState({ initialDay: 271, initialBalanceCents: 0n }),
+      buildings: { [b1.id]: 1, [b2.id]: 1 },
+    };
+
+    const rng = createSeededRng(1);
+    for (let day = 271; day <= 300; day++) {
+      state = processDailyBuildingFinances({ ...state, day }, rng).nextState;
+    }
+
+    const computeBuilding = (b: typeof b1) => {
+      const syn = calculateBuildingSynergyModifiers(state, b.id);
+      const boostBps = Math.round((100 + syn.revenueBoostPct) * 100);
+      const redBps = Math.round((100 - syn.costReductionPct) * 100);
+      const dailyRev = multiplyBps(BigInt(b.dailyUnitRevenueCents), boostBps);
+      const fixedTax = multiplyBps(BigInt(b.monthlyFixedTaxCents), redBps);
+      const taxRateBps = Math.round((b.revenueTaxBps * redBps) / 10_000);
+      const dailyRevTax = multiplyBps(dailyRev, taxRateBps);
+      return { dailyRev, fixedTax, taxRateBps, dailyRevTax };
+    };
+
+    const c1 = computeBuilding(b1);
+    const c2 = computeBuilding(b2);
+    const expectedMonthly = c1.fixedTax + c2.fixedTax + 30n * (c1.dailyRevTax + c2.dailyRevTax);
+    const sector30dRev = 30n * (c1.dailyRev + c2.dailyRev);
+    const oldBuggyOvercharge =
+      c1.fixedTax +
+      c2.fixedTax +
+      multiplyBps(sector30dRev, c1.taxRateBps) +
+      multiplyBps(sector30dRev, c2.taxRateBps);
+
+    const diff =
+      state.monthlyExpensesDueCents > expectedMonthly
+        ? state.monthlyExpensesDueCents - expectedMonthly
+        : expectedMonthly - state.monthlyExpensesDueCents;
+    expect(diff).toBeLessThanOrEqual(1n);
+    expect(state.monthlyExpensesDueCents).toBeLessThan(oldBuggyOvercharge);
+  });
+
+  it("handles negative-revenue R&D buildings alongside profitable ones in the same sector", () => {
+    const rdBuilding = BUILDINGS_CATALOG.find((b) => BigInt(b.dailyUnitRevenueCents) < 0n);
+    expect(rdBuilding).toBeDefined();
+    if (!rdBuilding) return;
+
+    const profitableSameSector = BUILDINGS_CATALOG.find(
+      (b) =>
+        b.sector === rdBuilding.sector &&
+        BigInt(b.dailyUnitRevenueCents) > 0n &&
+        b.revenueTaxBps > 0
+    );
+    expect(profitableSameSector).toBeDefined();
+    if (!profitableSameSector) return;
+
+    let state = {
+      ...createInitialGameState({ initialDay: 271, initialBalanceCents: 0n }),
+      buildings: { [rdBuilding.id]: 1, [profitableSameSector.id]: 1 },
+    };
+
+    const rng = createSeededRng(2);
+    for (let day = 271; day <= 300; day++) {
+      state = processDailyBuildingFinances({ ...state, day }, rng).nextState;
+    }
+
+    const synRd = calculateBuildingSynergyModifiers(state, rdBuilding.id);
+    const synProf = calculateBuildingSynergyModifiers(state, profitableSameSector.id);
+    const redRd = Math.round((100 - synRd.costReductionPct) * 100);
+    const redProf = Math.round((100 - synProf.costReductionPct) * 100);
+    const boostProf = Math.round((100 + synProf.revenueBoostPct) * 100);
+    const fixedRd = multiplyBps(BigInt(rdBuilding.monthlyFixedTaxCents), redRd);
+    const fixedProf = multiplyBps(BigInt(profitableSameSector.monthlyFixedTaxCents), redProf);
+    const dailyProfRev = multiplyBps(BigInt(profitableSameSector.dailyUnitRevenueCents), boostProf);
+    const rateProf = Math.round((profitableSameSector.revenueTaxBps * redProf) / 10_000);
+    const expectedRevTax = multiplyBps(
+      state.sectors[rdBuilding.sector].monthlyRevenueCents > 0n
+        ? state.sectors[rdBuilding.sector].monthlyRevenueCents
+        : 0n,
+      rateProf
+    );
+
+    expect(dailyProfRev).toBeGreaterThan(0n);
+    const expectedTotal = fixedRd + fixedProf + expectedRevTax;
+    const diff =
+      state.monthlyExpensesDueCents > expectedTotal
+        ? state.monthlyExpensesDueCents - expectedTotal
+        : expectedTotal - state.monthlyExpensesDueCents;
+    expect(diff).toBeLessThanOrEqual(1n);
   });
 });

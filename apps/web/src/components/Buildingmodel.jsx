@@ -92,16 +92,22 @@ class ModelErrorBoundary extends Component {
 // ─────────────────────────────────────────────────────────────
 //  Fallback visual
 // ─────────────────────────────────────────────────────────────
-export function ModeloFallback({ cor = '#888888' }) {
+export function ModeloFallback({ cor = '#888888', dimmed = false }) {
+  const finalCor = useMemo(() => {
+    const c = new THREE.Color(cor)
+    if (dimmed) c.multiplyScalar(0.42)
+    return c
+  }, [cor, dimmed])
+  const baseCor = dimmed ? '#6b6352' : '#d4c4a0'
   return (
     <group>
       <mesh position={[0, 0.09, 0]} castShadow>
         <boxGeometry args={[0.28, 0.18, 0.28]} />
-        <meshStandardMaterial color="#d4c4a0" roughness={0.8} />
+        <meshStandardMaterial color={baseCor} roughness={0.8} />
       </mesh>
       <mesh position={[0, 0.24, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
         <coneGeometry args={[0.22, 0.16, 4]} />
-        <meshStandardMaterial color={cor} roughness={0.7} />
+        <meshStandardMaterial color={finalCor} roughness={0.7} />
       </mesh>
     </group>
   )
@@ -110,7 +116,7 @@ export function ModeloFallback({ cor = '#888888' }) {
 // ─────────────────────────────────────────────────────────────
 //  Loader COM colormap
 // ─────────────────────────────────────────────────────────────
-function ModeloComColormap({ glbPath, colormap, escalaVec, posY, rotacao, rotacaoCorrecao, corTint }) {
+function ModeloComColormap({ glbPath, colormap, escalaVec, posY, rotacao, rotacaoCorrecao, corTint, dimmed = false }) {
   const { scene } = useGLTF(glbPath)
   const textura   = useTexture(colormap)
 
@@ -127,6 +133,7 @@ function ModeloComColormap({ glbPath, colormap, escalaVec, posY, rotacao, rotaca
       mat.roughness   = 0.85
       mat.metalness   = 0.05
       mat.color       = corTint ? new THREE.Color(...corTint) : new THREE.Color(1, 1, 1)
+      mat.userData.__origColor = mat.color.clone()
       mat.needsUpdate = true
       node.material   = mat
       node.castShadow = true
@@ -134,6 +141,14 @@ function ModeloComColormap({ glbPath, colormap, escalaVec, posY, rotacao, rotaca
     })
     return clone
   }, [scene, textura, corTint])
+
+  useEffect(() => {
+    clonado.traverse(node => {
+      if (!node.isMesh || !node.material?.userData?.__origColor) return
+      node.material.color.copy(node.material.userData.__origColor).multiplyScalar(dimmed ? 0.38 : 1)
+      node.material.needsUpdate = true
+    })
+  }, [clonado, dimmed])
 
   return (
     <primitive
@@ -152,7 +167,7 @@ function ModeloComColormap({ glbPath, colormap, escalaVec, posY, rotacao, rotaca
 // ─────────────────────────────────────────────────────────────
 //  Loader SEM colormap
 // ─────────────────────────────────────────────────────────────
-function ModeloSemColormap({ glbPath, escalaVec, posY, rotacao, rotacaoCorrecao, corTint }) {
+function ModeloSemColormap({ glbPath, escalaVec, posY, rotacao, rotacaoCorrecao, corTint, dimmed = false }) {
   const { scene } = useGLTF(glbPath)
 
   const clonado = useMemo(() => {
@@ -162,14 +177,25 @@ function ModeloSemColormap({ glbPath, escalaVec, posY, rotacao, rotacaoCorrecao,
       const mat = node.material.clone()
       if (corTint) {
         mat.color       = new THREE.Color(...corTint)
-        mat.needsUpdate = true
       }
+      if (mat.color) {
+        mat.userData.__origColor = mat.color.clone()
+      }
+      mat.needsUpdate    = true
       node.material      = mat
       node.castShadow    = true
       node.receiveShadow = true
     })
     return clone
   }, [scene, corTint])
+
+  useEffect(() => {
+    clonado.traverse(node => {
+      if (!node.isMesh || !node.material?.userData?.__origColor) return
+      node.material.color.copy(node.material.userData.__origColor).multiplyScalar(dimmed ? 0.38 : 1)
+      node.material.needsUpdate = true
+    })
+  }, [clonado, dimmed])
 
   return (
     <primitive
@@ -188,10 +214,10 @@ function ModeloSemColormap({ glbPath, escalaVec, posY, rotacao, rotacaoCorrecao,
 // ─────────────────────────────────────────────────────────────
 //  Loader interno
 // ─────────────────────────────────────────────────────────────
-function ModeloLoader({ config, corFallback }) {
+function ModeloLoader({ config, corFallback, dimmed = false }) {
   const { path, status } = useResolverCaminho(config?.glbPath ?? null)
 
-  const fallbackEl = <ModeloFallback cor={corFallback} />
+  const fallbackEl = <ModeloFallback cor={corFallback} dimmed={dimmed} />
 
   if (!config?.glbPath) return fallbackEl
   if (status === 'loading') return fallbackEl
@@ -209,6 +235,7 @@ function ModeloLoader({ config, corFallback }) {
             rotacao={config.rotacao}
             rotacaoCorrecao={config.rotacaoCorrecao} // 👈 AQUI
             corTint={config.corTint}
+            dimmed={dimmed}
           />
         ) : (
           <ModeloSemColormap
@@ -218,6 +245,7 @@ function ModeloLoader({ config, corFallback }) {
             rotacao={config.rotacao}
             rotacaoCorrecao={config.rotacaoCorrecao} // 👈 AQUI
             corTint={config.corTint}
+            dimmed={dimmed}
           />
         )}
       </React.Suspense>
@@ -235,7 +263,7 @@ function ModeloLoader({ config, corFallback }) {
 //    _overrideModeloId → ID numérico direto de MODELOS
 //                        (satélites de cluster)
 // ─────────────────────────────────────────────────────────────
-export function BuildingModel({ nomeEdificio, corFallback = '#888888', posicaoBase = [0, 0, 0], _overrideConfig = null, _overrideModeloId = null }) {
+export function BuildingModel({ nomeEdificio, corFallback = '#888888', posicaoBase = [0, 0, 0], _overrideConfig = null, _overrideModeloId = null, dimmed = false }) {
   const config = _overrideConfig
     ?? (_overrideModeloId != null ? resolverModelo(null, _overrideModeloId) : null)
     ?? resolverModelo(nomeEdificio)
@@ -245,7 +273,7 @@ export function BuildingModel({ nomeEdificio, corFallback = '#888888', posicaoBa
   if (config?.tipo === 'simples') {
     return (
       <group position={posicaoBase}>
-        <ModeloLoader config={config} corFallback={corFallback} />
+        <ModeloLoader config={config} corFallback={corFallback} dimmed={dimmed} />
       </group>
     )
   }
@@ -261,7 +289,7 @@ export function BuildingModel({ nomeEdificio, corFallback = '#888888', posicaoBa
             rotation={[0, parte.rotacaoExtra ?? 0, 0]}
             scale={parte.escalaVec.map(v => v * (parte.escalaExtra ?? 1))}
           >
-            <ModeloLoader config={parte} corFallback={corFallback} />
+            <ModeloLoader config={parte} corFallback={corFallback} dimmed={dimmed} />
           </group>
         ))}
       </group>
@@ -271,7 +299,7 @@ export function BuildingModel({ nomeEdificio, corFallback = '#888888', posicaoBa
   // Config inválida ou tipo desconhecido → fallback
   return (
     <group position={posicaoBase}>
-      <ModeloFallback cor={corFallback} />
+      <ModeloFallback cor={corFallback} dimmed={dimmed} />
     </group>
   )
 }

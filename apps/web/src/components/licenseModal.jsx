@@ -1,4 +1,5 @@
 import React, { useContext, useState, useMemo, useEffect } from "react";
+import { Check, CheckCircle2, Lock, Unlock } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCentralStore, EDIFICIOS_FINAIS_DINAMICOS_INICIAL } from "../stores/useCentralStore";
 import { useUiStore } from "../stores/uiStore";
@@ -12,15 +13,9 @@ import DolarImg from "../../public/outrasImagens/simbolo-do-dolar.png";
 import licencaImg from "../../public/outrasImagens/licença.png";
 import upInterpriseAudio from "../../public/sounds/upInterpriseAudio.mp3";
 import useSound from "use-sound";
+import { SETORES_LISTA } from "../theme/setores";
 
-const SETORES_INFO = [
-  { id: "agricultura", cor1: "#003816", cor2: "#1A5E2A", cor3: "#0C9123", cor4: "#4CAF50" },
-  { id: "tecnologia", cor1: "#A64B00", cor2: "#D45A00", cor3: "#FF6F00", cor4: "#FF8C42" },
-  { id: "industria", cor1: "#1A1A1A", cor2: "#4D4D4D", cor3: "#808080", cor4: "#B3B3B3" },
-  { id: "comercio", cor1: "#660000", cor2: "#A31919", cor3: "#E60000", cor4: "#FF4D4D" },
-  { id: "imobiliario", cor1: "#000066", cor2: "#1A1A8C", cor3: "#3333CC", cor4: "#6666FF" },
-  { id: "energia", cor1: "#665200", cor2: "#A37F19", cor3: "#E6B800", cor4: "#FFD966" },
-];
+const SETORES_INFO = SETORES_LISTA;
 
 const SETORES_IDS = ["agricultura", "tecnologia", "comercio", "industria", "imobiliario", "energia"];
 
@@ -129,7 +124,7 @@ export const LicenseModal = ({ setor, nomeLicença, index }) => {
 
       const existeNoDinamico = !!edificiosFinais[setor]?.edificios?.[idx];
       if (!existeNoDinamico) {
-        console.warn(`⚠️ Índice ${idx} (${nomeEd}) não existe no array dinâmico de ${setor}`);
+        console.warn(`Índice ${idx} (${nomeEd}) não existe no array dinâmico de ${setor}`);
         return;
       }
       atualizarEdificio(setor, idx, { licençaLiberado: { liberado: true } });
@@ -325,8 +320,8 @@ export const LicenseModal = ({ setor, nomeLicença, index }) => {
     if (analise.jaTemEdificio) {
       return (
         <div style={{ marginTop: 6, borderRadius: 10, padding: "5px 8px", background: "rgba(122,255,154,.08)", border: "1px solid rgba(122,255,154,.2)", display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
-          <span style={{ fontSize: 10 }}>✅</span>
-          <span style={{ fontSize: 9, fontWeight: 700, color: "#7aff9a", letterSpacing: ".06em", textTransform: "uppercase" }}>Já possui</span>
+          <CheckCircle2 size={10} aria-hidden="true" />
+          <span style={{ fontSize: 10, fontWeight: 700, color: "rgb(var(--money-positive))", letterSpacing: ".06em", textTransform: "uppercase" }}>Já possui</span>
         </div>
       );
     }
@@ -335,11 +330,11 @@ export const LicenseModal = ({ setor, nomeLicença, index }) => {
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "5px 8px", background: analise.podePagar ? `${setorInfo.cor3}18` : "rgba(255,96,96,.08)", borderBottom: analise.licencasFaltando.length > 0 ? "1px solid rgba(255,255,255,.06)" : "none" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
             <img src={DolarImg} style={{ height: 10, opacity: 0.7 }} alt="" />
-            <span style={{ fontSize: 8.5, fontWeight: 700, color: "rgba(255,255,255,.5)", textTransform: "uppercase", letterSpacing: ".08em" }}>Investimento</span>
+            <span style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,.5)", textTransform: "uppercase", letterSpacing: ".08em" }}>Investimento</span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-            <div style={{ width: 5, height: 5, borderRadius: "50%", background: analise.podePagar ? "#7aff9a" : "#ff6060", boxShadow: `0 0 4px ${analise.podePagar ? "#7aff9a" : "#ff6060"}` }} />
-            <span style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: 13, fontWeight: 800, color: analise.podePagar ? "#7aff9a" : "#ff9090" }}>
+            <div style={{ width: 5, height: 5, borderRadius: "50%", background: analise.podePagar ? "rgb(var(--money-positive))" : "#ff6060", boxShadow: `0 0 4px ${analise.podePagar ? "rgb(var(--money-positive))" : "#ff6060"}` }} />
+            <span className="font-display" style={{ fontSize: 13, fontWeight: 700, color: analise.podePagar ? "rgb(var(--money-positive))" : "rgb(var(--money-negative-soft))" }}>
               {formatarNumero(analise.custoTotal)}
             </span>
           </div>
@@ -348,18 +343,18 @@ export const LicenseModal = ({ setor, nomeLicença, index }) => {
           <div style={{ padding: "4px 6px", display: "flex", flexDirection: "column", gap: 3 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 1 }}>
               <img src={licencaImg} style={{ height: 9, opacity: 0.6 }} alt="" />
-              <span style={{ fontSize: 7.5, fontWeight: 700, color: "#FFD966AA", letterSpacing: ".1em", textTransform: "uppercase" }}>Licenças necessárias</span>
+              <span style={{ fontSize: 10, fontWeight: 700, color: "#FFD966AA", letterSpacing: ".1em", textTransform: "uppercase" }}>Licenças necessárias</span>
             </div>
             {analise.licencasFaltando.map((lic, li) => {
               const setorLicInfo = SETORES_INFO.find((s) => s.id === lic.setorLicenca);
               return (
                 <div key={li} style={{ display: "flex", alignItems: "center", gap: 5, background: "rgba(255,217,102,.07)", borderRadius: 6, padding: "3px 6px", border: "1px solid rgba(255,217,102,.15)" }}>
                   <div style={{ width: 8, height: 8, borderRadius: 2, flexShrink: 0, background: setorLicInfo?.cor3 || "#FFD966", border: `1px solid ${setorLicInfo?.cor4 || "#FFD966"}55` }} />
-                  <span style={{ fontSize: 8, color: "rgba(255,255,255,.6)", fontFamily: "'Rajdhani', sans-serif", flex: 1, lineHeight: 1.2 }}>
+                  <span className="font-display" style={{ fontSize: 10, color: "rgba(255,255,255,.6)", flex: 1, lineHeight: 1.2 }}>
                     {lic.licencaNome}<br />
-                    <span style={{ fontSize: 7, color: "rgba(255,255,255,.3)", textTransform: "uppercase", letterSpacing: ".05em" }}>{lic.setorLicenca}</span>
+                    <span style={{ fontSize: 10, color: "rgba(255,255,255,.3)", textTransform: "uppercase", letterSpacing: ".05em" }}>{lic.setorLicenca}</span>
                   </span>
-                  <span style={{ fontSize: 9, fontWeight: 700, color: "#FFD966", fontFamily: "'Rajdhani', sans-serif", flexShrink: 0 }}>{formatarNumero(lic.valor)}</span>
+                  <span className="font-display" style={{ fontSize: 10, fontWeight: 700, color: "#FFD966", flexShrink: 0 }}>{formatarNumero(lic.valor)}</span>
                 </div>
               );
             })}
@@ -439,25 +434,25 @@ export const LicenseModal = ({ setor, nomeLicença, index }) => {
           </div>
           <div style={{ flex: 1 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <h2 style={{ color: "#fff", fontSize: 18, fontWeight: 800, fontFamily: "'Rajdhani', sans-serif", letterSpacing: ".04em", textTransform: "uppercase" }}>{nomeLicença}</h2>
-              <span style={{ background: jaComprado ? setorInfo.cor3 : setorInfo.cor4, color: "#fff", fontSize: 10, fontWeight: 700, padding: "2px 9px", borderRadius: 20, letterSpacing: ".08em", textTransform: "uppercase" }}>
-                {jaComprado ? "✓ Desbloqueado" : `${qtdCards} edifício${qtdCards !== 1 ? "s" : ""}`}
+              <h2 className="font-display" style={{ color: "rgb(var(--text-primary))", fontSize: 18, fontWeight: 700, letterSpacing: ".04em", textTransform: "uppercase" }}>{nomeLicença}</h2>
+              <span style={{ background: jaComprado ? setorInfo.cor3 : setorInfo.cor4, color: "rgb(var(--text-primary))", fontSize: 10, fontWeight: 700, padding: "2px 9px", borderRadius: 20, letterSpacing: ".08em", textTransform: "uppercase" }}>
+                {jaComprado ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Check size={10} aria-hidden="true" />Desbloqueado</span> : `${qtdCards} edifício${qtdCards !== 1 ? "s" : ""}`}
               </span>
             </div>
-            <p style={{ color: `${setorInfo.cor4}CC`, fontSize: 11, fontFamily: "'Rajdhani', sans-serif", letterSpacing: ".06em", marginTop: 2 }}>
+            <p className="font-display" style={{ color: `${setorInfo.cor4}CC`, fontSize: 11, letterSpacing: ".06em", marginTop: 2 }}>
               {jaComprado ? "Todos os edifícios desta licença estão ativos" : "Compre para desbloquear os edifícios abaixo"}
             </p>
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6, flexShrink: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 6, background: "rgba(0,0,0,.25)", borderRadius: 8, padding: "4px 10px" }}>
               <img src={DolarImg} style={{ height: 14 }} alt="" />
-              <span style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: 15, fontWeight: 700, color: jaComprado ? setorInfo.cor4 : podeComprar ? "#fff" : "#ff9090" }}>
+              <span className="font-display" style={{ fontSize: 15, fontWeight: 700, color: jaComprado ? setorInfo.cor4 : podeComprar ? "rgb(var(--text-primary))" : "rgb(var(--money-negative-soft))" }}>
                 {jaComprado ? "Pago" : formatarNumero(valorLicenca)}
               </span>
             </div>
-            <button onClick={comprarLicença} disabled={jaComprado || !podeComprar}
-              style={{ padding: "7px 20px", borderRadius: 10, border: "none", fontFamily: "'Rajdhani', sans-serif", fontSize: 13, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", cursor: jaComprado || !podeComprar ? "not-allowed" : "pointer", background: jaComprado ? `${setorInfo.cor3}88` : podeComprar ? `linear-gradient(135deg, ${setorInfo.cor3}, ${setorInfo.cor4})` : "rgba(255,255,255,.1)", color: jaComprado ? setorInfo.cor4 : podeComprar ? "#fff" : "rgba(255,255,255,.3)", transition: "all .2s", opacity: !podeComprar && !jaComprado ? 0.5 : 1 }}>
-              {jaComprado ? "✓ Comprado" : podeComprar ? "Comprar licença" : "Saldo insuficiente"}
+            <button className="font-display" onClick={comprarLicença} disabled={jaComprado || !podeComprar}
+              style={{ padding: "7px 20px", borderRadius: 10, border: "none", fontSize: 13, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", cursor: jaComprado || !podeComprar ? "not-allowed" : "pointer", background: jaComprado ? `${setorInfo.cor3}88` : podeComprar ? `linear-gradient(135deg, ${setorInfo.cor3}, ${setorInfo.cor4})` : "rgba(255,255,255,.1)", color: jaComprado ? setorInfo.cor4 : podeComprar ? "rgb(var(--text-primary))" : "rgba(255,255,255,.3)", transition: "all .2s", opacity: !podeComprar && !jaComprado ? 0.5 : 1 }}>
+              {jaComprado ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Check size={12} aria-hidden="true" />Comprado</span> : podeComprar ? "Comprar licença" : "Saldo insuficiente"}
             </button>
           </div>
         </div>
@@ -469,14 +464,14 @@ export const LicenseModal = ({ setor, nomeLicença, index }) => {
             {!jaComprado && <div style={{ position: "absolute", inset: 0, zIndex: 2, background: `linear-gradient(180deg, transparent 0%, ${setorInfo.cor1}22 100%)`, borderRadius: "0 0 0 20px", pointerEvents: "none" }} />}
             {!jaComprado && (
               <div style={{ position: "absolute", top: 10, left: 12, background: "rgba(0,0,0,.55)", backdropFilter: "blur(2px)", borderRadius: 8, padding: "3px 10px", display: "flex", alignItems: "center", gap: 5, zIndex: 10 }}>
-                <span style={{ fontSize: 12 }}>🔒</span>
+                <Lock size={12} aria-hidden="true" />
                 <span style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,.6)", letterSpacing: ".1em", textTransform: "uppercase" }}>Bloqueado</span>
               </div>
             )}
             {jaComprado && (
               <div style={{ position: "absolute", top: 10, left: 12, background: `${setorInfo.cor3}CC`, borderRadius: 8, padding: "3px 10px", display: "flex", alignItems: "center", gap: 5, zIndex: 10 }}>
-                <span style={{ fontSize: 12 }}>🔓</span>
-                <span style={{ fontSize: 10, fontWeight: 700, color: "#fff", letterSpacing: ".1em", textTransform: "uppercase" }}>Desbloqueado</span>
+                <Unlock size={12} aria-hidden="true" />
+                <span style={{ fontSize: 10, fontWeight: 700, color: "rgb(var(--text-primary))", letterSpacing: ".1em", textTransform: "uppercase" }}>Desbloqueado</span>
               </div>
             )}
             <div style={{ height: "100%", paddingTop: 36, filter: jaComprado ? "none" : "brightness(0.65) saturate(0.7)", transition: "filter .4s ease" }}>
@@ -486,7 +481,7 @@ export const LicenseModal = ({ setor, nomeLicença, index }) => {
               {unlockAnim && (
                 <motion.div initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.4 }} transition={{ duration: 0.5 }}
                   style={{ position: "absolute", inset: 0, zIndex: 20, display: "flex", alignItems: "center", justifyContent: "center", background: `radial-gradient(circle, ${setorInfo.cor4}66 0%, transparent 70%)`, pointerEvents: "none", borderRadius: "0 0 0 20px" }}>
-                  <span style={{ fontSize: 64 }}>🔓</span>
+                  <Unlock size={64} aria-hidden="true" />
                 </motion.div>
               )}
             </AnimatePresence>
@@ -495,19 +490,19 @@ export const LicenseModal = ({ setor, nomeLicença, index }) => {
           {/* ÁREA DA DESCRIÇÃO */}
           <div style={{ flex: "0 0 25%", background: `linear-gradient(180deg, ${setorInfo.cor1}CC 0%, ${setorInfo.cor1} 100%)`, borderLeft: `1px solid ${setorInfo.cor3}33`, padding: "16px 14px", display: "flex", flexDirection: "column", gap: 12, overflowY: "auto" }}>
             <div>
-              <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: ".18em", textTransform: "uppercase", color: `${setorInfo.cor4}99`, marginBottom: 8 }}>Sobre esta licença</div>
-              <p style={{ fontSize: 12, color: "rgba(255,255,255,.75)", lineHeight: 1.65, fontFamily: "'Rajdhani', sans-serif" }}>{licencaEstatica?.desc}</p>
+              <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: ".18em", textTransform: "uppercase", color: `${setorInfo.cor4}99`, marginBottom: 8 }}>Sobre esta licença</div>
+              <p className="font-display" style={{ fontSize: 12, color: "rgba(255,255,255,.75)", lineHeight: 1.65 }}>{licencaEstatica?.desc}</p>
             </div>
             <div>
-              <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: ".18em", textTransform: "uppercase", color: `${setorInfo.cor4}99`, marginBottom: 8 }}>Edifícios desbloqueados</div>
+              <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: ".18em", textTransform: "uppercase", color: `${setorInfo.cor4}99`, marginBottom: 8 }}>Edifícios desbloqueados</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
                 {(licencaEstatica?.edifíciosLiberados || []).map((nome) => (
                   <div key={nome} style={{ display: "flex", alignItems: "center", gap: 7, background: jaComprado ? `${setorInfo.cor3}33` : "rgba(255,255,255,.06)", borderRadius: 7, padding: "5px 8px", border: `1px solid ${jaComprado ? setorInfo.cor3 + "55" : "rgba(255,255,255,.08)"}` }}>
                     <img src={getImageUrl(nome)} alt="" style={{ width: 20, height: 20, objectFit: "contain", opacity: jaComprado ? 1 : 0.5 }} />
-                    <span style={{ fontSize: 10, fontWeight: 600, color: jaComprado ? "#fff" : "rgba(255,255,255,.45)", fontFamily: "'Rajdhani', sans-serif" }}>{nome}</span>
+                    <span className="font-display" style={{ fontSize: 10, fontWeight: 600, color: jaComprado ? "rgb(var(--text-primary))" : "rgba(255,255,255,.45)" }}>{nome}</span>
                     {jaComprado
-                      ? <span style={{ marginLeft: "auto", fontSize: 10, color: setorInfo.cor4 }}>✓</span>
-                      : <span style={{ marginLeft: "auto", fontSize: 9, color: "rgba(255,255,255,.25)" }}>🔒</span>}
+                      ? <Check size={10} style={{ marginLeft: "auto", color: setorInfo.cor4 }} aria-hidden="true" />
+                      : <Lock size={10} style={{ marginLeft: "auto", color: "rgba(255,255,255,.25)" }} aria-hidden="true" />}
                   </div>
                 ))}
               </div>
@@ -515,13 +510,13 @@ export const LicenseModal = ({ setor, nomeLicença, index }) => {
             <div style={{ background: "rgba(0,0,0,.3)", borderRadius: 10, padding: "10px 12px", border: `1px solid ${setorInfo.cor3}33`, marginTop: "auto" }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
                 <span style={{ fontSize: 10, color: "rgba(255,255,255,.4)", letterSpacing: ".1em", textTransform: "uppercase" }}>Valor</span>
-                <span style={{ fontFamily: "'Rajdhani', sans-serif", fontSize: 18, fontWeight: 800, color: jaComprado ? setorInfo.cor4 : podeComprar ? "#fff" : "#ff9090" }}>
+                <span className="font-display" style={{ fontSize: 18, fontWeight: 700, color: jaComprado ? setorInfo.cor4 : podeComprar ? "rgb(var(--text-primary))" : "rgb(var(--money-negative-soft))" }}>
                   {jaComprado ? "—" : formatarNumero(valorLicenca)}
                 </span>
               </div>
-              <button onClick={comprarLicença} disabled={jaComprado || !podeComprar}
-                style={{ width: "100%", padding: "8px 0", borderRadius: 8, border: "none", fontFamily: "'Rajdhani', sans-serif", fontSize: 13, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", cursor: jaComprado || !podeComprar ? "not-allowed" : "pointer", background: jaComprado ? "rgba(255,255,255,.1)" : podeComprar ? `linear-gradient(135deg, ${setorInfo.cor3}, ${setorInfo.cor4})` : "rgba(255,255,255,.06)", color: jaComprado ? "rgba(255,255,255,.4)" : podeComprar ? "#fff" : "rgba(255,255,255,.25)", transition: "all .2s" }}>
-                {jaComprado ? "✓ Já adquirida" : podeComprar ? "🔓 Desbloquear" : "Saldo insuficiente"}
+              <button className="font-display" onClick={comprarLicença} disabled={jaComprado || !podeComprar}
+                style={{ width: "100%", padding: "8px 0", borderRadius: 8, border: "none", fontSize: 13, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", cursor: jaComprado || !podeComprar ? "not-allowed" : "pointer", background: jaComprado ? "rgba(255,255,255,.1)" : podeComprar ? `linear-gradient(135deg, ${setorInfo.cor3}, ${setorInfo.cor4})` : "rgba(255,255,255,.06)", color: jaComprado ? "rgba(255,255,255,.4)" : podeComprar ? "rgb(var(--text-primary))" : "rgba(255,255,255,.25)", transition: "all .2s" }}>
+                {jaComprado ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Check size={12} aria-hidden="true" />Já adquirida</span> : podeComprar ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Unlock size={12} aria-hidden="true" />Desbloquear</span> : "Saldo insuficiente"}
               </button>
             </div>
           </div>
@@ -532,6 +527,6 @@ export const LicenseModal = ({ setor, nomeLicença, index }) => {
 };
 
 export function getBotaoCompraLicenStyle({ status, podeComprar }) {
-  if (status) return { backgroundColor: "#fff", color: "#6411D9", border: "2px solid #6411D9", borderRadius: "8px", fontWeight: 600, cursor: "default", opacity: 1 };
-  return { backgroundColor: "#6411D9", color: "#fff", border: "none", borderRadius: "8px", fontWeight: 600, cursor: podeComprar ? "pointer" : "not-allowed", opacity: podeComprar ? 1 : 0.4 };
+  if (status) return { backgroundColor: "rgb(var(--text-primary))", color: "rgb(var(--accent-strong))", border: "2px solid rgb(var(--accent-strong))", borderRadius: "8px", fontWeight: 600, cursor: "default", opacity: 1 };
+  return { backgroundColor: "rgb(var(--accent-strong))", color: "rgb(var(--text-primary))", border: "none", borderRadius: "8px", fontWeight: 600, cursor: podeComprar ? "pointer" : "not-allowed", opacity: podeComprar ? 1 : 0.4 };
 }

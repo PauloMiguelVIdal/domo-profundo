@@ -1,5 +1,6 @@
 // MercadoGlobal/OportunidadesPanel.jsx
 import React, { useMemo } from 'react';
+import { Rocket } from 'lucide-react';
 import { productsCatalog } from '../TablePrice';
 import {
   currentPrice, getConsumers, getSellers, simulatePrice,
@@ -57,14 +58,14 @@ export function OportunidadesPanel({ ctx }) {
 
   return (
     <div style={{
-      background: 'rgba(106,0,255,.04)',
-      border: '1px solid rgba(106,0,255,.2)',
+      background: 'rgb(var(--brand-electric) / 0.04)',
+      border: '1px solid rgb(var(--brand-electric) / 0.2)',
       borderRadius: 14, padding: 14,
       display: 'flex', flexDirection: 'column', minHeight: 0,
       overflow: 'hidden',
     }}>
-      <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 4 }}>
-        🚀 Oportunidades de Compra
+      <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4 }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Rocket size={14} aria-hidden="true" />Oportunidades de Compra</span>
       </div>
       <div style={{ fontSize: 10, color: 'rgba(255,255,255,.4)', marginBottom: 12 }}>
         Produtos com consumidores ativos, preço baixo e espaço disponível
@@ -95,8 +96,8 @@ function CartaoOportunidade({ op, onClick }) {
     <div
       onClick={onClick}
       style={{
-        background: 'linear-gradient(135deg, rgba(106,0,255,.15), rgba(106,0,255,.05))',
-        border: '1px solid rgba(106,0,255,.35)',
+        background: 'linear-gradient(135deg, rgb(var(--brand-electric) / 0.15), rgb(var(--brand-electric) / 0.05))',
+        border: '1px solid rgb(var(--brand-electric) / 0.35)',
         borderRadius: 12, padding: 12, cursor: 'pointer',
         transition: 'transform .15s',
       }}
@@ -114,27 +115,27 @@ function CartaoOportunidade({ op, onClick }) {
           </div>
         </div>
         <div style={{ textAlign: 'right' }}>
-          <div style={{ fontSize: 14, fontWeight: 800, color: '#C87AFF' }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: 'rgb(var(--accent-kpi))', fontVariantNumeric: 'tabular-nums' }}>
             R$ {precoAtual.toLocaleString('pt-BR')}
           </div>
-          <div style={{ fontSize: 9, color: 'rgba(255,255,255,.35)' }}>/ {prod.unidade}</div>
+          <div style={{ fontSize: 10, color: 'rgba(255,255,255,.35)' }}>/ {prod.unidade}</div>
         </div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, marginBottom: 8 }}>
-        <Info label="Estoque" value={estoqueAtual} cor="#7ac8ff" />
-        <Info label="Cabe" value={qtdQueCabe} cor={qtdQueCabe > 0 ? '#7aff9a' : '#ff6b6b'} />
+        <Info label="Estoque" value={estoqueAtual} cor="rgb(var(--signal-info))" />
+        <Info label="Cabe" value={qtdQueCabe} cor={qtdQueCabe > 0 ? 'rgb(var(--money-positive))' : 'rgb(var(--money-negative))'} />
         <Info
           label="Vs aquec."
           value={`${descontoVsAquecido > 0 ? '+' : ''}${descontoVsAquecido.toFixed(0)}%`}
-          cor={descontoVsAquecido > 15 ? '#7aff9a' : descontoVsAquecido > 0 ? '#FFD700' : '#ff6b6b'}
+          cor={descontoVsAquecido > 15 ? 'rgb(var(--money-positive))' : descontoVsAquecido > 0 ? 'rgb(var(--signal-warning))' : 'rgb(var(--money-negative))'}
         />
       </div>
 
       <div style={{
-        background: 'rgba(200,122,255,.1)', border: '1px solid rgba(200,122,255,.25)',
+        background: 'rgb(var(--accent-kpi) / 0.1)', border: '1px solid rgb(var(--accent-kpi) / 0.25)',
         borderRadius: 8, padding: '4px 8px', fontSize: 10,
-        color: '#C87AFF', fontWeight: 700, textAlign: 'center',
+        color: 'rgb(var(--accent-kpi))', fontWeight: 700, textAlign: 'center',
       }}>
         Simular compra →
       </div>
@@ -145,8 +146,8 @@ function CartaoOportunidade({ op, onClick }) {
 function Info({ label, value, cor }) {
   return (
     <div style={{ background: 'rgba(0,0,0,.3)', borderRadius: 6, padding: '4px 6px', textAlign: 'center' }}>
-      <div style={{ fontSize: 8, color: 'rgba(255,255,255,.35)' }}>{label}</div>
-      <div style={{ fontSize: 11, fontWeight: 800, color: cor }}>{value}</div>
+      <div style={{ fontSize: 10, color: 'rgba(255,255,255,.35)' }}>{label}</div>
+      <div style={{ fontSize: 11, fontWeight: 700, color: cor }}>{value}</div>
     </div>
   );
 }

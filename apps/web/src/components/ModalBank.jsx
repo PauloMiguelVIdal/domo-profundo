@@ -1,5 +1,6 @@
 import React, { useContext, useState } from "react";
 // import { CentraldeDadosContext } from "../centralDeDadosContext";
+import { AlertTriangle, Check, Lightbulb, Lock, Sparkles, XCircle } from "lucide-react";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import { useCentralStore } from "../stores/useCentralStore";
 import { useUiStore } from "../stores/uiStore";
@@ -286,7 +287,7 @@ export const ModalBank = ({ banco }) => {
                   {!isLiberado && (
                     <div className="h-full flex items-center justify-center">
                       <svg
-                        className="w-3 h-3 text-gray-600"
+                        className="w-3 h-3 text-fg-primary/70"
                         fill="currentColor"
                         viewBox="0 0 20 20"
                       >
@@ -306,8 +307,8 @@ export const ModalBank = ({ banco }) => {
           {/* Legenda dos slots */}
           <div className="flex justify-between text-xs text-purple-300">
             <span>Slot 1</span>
-            <span>Slot 2 {slotsLiberados < 2 && "(🔒)"}</span>
-            <span>Slot 3 {slotsLiberados < 3 && "(🔒)"}</span>
+            <span>Slot 2 {slotsLiberados < 2 && <Lock size={11} className="inline ml-1" aria-hidden="true" />}</span>
+            <span>Slot 3 {slotsLiberados < 3 && <Lock size={11} className="inline ml-1" aria-hidden="true" />}</span>
           </div>
         </div>
 
@@ -315,7 +316,7 @@ export const ModalBank = ({ banco }) => {
         {slotsDisponiveis > 0 && !jaTemContratoBanco && (
           <div className="p-3 bg-green-500/20 border border-green-400/50 rounded-lg">
             <p className="text-sm text-green-200 flex items-center gap-2">
-              <span className="text-lg">✓</span>
+              <Check size={16} aria-hidden="true" />
               <strong>{slotsDisponiveis}</strong>{" "}
               {slotsDisponiveis === 1 ? "slot disponível" : "slots disponíveis"}{" "}
               para novos contratos
@@ -326,7 +327,7 @@ export const ModalBank = ({ banco }) => {
         {jaTemContratoBanco && (
           <div className="p-3 bg-yellow-500/20 border border-yellow-400/50 rounded-lg">
             <p className="text-sm text-yellow-200 flex items-center gap-2">
-              <span className="text-lg">⚠️</span>
+              <AlertTriangle size={16} aria-hidden="true" />
               Você já possui um contrato com o <strong>{banco.nome}</strong>
             </p>
           </div>
@@ -335,7 +336,7 @@ export const ModalBank = ({ banco }) => {
         {slotsDisponiveis === 0 && !jaTemContratoBanco && (
           <div className="p-3 bg-red-500/20 border border-red-400/50 rounded-lg">
             <p className="text-sm text-red-200 flex items-center gap-2">
-              <span className="text-lg">❌</span>
+              <XCircle size={16} aria-hidden="true" />
               Todos os slots estão ocupados ({qtdContratosAtuais}/
               {slotsLiberados})
             </p>
@@ -346,7 +347,7 @@ export const ModalBank = ({ banco }) => {
         {slotsLiberados < 3 && (
           <div className="mt-3 p-3 bg-blue-500/10 border border-blue-400/30 rounded-lg">
             <p className="text-xs text-blue-200">
-              <strong>💡 Próximo Desbloqueio:</strong>
+              <strong className="inline-flex items-center gap-1"><Lightbulb size={13} aria-hidden="true" />Próximo Desbloqueio:</strong>
               {slotsLiberados === 1
                 ? " Evolua para 'Companhia Local' para ganhar +1 slot (total: 2)"
                 : " Evolua para 'Corporação Multissetorial' para ganhar +1 slot (total: 3)"}
@@ -357,7 +358,7 @@ export const ModalBank = ({ banco }) => {
         {slotsLiberados === 3 && (
           <div className="mt-3 p-3 bg-purple-500/10 border border-purple-400/30 rounded-lg">
             <p className="text-xs text-purple-200 text-center">
-              🎉 <strong>Todos os slots desbloqueados!</strong> Você pode ter
+              <span className="inline-flex items-center gap-1"><Sparkles size={13} aria-hidden="true" /><strong>Todos os slots desbloqueados!</strong></span> Você pode ter
               até 3 contratos bancários simultâneos.
             </p>
           </div>
@@ -407,7 +408,7 @@ export const ModalBank = ({ banco }) => {
           <div className="absolute inset-2 bg-gray-800 rounded"></div>
         </div>
 
-        <div className="text-xl font-mono tracking-widest mb-6 text-shadow-lg">
+        <div className="text-xl font-mono tracking-widest mb-6 [text-shadow:0_2px_4px_rgba(0,0,0,0.45)]">
           {cartao.numeroCard}
         </div>
 
@@ -429,28 +430,6 @@ export const ModalBank = ({ banco }) => {
         <div className="absolute inset-0 border-4 border-white rounded-3xl animate-pulse"></div>
       )}
 
-      <style>{`
-      @keyframes rainbow-shift {
-        0% { filter: hue-rotate(0deg); }
-        25% { filter: hue-rotate(90deg); }
-        50% { filter: hue-rotate(180deg); }
-        75% { filter: hue-rotate(270deg); }
-        100% { filter: hue-rotate(360deg); }
-      }
-      
-      .animate-rainbow-shift {
-        animation: rainbow-shift 2s infinite;
-      }
-
-      @keyframes geometric-pulse {
-        0%, 100% { transform: scale(1) rotate(0deg); }
-        50% { transform: scale(1.1) rotate(5deg); }
-      }
-
-      .animate-geometric-pulse {
-        animation: geometric-pulse 1.5s ease-in-out infinite;
-      }
-    `}</style>
     </div>
   );
 
@@ -494,7 +473,7 @@ export const ModalBank = ({ banco }) => {
           <div className="absolute inset-2 bg-gray-800 rounded"></div>
         </div>
 
-        <div className="text-xl font-mono tracking-widest mb-6 text-shadow-lg">
+        <div className="text-xl font-mono tracking-widest mb-6 [text-shadow:0_2px_4px_rgba(0,0,0,0.45)]">
           {cartao.numeroCard}
         </div>
 
@@ -516,26 +495,6 @@ export const ModalBank = ({ banco }) => {
         <div className="absolute inset-0 border-4 border-white rounded-3xl animate-pulse"></div>
       )}
 
-      <style>{`
-      @keyframes rainbow-shift {
-        0% { filter: hue-rotate(0deg); }
-        25% { filter: hue-rotate(90deg); }
-        50% { filter: hue-rotate(180deg); }
-        75% { filter: hue-rotate(270deg); }
-        100% { filter: hue-rotate(360deg); }
-      }
-      .animate-rainbow-shift {
-        animation: rainbow-shift 2s infinite;
-      }
-
-      @keyframes geometric-pulse {
-        0%, 100% { transform: scale(1) rotate(0deg); }
-        50% { transform: scale(1.1) rotate(5deg); }
-      }
-      .animate-geometric-pulse {
-        animation: geometric-pulse 1.5s ease-in-out infinite;
-      }
-    `}</style>
     </div>
   );
 
@@ -594,22 +553,6 @@ export const ModalBank = ({ banco }) => {
         </div>
       </div>
 
-      <style>{`
-      @keyframes rainbow-shift {
-        0% { filter: hue-rotate(0deg); }
-        25% { filter: hue-rotate(90deg); }
-        50% { filter: hue-rotate(180deg); }
-        75% { filter: hue-rotate(270deg); }
-        100% { filter: hue-rotate(360deg); }
-      }
-      .animate-rainbow-shift { animation: rainbow-shift 2s infinite; }
-
-      @keyframes geometric-pulse {
-        0%, 100% { transform: scale(1) rotate(0deg); }
-        50% { transform: scale(1.1) rotate(5deg); }
-      }
-      .hover\\:animate-geometric-pulse:hover { animation: geometric-pulse 1.5s ease-in-out infinite; }
-    `}</style>
     </div>
   );
 
@@ -695,22 +638,6 @@ export const ModalBank = ({ banco }) => {
         </div>
       </div>
 
-      <style>{`
-      @keyframes rainbow-shift {
-        0% { filter: hue-rotate(0deg); }
-        25% { filter: hue-rotate(90deg); }
-        50% { filter: hue-rotate(180deg); }
-        75% { filter: hue-rotate(270deg); }
-        100% { filter: hue-rotate(360deg); }
-      }
-      .animate-rainbow-shift { animation: rainbow-shift 2s infinite; }
-
-      @keyframes geometric-pulse {
-        0%, 100% { transform: scale(1) rotate(0deg); }
-        50% { transform: scale(1.05) rotate(3deg); }
-      }
-      .hover\\:animate-geometric-pulse:hover { animation: geometric-pulse 1.5s ease-in-out infinite; }
-    `}</style>
     </div>
   );
 
@@ -771,7 +698,7 @@ export const ModalBank = ({ banco }) => {
           <div className="absolute inset-2 bg-gray-800 rounded"></div>
         </div>
 
-        <div className="text-xl font-mono tracking-widest mb-6 text-shadow-lg">
+        <div className="text-xl font-mono tracking-widest mb-6 [text-shadow:0_2px_4px_rgba(0,0,0,0.45)]">
           {cartao.numeroCard}
         </div>
 
@@ -793,26 +720,6 @@ export const ModalBank = ({ banco }) => {
         <div className="absolute inset-0 border-4 border-white rounded-3xl animate-pulse"></div>
       )}
 
-      <style>{`
-      @keyframes rainbow-shift {
-        0% { filter: hue-rotate(0deg); }
-        25% { filter: hue-rotate(90deg); }
-        50% { filter: hue-rotate(180deg); }
-        75% { filter: hue-rotate(270deg); }
-        100% { filter: hue-rotate(360deg); }
-      }
-      .animate-rainbow-shift {
-        animation: rainbow-shift 2s infinite;
-      }
-
-      @keyframes geometric-pulse {
-        0%, 100% { transform: scale(1) rotate(0deg); }
-        50% { transform: scale(1.1) rotate(5deg); }
-      }
-      .animate-geometric-pulse {
-        animation: geometric-pulse 1.5s ease-in-out infinite;
-      }
-    `}</style>
     </div>
   );
   const renderCard = (cartao) => {
@@ -870,7 +777,7 @@ export const ModalBank = ({ banco }) => {
                             className={`w-full p-3 rounded-lg border-2 transition-colors ${
                               relationshipDays === days
                                 ? "text-white border-transparent"
-                                : "text-white border-gray-300 hover:border-gray-400"
+                                : "text-white border-white/20 hover:border-white/40"
                             }`}
                             style={
                               relationshipDays === days
@@ -939,7 +846,7 @@ export const ModalBank = ({ banco }) => {
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <div className="text-base font-semibold text-white">
+                          <div className="text-base font-semibold text-white tabular-nums">
                             R${" "}
                             {calcularLimiteCredito(
                               patrimonio,
@@ -991,7 +898,7 @@ export const ModalBank = ({ banco }) => {
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <div className="text-base font-semibold text-white">
+                          <div className="text-base font-semibold text-white tabular-nums">
                             {config.cashback[cartao.cashback].valor}%
                             {cartao.cashback === "especifico" &&
                               ` ${cartao.setorCashback}`}
@@ -1021,7 +928,7 @@ export const ModalBank = ({ banco }) => {
   {showModalSlot && (
 
   
-  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[100]">
+  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-popover">
     <div className="bg-slate-800 rounded-2xl p-8 max-w-md w-full mx-4">
       <h3 className="text-2xl font-bold text-white mb-4">Atenção</h3>
       <p className="text-slate-300 mb-4">{messageSlot}</p>
@@ -1040,7 +947,7 @@ export const ModalBank = ({ banco }) => {
 
       {/* Modal de confirmação */}
       {showConfirmModal && selectedCard && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-modal">
           <div className="bg-slate-800 rounded-2xl p-8 max-w-md w-full mx-4">
             <h3 className="text-2xl font-bold text-white mb-4">
               Confirmar Seleção

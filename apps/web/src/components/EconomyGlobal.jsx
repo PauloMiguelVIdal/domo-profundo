@@ -3,9 +3,8 @@ import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import circularEconomia from "../../public/outrasImagens/circular-economy.png";
 import Converter from "./Converter";
 import { Tooltip } from "react-tooltip";
-import "react-tooltip/dist/react-tooltip.css";
 import { useCentralStore } from "../stores/useCentralStore";
-import { useUiStore } from "../stores/uiStore";
+import { selectIsOfflineMode, useUiStore } from "../stores/uiStore";
 
 // ── fora do componente ─────────────────────────────────────
 const estadosEconômicos = ["recessão", "declinio", "estável", "progressiva", "aquecida"];
@@ -14,9 +13,9 @@ const selecionarItem    = (lista) => lista[Math.floor(Math.random() * lista.leng
 const valorEconomico    = (estado) => ({ recessão: -2, declinio: -1, estável: 0, progressiva: 1, aquecida: 2 }[estado] ?? 0);
 
 const tooltipStyle = {
-  backgroundColor: "#1a053d", color: "#FFFFFF",
+  backgroundColor: "#1a053d", color: "rgb(var(--text-primary))",
   borderRadius: "8px", border: "1px solid #FF8A00",
-  padding: "10px", fontWeight: "600", fontSize: "13px", zIndex: 100,
+  padding: "10px", fontWeight: "600", fontSize: "13px", zIndex: "var(--z-tooltip)",
 };
 const TooltipPadrao = ({ id }) => <Tooltip id={id} style={tooltipStyle} />;
 
@@ -28,9 +27,7 @@ export default function EconomyGlobal() {
   const atualizarDados   = useCentralStore((s) => s.atualizarDados);
 
   // ── Backend autoritativo (Fase 5B) ────────────────────────
-  const backendStatus    = useUiStore((s) => s.backendStatus);
-  const activeSaveId     = useUiStore((s) => s.activeSaveId);
-  const isBackendOnline  = backendStatus === "online" && Boolean(activeSaveId);
+  const isOfflineMode    = useUiStore(selectIsOfflineMode);
 
   // ── Economy Context ───────────────────────────────────────
   const { economiaSetores, atualizarDadosEconomy, atualizarEco } = useContext(DadosEconomyGlobalContext);
@@ -38,8 +35,8 @@ export default function EconomyGlobal() {
   const economiaAtual = economiaSetores?.economiaGlobal ?? "estável";
 
   const corClasse = {
-    recessão:    "bg-[#FF0000]",
-    recessao:    "bg-[#FF0000]",
+    recessão:    "bg-state-danger",
+    recessao:    "bg-state-danger",
     declínio:    "bg-[#FF8000]",
     declinio:    "bg-[#FF8000]",
     estável:     "bg-[#EEAD2D]",
@@ -53,7 +50,7 @@ export default function EconomyGlobal() {
 
   // ── Economia global pré-270 (apenas modo offline) ────────────────────────
   useEffect(() => {
-    if (isBackendOnline) return;
+    if (!isOfflineMode) return;
     if (dia % 90 !== 0 || dia > 269 || dia <= 0) return;
     if (ultimoDiaProcessado.current === dia) return;
     ultimoDiaProcessado.current = dia;
@@ -62,11 +59,11 @@ export default function EconomyGlobal() {
     atualizarDados("modalEconomiaGlobal", { ...modalEconomiaGlobal, estadoModal: true });
     atualizarEco("economiaGlobal", novaEconomia);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isBackendOnline, dia]);
+  }, [isOfflineMode, dia]);
 
   // ── Economia por setor pós-270 (apenas modo offline) ─────────────────────
   useEffect(() => {
-    if (isBackendOnline) return;
+    if (!isOfflineMode) return;
     if (dia % 90 !== 0 || dia < 270 || dia <= 0) return;
     if (ultimoDiaProcessado.current === dia) return;
     ultimoDiaProcessado.current = dia;
@@ -98,17 +95,17 @@ export default function EconomyGlobal() {
     console.log(`[EconomyGlobal] dia ${dia} — novos estados por setor:`, novosEstados,
       `| soma: ${somaEconomias} → global: ${decidirEconomiaGlobal()}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dia]);
+  }, [isOfflineMode, dia]);
 
   // ── Contador de dias para próxima mudança ─────────────────
   useEffect(() => {
     const calcularProximoDia = (n) => (n % 90 === 0 ? 0 : 90 - (n % 90));
     atualizarDados("proximaEconomia", calcularProximoDia(dia));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dia]);
+  }, [isOfflineMode, dia]);
 
   return (
-    <div className="flex max-h-[50px] w-full bg-gradient-to-r from-[#350973] to-[#6411D9] border border-white/20 rounded-[10px] overflow-hidden shadow-lg">
+    <div className="flex max-h-[50px] w-full bg-gradient-to-r from-surface-panel to-accent-strong border border-white/20 rounded-[10px] overflow-hidden shadow-lg">
       <Converter />
       <div className={`${corClasse} min-w-[50px] aspect-square flex items-center justify-center border-r border-white/10 shadow-[inset_0_0_10px_rgba(0,0,0,0.3)]`}>
         <img
@@ -125,7 +122,7 @@ export default function EconomyGlobal() {
         data-tooltip-content="Dias restantes para a próxima mudança econômica"
         className="flex justify-center items-center w-full bg-black/10"
       >
-        <h2 className="text-white text-[22px] fonteBold drop-shadow-md">
+        <h2 className="text-white text-[22px] font-bold drop-shadow-md tabular-nums">
           {proximaEconomia}
         </h2>
         <TooltipPadrao id="economiaData-tip" />

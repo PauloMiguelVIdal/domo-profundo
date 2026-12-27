@@ -66,6 +66,7 @@ export default function Offers() {
             case "aquecida": return cenariosEconomicos[0];
             case "progressiva": return cenariosEconomicos[1];
             case "estável": return cenariosEconomicos[2];
+            case "declínio":
             case "declinio": return cenariosEconomicos[3];
             case "recessão": return cenariosEconomicos[4];
             default: return [10, 20];
@@ -119,16 +120,16 @@ export default function Offers() {
   if (!modalOfertas.estadoModal) return null;
 
   return (
-    <div className="flex justify-center items-center z-10 bg-black opacity-[98%] w-[100vw] h-[100vh] absolute">
+    <div className="flex justify-center items-center z-modalBackdrop bg-black opacity-[98%] w-[100vw] h-[100vh] fixed inset-0">
       <motion.div
         initial={{ opacity: 0, scale: 0.8 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.8 }}
         transition={{ duration: 0.3, ease: "easeOut" }}
-        className="w-[80vw] h-[80vh] z-40 absolute bg-[#F52623] rounded-[10px]"
+        className="w-[80vw] h-[80vh] z-modal absolute bg-[#F52623] rounded-[10px]"
       >
         <button
-          className="bg-laranja absolute top-[-20px] right-[-20px] w-[40px] h-[40px] flex justify-center items-center rounded-[10px] hover:bg-[#E56100] active:scale-95"
+          className="bg-accent absolute top-[-20px] right-[-20px] w-[40px] h-[40px] flex justify-center items-center rounded-[10px] hover:bg-accent-hover active:scale-95"
           onClick={fecharModal}
         >
           <img src={fechar} alt="" className="w-[60%]" />

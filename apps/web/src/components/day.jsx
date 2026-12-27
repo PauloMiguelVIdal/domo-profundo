@@ -4,8 +4,8 @@ import { useCentralStore } from "../stores/useCentralStore";
 
 // ─── Fora do componente — sem recriação por render ────────────────────────────
 const tooltipStyle = {
-  backgroundColor: "#FFFFFF",
-  color: "#350973",
+  backgroundColor: "rgb(var(--text-primary))",
+  color: "rgb(var(--surface-panel))",
   borderRadius: "6px",
   padding: "6px 10px",
   fontWeight: "600",
@@ -13,7 +13,7 @@ const tooltipStyle = {
 };
 
 const TooltipPadrao = ({ id }) => (
-  <Tooltip id={id} style={tooltipStyle} border="1px solid #350973" />
+  <Tooltip id={id} style={tooltipStyle} border="1px solid rgb(var(--surface-panel))" />
 );
 
 export default function Day() {
@@ -27,8 +27,8 @@ export default function Day() {
         data-tooltip-content="Esse é o dia atual do jogo"
         className="flex justify-between items-center w-full h-full pl-[10px] pr-[15px] rounded-[12px] bg-white"
       >
-        <h1 className="fonteBold text-[#350973] text-[20px] mr-[20px]">Dia</h1>
-        <h1 className="fonteBold text-[#350973] text-[20px]">{dia}</h1>
+        <h1 className="font-bold text-surface-panel text-[20px] mr-[20px]">Dia</h1>
+        <h1 className="font-bold text-surface-panel text-[20px] tabular-nums">{dia}</h1>
       </div>
       <TooltipPadrao id="saldo-tip" />
     </div>

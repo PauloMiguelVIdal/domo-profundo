@@ -1045,7 +1045,7 @@ abaMercado: 'explorar',
     modalAchievements: { estadoModal: false, lojaConquistada: "", conquista: 0 },
     modalPerson: { estadoModal: false, texto: "", tipo: "pensamento" },
 
-    // 👉 ADICIONE ESSES 3 (ESSENCIAL)
+    // ADICIONE ESSES 3 (ESSENCIAL)
     modalInicio: { estadoModal: false },
     modalCompraTerrenos: { estadoModal: false },
     modalContinuarDias: { estadoModal: false },
@@ -1118,7 +1118,7 @@ export const useCentralStore = create(
               let ref = state
               for (let i = 0; i < caminho.length - 1; i++) {
                 if (ref[caminho[i]] === undefined) {
-                  console.warn(`❌ Caminho inválido em: ${caminho[i]}`)
+                  console.warn(`Caminho inválido em: ${caminho[i]}`)
                   return
                 }
                 ref = ref[caminho[i]]
@@ -1134,7 +1134,7 @@ export const useCentralStore = create(
                 for (let i = 0; i < caminho.length - 1; i++) {
                   const chave = caminho[i]
                   if (ref[chave] === undefined || ref[chave] === null) {
-                    console.warn(`❌ Caminho inválido em: ${chave}`)
+                    console.warn(`Caminho inválido em: ${chave}`)
                     valido = false
                     break
                   }
@@ -1150,7 +1150,7 @@ export const useCentralStore = create(
               const atual = state.edificiosFinais[setor]?.edificios
 
               if (!atual || atual.length === 0) {
-                console.warn(`⚠️ atualizarEdificio: reconstruindo [${setor}]`)
+                console.warn(`atualizarEdificio: reconstruindo [${setor}]`)
                 state.edificiosFinais[setor] = {
                   edificios: inicial.map(e => ({ ...e }))
                 }
@@ -1161,7 +1161,7 @@ export const useCentralStore = create(
               }
 
               if (!state.edificiosFinais[setor].edificios[index]) {
-                console.warn(`⚠️ Índice ${index} ainda não existe após reconstrução`)
+                console.warn(`Índice ${index} ainda não existe após reconstrução`)
                 return
               }
 
@@ -1176,7 +1176,7 @@ export const useCentralStore = create(
               const atual = state.edificiosFinais[setor]?.edificios
               if (Array.isArray(atual) && atual.length === inicial.edificios.length) return
 
-              console.log(`🏗️ garantirEstruturaSetor: inicializando [${setor}]`)
+              console.log(`garantirEstruturaSetor: inicializando [${setor}]`)
               if (!atual || atual.length === 0) {
                 state.edificiosFinais[setor] = {
                   edificios: inicial.edificios.map(e => ({ ...e }))

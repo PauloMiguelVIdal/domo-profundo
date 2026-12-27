@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BANKS_CATALOG,
+  calculateSectorPatrimonioCents,
   LICENSES_CATALOG,
   PRODUCTION_RECIPES_CATALOG,
   PRODUCTS_CATALOG,
@@ -156,6 +157,10 @@ describe("stateAdapter", () => {
     expect(economyPatch.hasOverdueLoan).toBe(false);
     expect(economyPatch.sectors.agricultura.estadoAtual).toBe("aquecida");
     expect(economyPatch.sectors.agricultura.valorImpostoAnualAtual).toBe(2500);
+    expect(economyPatch.sectors.agricultura.patrimonio).toBe(
+      Number(calculateSectorPatrimonioCents({ buildings: { silo: 1 } }, "agricultura")) / 100
+    );
+    expect(economyPatch.sectors.tecnologia.patrimonio).toBe(0);
     expect(economyPatch.sectors.industria.estadoAtual).toBe("recessão");
     expect(economyPatch.annualTaxDue).toBe(2500);
     expect(economyPatch.annualTaxPaid).toBe(false);
@@ -494,5 +499,127 @@ describe("stateAdapter", () => {
         tipo: "venda",
       },
     ]);
+  });
+
+  it("hydrates global index-0 licenses and resets licenses, buildings, fimGame, and sector patrimonio on fresh save", () => {
+    const globalLicense = LICENSES_CATALOG.find(
+      (l) => l.kind === "global" && l.sector === "agricultura"
+    )!;
+    const sectorLicense = LICENSES_CATALOG.find(
+      (l) => l.kind === "sector" && l.sector === "agricultura"
+    )!;
+    const sectorLicenseIdx = sectorLicense.legacySectorIndex ?? 1;
+
+    const advancedSave = makeSampleSave({
+      state: {
+        ...makeSampleSave().state,
+        isBankrupt: true,
+        globalEconomy: "declinio",
+        buildings: { silo: 2 },
+        unlockedLicenses: [globalLicense.id, sectorLicense.id],
+      },
+    });
+
+    const centralDraft = {
+      dia: 1,
+      fimGame: false,
+      economiaGlobal: "estável",
+      edificiosBase: {
+        terrenos: { quantidade: 0 },
+        lojasP: { quantidade: 0 },
+        lojasM: { quantidade: 0 },
+        lojasG: { quantidade: 0 },
+      },
+      edificiosFinais: {
+        agricultura: {
+          edificios: Array.from({ length: 10 }, () => ({
+            quantidade: 0,
+            licençaLiberado: { liberado: false },
+          })),
+        },
+      },
+      licençasStatus: {
+        agricultura: Array.from({ length: sectorLicenseIdx + 1 }, () => ({ status: false })),
+      },
+      despesas: { despesasPagas: true },
+    };
+
+    let ecoState: Record<string, unknown> = {
+      carteira: { carteiraAtual: [] },
+      centralEdificios: {},
+    };
+
+    // 1. Hydrate advanced save
+    applyAuthoritativeSaveToLegacyStores(advancedSave, {
+      updateCentralStore: (updater) => updater(centralDraft),
+      setEconomiaSetores: (updater) => {
+        ecoState = updater(ecoState);
+      },
+    });
+
+    const expectedSiloPat =
+      Number(calculateSectorPatrimonioCents({ buildings: { silo: 2 } }, "agricultura")) / 100;
+
+    expect(centralDraft.fimGame).toBe(true);
+    expect(ecoState.stage2Converted).toBe(false);
+    expect(centralDraft.economiaGlobal).toBe("declínio");
+    expect(centralDraft.licençasStatus.agricultura[0]?.status).toBe(true);
+    expect(centralDraft.licençasStatus.agricultura[sectorLicenseIdx]?.status).toBe(true);
+    expect(centralDraft.edificiosFinais.agricultura.edificios[0]?.licençaLiberado.liberado).toBe(
+      true
+    );
+    expect(centralDraft.edificiosFinais.agricultura.edificios[5]?.quantidade).toBe(2);
+
+    const ecoCentralEd = ecoState.centralEdificios as Record<string, number>;
+    expect(ecoCentralEd.quantidadeEdificiosAtual).toBe(2);
+    expect(ecoCentralEd.quantidadeDiversosEdificiosAtual).toBe(1);
+    expect(ecoCentralEd.QuantidadeEdifíciosAtual).toBeUndefined();
+    expect(ecoCentralEd.QuantidadeDiversosEdificiosAtual).toBeUndefined();
+
+    const ecoAgri = ecoState.agricultura as { economiaSetor: { patrimonio: number } };
+    const ecoTech = ecoState.tecnologia as { economiaSetor: { patrimonio: number } };
+    expect(ecoAgri.economiaSetor.patrimonio).toBe(expectedSiloPat);
+    expect(ecoAgri.economiaSetor.patrimonio).toBeGreaterThan(0);
+    expect(ecoTech.economiaSetor.patrimonio).toBe(0);
+
+    // 2. Switch to fresh save (Novo Jogo) — no leaked licenses, buildings, fimGame, or patrimonio
+    const freshSave = makeSampleSave({
+      id: "save-fresh",
+      version: 1,
+      patrimonioCents: "0",
+      state: {
+        ...makeSampleSave().state,
+        day: 270,
+        stage2Converted: true,
+        isBankrupt: false,
+        globalEconomy: "estavel",
+        buildings: {},
+        unlockedLicenses: [],
+      },
+    });
+
+    applyAuthoritativeSaveToLegacyStores(freshSave, {
+      updateCentralStore: (updater) => updater(centralDraft),
+      setEconomiaSetores: (updater) => {
+        ecoState = updater(ecoState);
+      },
+    });
+
+    expect(centralDraft.fimGame).toBe(false);
+    expect(ecoState.stage2Converted).toBe(true);
+    expect(centralDraft.economiaGlobal).toBe("estável");
+    expect(centralDraft.licençasStatus.agricultura.every((s) => s.status === false)).toBe(true);
+    expect(
+      centralDraft.edificiosFinais.agricultura.edificios.every(
+        (e) => e.quantidade === 0 && e.licençaLiberado.liberado === false
+      )
+    ).toBe(true);
+
+    const freshCentralEd = ecoState.centralEdificios as Record<string, number>;
+    expect(freshCentralEd.quantidadeEdificiosAtual).toBe(0);
+    expect(freshCentralEd.quantidadeDiversosEdificiosAtual).toBe(0);
+    expect(
+      (ecoState.agricultura as { economiaSetor: { patrimonio: number } }).economiaSetor.patrimonio
+    ).toBe(0);
   });
 });

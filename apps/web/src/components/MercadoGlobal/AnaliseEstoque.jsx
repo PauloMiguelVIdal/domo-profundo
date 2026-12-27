@@ -36,13 +36,13 @@ export function AnaliseEstoque({ ctx }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, overflowY: 'auto', height: '100%' }}>
       <div style={{
-        background: 'rgba(106,0,255,.1)', border: '1px solid rgba(106,0,255,.3)',
+        background: 'rgb(var(--brand-electric) / 0.1)', border: '1px solid rgb(var(--brand-electric) / 0.3)',
         borderRadius: 12, padding: 14,
       }}>
         <div style={{ fontSize: 11, color: 'rgba(255,255,255,.4)', textTransform: 'uppercase' }}>
           Valor total em estoque
         </div>
-        <div style={{ fontSize: 26, fontWeight: 900, color: '#C87AFF' }}>
+        <div style={{ fontSize: 26, fontWeight: 900, color: 'rgb(var(--accent-kpi))', fontVariantNumeric: 'tabular-nums' }}>
           R$ {totalValor.toLocaleString('pt-BR')}
         </div>
       </div>
@@ -60,7 +60,7 @@ export function AnaliseEstoque({ ctx }) {
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
               <div style={{ fontSize: 13, fontWeight: 800 }}>{cat}</div>
-              <div style={{ fontSize: 11, color: '#C87AFF', fontWeight: 800 }}>
+              <div style={{ fontSize: 11, color: 'rgb(var(--accent-kpi))', fontWeight: 800 }}>
                 R$ {info.valor.toLocaleString('pt-BR')}
               </div>
             </div>
@@ -69,7 +69,7 @@ export function AnaliseEstoque({ ctx }) {
               <div style={{
                 height: '100%',
                 width: `${Math.min(ocupacao, 100)}%`,
-                background: ocupacao > 90 ? '#ff6b6b' : ocupacao > 70 ? '#FFD700' : '#7aff9a',
+                background: ocupacao > 90 ? 'rgb(var(--money-negative))' : ocupacao > 70 ? 'rgb(var(--signal-warning))' : 'rgb(var(--money-positive))',
                 transition: 'width .4s',
               }} />
             </div>
@@ -86,7 +86,7 @@ export function AnaliseEstoque({ ctx }) {
                     <span style={{ fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.nome}</span>
                   </div>
                   <div style={{ color: 'rgba(255,255,255,.5)' }}>×{p.qtd}</div>
-                  <div style={{ color: '#7aff9a', fontWeight: 800 }}>
+                  <div style={{ color: 'rgb(var(--money-positive))', fontWeight: 800 }}>
                     R$ {p.valor.toLocaleString('pt-BR')}
                   </div>
                 </div>

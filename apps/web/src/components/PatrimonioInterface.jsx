@@ -22,12 +22,12 @@ const patrimonio = economiaSetores.patrimonio
 
   return (
     <div className="h-[600px] flex items-center justify-center w-[250px]">
-      <div className="w-[250px] bg-gradient-to-b from-purple-500 to-purple-600 rounded-3xl p-4 shadow-2xl border-2 border-purple-400">
+      <div className="w-[250px] bg-surface-deep rounded-3xl p-4 shadow-2xl border border-border-subtle/20">
         
         {/* Cabeçalho */}
-        <div className="bg-white bg-opacity-95 rounded-2xl p-5 text-center mb-5 shadow-lg w-full">
-          <h2 className="text-gray-600 text-base font-medium mb-2">Patrimônio total</h2>
-          <div className="text-gray-800 text-2xl font-bold">R$ {(patrimonio).toLocaleString('pt-BR')},00</div>
+        <div className="bg-surface-panel border border-border-subtle/15 rounded-2xl p-5 text-center mb-5 shadow-lg w-full">
+          <h2 className="text-fg-secondary text-base font-medium mb-2">Patrimônio total</h2>
+          <div className="text-fg-primary text-2xl font-bold tabular-nums">R$ {(patrimonio).toLocaleString('pt-BR')},00</div>
         </div>
 
         {/* Lista de investimentos */}
@@ -43,7 +43,7 @@ const patrimonio = economiaSetores.patrimonio
               </div>
 
               {/* Valor */}
-              <div className="flex-1 bg-white bg-opacity-95 h-full flex items-center px-4 text-gray-800 text-lg font-bold">
+              <div className="flex-1 bg-surface-panel border border-border-subtle/15 h-full flex items-center px-4 text-fg-primary text-lg font-bold tabular-nums">
                 R$ {(item.value).toLocaleString('pt-BR')},00
               </div>
             </div>

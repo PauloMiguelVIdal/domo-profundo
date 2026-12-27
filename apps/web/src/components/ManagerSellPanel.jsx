@@ -11,6 +11,7 @@ import { useUiStore } from "../stores/uiStore";
 import { useGenerateSalesContractsMutation } from "../hooks/useGameApi";
 import { toCanonicalBuildingId } from "../lib/catalogBridge";
 import { applyAuthoritativeSaveToLegacyStores } from "../lib/stateAdapter";
+import { getSetorPaleta } from "../theme/setores";
 import {
   EDIFICIOS_FINAIS_ESTATICOS,
   LICENCAS_ESTATICAS,
@@ -84,21 +85,12 @@ export default function ManagerSellPanel({ edificioId, onBack }) {
     return Math.max(0, entrada.validadeAte - dia);
   }, [contratosEdificios, edificioId, dia]);
 
-  const setores = [
-    { id: "agricultura", cor1: "#003816", cor3: "#0C9123", cor4: "#4CAF50" },
-    { id: "tecnologia", cor1: "#A64B00", cor3: "#FF6F00", cor4: "#FF8C42" },
-    { id: "industria", cor1: "#1A1A1A", cor3: "#808080", cor4: "#B3B3B3" },
-    { id: "comercio", cor1: "#660000", cor3: "#E60000", cor4: "#FF4D4D" },
-    { id: "imobiliario", cor1: "#000066", cor3: "#3333CC", cor4: "#6666FF" },
-    { id: "energia", cor1: "#665200", cor3: "#E6B800", cor4: "#FFD966" },
-  ];
-
   // 2. Fallback seguro para o setor
   const setorInfo = useMemo(() => {
-    if (!edificioConfig) return setores[2];
+    if (!edificioConfig) return getSetorPaleta(null, "industria");
     // Normaliza o setor para ignorar acentos se necessário (ex: comércio -> comercio)
     const setorNormalizado = edificioConfig.setor.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    return setores.find(s => s.id === setorNormalizado) || setores[2];
+    return getSetorPaleta(setorNormalizado, "industria");
   }, [edificioConfig]);
 
   const getImageUrl = (nomeArquivo) => `/imagens/${nomeArquivo}.png`;
@@ -131,7 +123,7 @@ export default function ManagerSellPanel({ edificioId, onBack }) {
   return (
     <div
       style={{ backgroundColor: setorInfo.cor1 }}
-      className="h-full p-4 animate-in fade-in duration-500 transition-colors rounded-xl overflow-hidden"
+      className="h-full p-4 transition-colors duration-500 rounded-xl overflow-hidden"
     >
       <div className="max-w-6xl mx-auto flex flex-col gap-4 h-full">
 
@@ -182,12 +174,12 @@ export default function ManagerSellPanel({ edificioId, onBack }) {
                 {produtosEstoque.map(produto => (
                   <div key={produto.id} className="bg-white/5 border border-white/5 p-2 rounded-xl flex flex-col items-center">
                     <span className="text-xl">{produto.icon}</span>
-                    <span className="text-[8px] text-white/40 font-bold uppercase truncate w-full text-center">
+                    <span className="text-[10px] text-white/40 font-bold uppercase truncate w-full text-center">
                       {produto.nome}
                     </span>
                     <div className="text-white font-bold text-sm">
                       {stock[produto.id] || 0}
-                      <span className="text-[9px] ml-0.5 text-white/50">{produto.unidade}</span>
+                      <span className="text-[10px] ml-0.5 text-white/50">{produto.unidade}</span>
                     </div>
                   </div>
                 ))}

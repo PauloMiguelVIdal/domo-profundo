@@ -1,4 +1,5 @@
 import React, { useState,useContext } from "react";
+import { Check, Lock, Rocket } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCentralStore } from "../stores/useCentralStore";
 import { useUiStore } from "../stores/uiStore";
@@ -43,7 +44,7 @@ function LockIcon({ locked }) {
         boxShadow: locked ? "none" : `0 0 16px ${COR.c5}66`,
       }}
     >
-      {locked ? "🔒" : "✓"}
+      {locked ? <Lock size={12} aria-hidden="true" /> : <Check size={12} aria-hidden="true" />}
     </motion.div>
   );
 }
@@ -84,9 +85,9 @@ function Metrica({ icon, label, value, highlight, desc }) {
       {/* Topo: ícone + valor */}
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <img src={icon} style={{ height: 18, width: 18, objectFit: "contain", opacity: .7 }} alt="" />
-        <span style={{
-          fontFamily: "'Rajdhani',sans-serif", fontSize: 26, fontWeight: 800,
-          color: highlight ? COR.gold : "#fff", lineHeight: 1,
+        <span className="font-display" style={{
+ fontSize: 26, fontWeight: 700,
+          color: highlight ? COR.gold : "rgb(var(--text-primary))", lineHeight: 1,
         }}>
           {value}
         </span>
@@ -94,7 +95,7 @@ function Metrica({ icon, label, value, highlight, desc }) {
 
       {/* Label */}
       <span style={{
-        fontSize: 8, color: COR.muted, textTransform: "uppercase",
+        fontSize: 10, color: COR.muted, textTransform: "uppercase",
         letterSpacing: ".12em", fontWeight: 700,
       }}>
         {label}
@@ -104,10 +105,10 @@ function Metrica({ icon, label, value, highlight, desc }) {
       <div style={{ height: 1, background: "rgba(255,255,255,.07)", margin: "2px 0" }} />
 
       {/* Descrição */}
-      <p style={{
+      <p className="font-display" style={{
         fontSize: 10, color: "rgba(255,255,255,.45)",
         lineHeight: 1.6, margin: 0,
-        fontFamily: "'Rajdhani',sans-serif",
+
       }}>
         {desc}
       </p>
@@ -269,10 +270,10 @@ export const BusinessLicence = ({ setor, nomeLicenca, index }) => {
 
           <div style={{ flex: 1 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-              <h2 style={{
-                color: jaComprado ? COR.c5 : "#fff",
-                fontSize: 18, fontWeight: 800,
-                fontFamily: "'Rajdhani', sans-serif",
+              <h2 className="font-display" style={{
+                color: jaComprado ? COR.c5 : "rgb(var(--text-primary))",
+                fontSize: 18, fontWeight: 700,
+
                 letterSpacing: ".04em", textTransform: "uppercase",
               }}>
                 {nivelEmpresa.nome}
@@ -280,7 +281,7 @@ export const BusinessLicence = ({ setor, nomeLicenca, index }) => {
 
               {/* Badge estado */}
               <span style={{
-                fontSize: 9, fontWeight: 700, padding: "2px 10px",
+                fontSize: 10, fontWeight: 700, padding: "2px 10px",
                 borderRadius: 20, letterSpacing: ".1em", textTransform: "uppercase",
                 background: jaComprado
                   ? `${COR.c5}33`
@@ -290,13 +291,13 @@ export const BusinessLicence = ({ setor, nomeLicenca, index }) => {
                 color: jaComprado ? COR.c5 : bloqueadoPorOrdem ? "rgba(255,255,255,.3)" : COR.c5,
                 border: `1px solid ${jaComprado ? COR.c5 + "55" : bloqueadoPorOrdem ? "rgba(255,255,255,.1)" : COR.c4 + "44"}`,
               }}>
-                {jaComprado ? "✓ Ativo" : bloqueadoPorOrdem ? "🔒 Bloqueado" : "Disponível"}
+                {jaComprado ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Check size={10} aria-hidden="true" />Ativo</span> : bloqueadoPorOrdem ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Lock size={10} aria-hidden="true" />Bloqueado</span> : "Disponível"}
               </span>
 
               {/* Badge de slot de carteira (só para quem dá bônus) */}
               {slotBonus > 0 && (
                 <span style={{
-                  fontSize: 9, fontWeight: 700, padding: "2px 10px",
+                  fontSize: 10, fontWeight: 700, padding: "2px 10px",
                   borderRadius: 20, letterSpacing: ".1em", textTransform: "uppercase",
                   background: jaComprado ? `${COR.gold}22` : `${COR.gold}18`,
                   color: COR.gold, border: `1px solid ${COR.gold}44`,
@@ -307,7 +308,7 @@ export const BusinessLicence = ({ setor, nomeLicenca, index }) => {
             </div>
 
             {bloqueadoPorOrdem && (
-              <p style={{ fontSize: 10, color: "rgba(255,255,255,.3)", marginTop: 2, fontFamily: "'Rajdhani',sans-serif", letterSpacing: ".05em" }}>
+              <p className="font-display" style={{ fontSize: 10, color: "rgba(255,255,255,.3)", marginTop: 2, letterSpacing: ".05em" }}>
                 Compre a licença anterior para desbloquear
               </p>
             )}
@@ -320,19 +321,19 @@ export const BusinessLicence = ({ setor, nomeLicenca, index }) => {
               background: "rgba(0,0,0,.3)", borderRadius: 8, padding: "4px 12px",
             }}>
               <img src={DolarImg} style={{ height: 14 }} alt="" />
-              <span style={{
-                fontFamily: "'Rajdhani',sans-serif", fontSize: 16, fontWeight: 800,
-                color: jaComprado ? COR.muted : podeComprar ? "#fff" : "#ff9090",
+              <span className="font-display" style={{
+ fontSize: 16, fontWeight: 700,
+                color: jaComprado ? COR.muted : podeComprar ? "rgb(var(--text-primary))" : "rgb(var(--money-negative-soft))",
               }}>
                 {jaComprado ? "Pago" : formatarNumero(nivelEmpresa.custoUpgrade)}
               </span>
             </div>
-            <button
+            <button className="font-display"
               onClick={comprarLicenca}
               disabled={!podeComprar}
               style={{
                 padding: "7px 22px", borderRadius: 10, border: "none",
-                fontFamily: "'Rajdhani',sans-serif", fontSize: 13, fontWeight: 700,
+ fontSize: 13, fontWeight: 700,
                 letterSpacing: ".06em", textTransform: "uppercase",
                 cursor: podeComprar ? "pointer" : "not-allowed",
                 background: jaComprado
@@ -340,12 +341,12 @@ export const BusinessLicence = ({ setor, nomeLicenca, index }) => {
                   : podeComprar
                     ? `linear-gradient(135deg, ${COR.c3}, ${COR.c5})`
                     : "rgba(255,255,255,.06)",
-                color: jaComprado ? "rgba(255,255,255,.3)" : podeComprar ? "#fff" : "rgba(255,255,255,.2)",
+                color: jaComprado ? "rgba(255,255,255,.3)" : podeComprar ? "rgb(var(--text-primary))" : "rgba(255,255,255,.2)",
                 boxShadow: podeComprar ? `0 4px 16px ${COR.c5}55` : "none",
                 transition: "all .2s",
               }}
             >
-              {jaComprado ? "✓ Adquirida" : bloqueadoPorOrdem ? "🔒 Bloqueada" : podeComprar ? "🚀 Evoluir" : "Saldo insuficiente"}
+              {jaComprado ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Check size={12} aria-hidden="true" />Adquirida</span> : bloqueadoPorOrdem ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Lock size={12} aria-hidden="true" />Bloqueada</span> : podeComprar ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Rocket size={12} aria-hidden="true" />Evoluir</span> : "Saldo insuficiente"}
             </button>
           </div>
         </div>
@@ -365,7 +366,7 @@ export const BusinessLicence = ({ setor, nomeLicenca, index }) => {
               display: "flex", alignItems: "center", gap: 12,
             }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1 }}>
-                <span style={{ fontSize: 9, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".14em", color: COR.muted }}>
+                <span style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".14em", color: COR.muted }}>
                   Slots de carteira ativos
                 </span>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -389,7 +390,7 @@ export const BusinessLicence = ({ setor, nomeLicenca, index }) => {
                   padding: "6px 12px", textAlign: "center", flexShrink: 0,
                 }}>
                   <div style={{ fontSize: 18 }}>🃏</div>
-                  <div style={{ fontSize: 9, fontWeight: 700, color: COR.gold, letterSpacing: ".08em", textTransform: "uppercase" }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: COR.gold, letterSpacing: ".08em", textTransform: "uppercase" }}>
                     +{slotBonus} slot
                   </div>
                 </div>
@@ -400,7 +401,7 @@ export const BusinessLicence = ({ setor, nomeLicenca, index }) => {
                 background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.08)",
                 borderRadius: 8, padding: "6px 10px", maxWidth: 200, flexShrink: 0,
               }}>
-                <p style={{ fontSize: 9, color: "rgba(255,255,255,.4)", lineHeight: 1.5, margin: 0 }}>
+                <p style={{ fontSize: 10, color: "rgba(255,255,255,.4)", lineHeight: 1.5, margin: 0 }}>
                   Cada slot permite acessar um painel de gestão diferente na carteira. Máx: 3 slots.
                 </p>
               </div>
@@ -447,11 +448,11 @@ export const BusinessLicence = ({ setor, nomeLicenca, index }) => {
                 display: "flex", alignItems: "center", justifyContent: "center",
                 flexDirection: "column", gap: 8, zIndex: 5,
               }}>
-                <span style={{ fontSize: 36 }}>🔒</span>
-                <span style={{
+                <Lock size={36} aria-hidden="true" />
+                <span className="font-display" style={{
                   fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,.5)",
                   letterSpacing: ".1em", textTransform: "uppercase",
-                  fontFamily: "'Rajdhani',sans-serif",
+
                 }}>
                   Compre a licença anterior primeiro
                 </span>
@@ -473,7 +474,7 @@ export const BusinessLicence = ({ setor, nomeLicenca, index }) => {
                     pointerEvents: "none", borderRadius: "0 0 0 20px",
                   }}
                 >
-                  <span style={{ fontSize: 56 }}>🚀</span>
+                  <Rocket size={56} aria-hidden="true" />
                 </motion.div>
               )}
             </AnimatePresence>
@@ -488,17 +489,17 @@ export const BusinessLicence = ({ setor, nomeLicenca, index }) => {
             display: "flex", flexDirection: "column", gap: 12,
           }}>
             <div>
-              <div style={{ fontSize: 8, fontWeight: 700, letterSpacing: ".18em", textTransform: "uppercase", color: COR.muted, marginBottom: 6 }}>
+              <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: ".18em", textTransform: "uppercase", color: COR.muted, marginBottom: 6 }}>
                 Sobre este nível
               </div>
-              <p style={{ fontSize: 11, color: "rgba(255,255,255,.7)", lineHeight: 1.65, fontFamily: "'Rajdhani',sans-serif" }}>
+              <p className="font-display" style={{ fontSize: 11, color: "rgba(255,255,255,.7)", lineHeight: 1.65 }}>
                 {nivelEmpresa.descricao}
               </p>
             </div>
 
             {/* Linha de progresso de licenças */}
             <div>
-              <div style={{ fontSize: 8, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: COR.muted, marginBottom: 6 }}>
+              <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: COR.muted, marginBottom: 6 }}>
                 Sequência de evolução
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -516,14 +517,14 @@ export const BusinessLicence = ({ setor, nomeLicenca, index }) => {
                           : "rgba(255,255,255,.1)",
                       boxShadow: n.status ? `0 0 8px ${COR.c5}66` : "none",
                     }} />
-                    <span style={{
-                      fontSize: 9, color: n.status ? COR.c5 : i === index ? "rgba(255,255,255,.7)" : "rgba(255,255,255,.3)",
-                      fontFamily: "'Rajdhani',sans-serif", fontWeight: i === index ? 700 : 400,
+                    <span className="font-display" style={{
+                      fontSize: 10, color: n.status ? COR.c5 : i === index ? "rgba(255,255,255,.7)" : "rgba(255,255,255,.3)",
+ fontWeight: i === index ? 700 : 500,
                     }}>
                       {n.nome}
                     </span>
-                    {n.status && <span style={{ fontSize: 8, color: COR.c5, marginLeft: "auto" }}>✓</span>}
-                    {i === index && !n.status && <span style={{ fontSize: 8, color: "rgba(255,255,255,.4)", marginLeft: "auto" }}>←</span>}
+                    {n.status && <Check size={10} style={{ color: COR.c5, marginLeft: "auto" }} aria-hidden="true" />}
+                    {i === index && !n.status && <span style={{ fontSize: 10, color: "rgba(255,255,255,.4)", marginLeft: "auto" }}>←</span>}
                   </div>
                 ))}
               </div>
@@ -535,20 +536,20 @@ export const BusinessLicence = ({ setor, nomeLicenca, index }) => {
               border: `1px solid ${COR.c4}22`, marginTop: "auto",
             }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-                <span style={{ fontSize: 9, color: COR.muted, letterSpacing: ".1em", textTransform: "uppercase" }}>Custo</span>
-                <span style={{
-                  fontFamily: "'Rajdhani',sans-serif", fontSize: 17, fontWeight: 800,
-                  color: jaComprado ? COR.muted : podeComprar ? "#fff" : "#ff9090",
+                <span style={{ fontSize: 10, color: COR.muted, letterSpacing: ".1em", textTransform: "uppercase" }}>Custo</span>
+                <span className="font-display" style={{
+ fontSize: 17, fontWeight: 700,
+                  color: jaComprado ? COR.muted : podeComprar ? "rgb(var(--text-primary))" : "rgb(var(--money-negative-soft))",
                 }}>
                   {jaComprado ? "—" : formatarNumero(nivelEmpresa.custoUpgrade)}
                 </span>
               </div>
-              <button
+              <button className="font-display"
                 onClick={comprarLicenca}
                 disabled={!podeComprar}
                 style={{
                   width: "100%", padding: "8px 0", borderRadius: 8, border: "none",
-                  fontFamily: "'Rajdhani',sans-serif", fontSize: 12, fontWeight: 700,
+ fontSize: 12, fontWeight: 700,
                   letterSpacing: ".06em", textTransform: "uppercase",
                   cursor: podeComprar ? "pointer" : "not-allowed",
                   background: jaComprado
@@ -556,12 +557,12 @@ export const BusinessLicence = ({ setor, nomeLicenca, index }) => {
                     : podeComprar
                       ? `linear-gradient(135deg, ${COR.c3}, ${COR.c5})`
                       : "rgba(255,255,255,.06)",
-                  color: jaComprado ? "rgba(255,255,255,.3)" : podeComprar ? "#fff" : "rgba(255,255,255,.2)",
+                  color: jaComprado ? "rgba(255,255,255,.3)" : podeComprar ? "rgb(var(--text-primary))" : "rgba(255,255,255,.2)",
                   boxShadow: podeComprar ? `0 4px 14px ${COR.c5}44` : "none",
                   transition: "all .2s",
                 }}
               >
-                {jaComprado ? "✓ Já adquirida" : bloqueadoPorOrdem ? "🔒 Bloqueada" : podeComprar ? "🚀 Evoluir empresa" : "Saldo insuficiente"}
+                {jaComprado ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Check size={12} aria-hidden="true" />Já adquirida</span> : bloqueadoPorOrdem ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Lock size={12} aria-hidden="true" />Bloqueada</span> : podeComprar ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Rocket size={12} aria-hidden="true" />Evoluir empresa</span> : "Saldo insuficiente"}
               </button>
             </div>
           </div>
@@ -572,6 +573,6 @@ export const BusinessLicence = ({ setor, nomeLicenca, index }) => {
 };
 
 export function getBotaoCompraLicenStyle({ status, podeComprar }) {
-  if (status) return { backgroundColor: "#fff", color: "#6411D9", border: "2px solid #6411D9", borderRadius: "8px", fontWeight: 600, cursor: "default", opacity: 1 };
-  return { backgroundColor: "#6411D9", color: "#fff", border: "none", borderRadius: "8px", fontWeight: 600, cursor: podeComprar ? "pointer" : "not-allowed", opacity: podeComprar ? 1 : 0.4 };
+  if (status) return { backgroundColor: "rgb(var(--text-primary))", color: "rgb(var(--accent-strong))", border: "2px solid rgb(var(--accent-strong))", borderRadius: "8px", fontWeight: 600, cursor: "default", opacity: 1 };
+  return { backgroundColor: "rgb(var(--accent-strong))", color: "rgb(var(--text-primary))", border: "none", borderRadius: "8px", fontWeight: 600, cursor: podeComprar ? "pointer" : "not-allowed", opacity: podeComprar ? 1 : 0.4 };
 }

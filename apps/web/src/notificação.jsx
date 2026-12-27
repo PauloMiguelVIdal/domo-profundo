@@ -8,6 +8,7 @@ import { useHotkeys } from "react-hotkeys-hook";
 import terreno from "../public/outrasImagens/terreno.png";
 import imovelPeq from "../public/outrasImagens/lojaP.png";
 import passarDia from "../public/outrasImagens/proximo.png";
+import { TrendingDown } from "lucide-react";
 import { useCentralStore } from "./stores/useCentralStore";
 
 // ─────────────────────────────────────────────────────────────
@@ -21,7 +22,7 @@ export function ModalFalencia({ onConfirmar, onCancelar }) {
   return (
     <AnimatePresence>
       <div style={{
-        position: "fixed", inset: 0, zIndex: 100,
+        position: "fixed", inset: 0, zIndex: "var(--z-modal)",
         background: "rgba(0,0,0,0.92)",
         display: "flex", alignItems: "center", justifyContent: "center",
       }}>
@@ -32,7 +33,7 @@ export function ModalFalencia({ onConfirmar, onCancelar }) {
           transition={{ duration: 0.3, ease: "easeOut" }}
           style={{
             width: "min(420px, 92%)",
-            background: "linear-gradient(160deg, #350973, #1a053d)",
+            background: "linear-gradient(160deg, rgb(var(--surface-panel)), #1a053d)",
             border: "1px solid rgba(255,138,0,0.4)",
             borderRadius: 20,
             padding: "36px 32px 32px",
@@ -42,11 +43,11 @@ export function ModalFalencia({ onConfirmar, onCancelar }) {
           }}
         >
           <div style={{ position: "absolute", top: 0, left: "50%", transform: "translateX(-50%)", width: 100, height: 2, background: "linear-gradient(90deg, transparent, #FF8A00, transparent)" }} />
-          <div style={{ width: 56, height: 56, borderRadius: "50%", background: "rgba(255,138,0,0.12)", border: "1px solid rgba(255,138,0,0.3)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px", fontSize: 24 }}>📉</div>
-          <h2 style={{ fontFamily: "serif", fontSize: 22, fontWeight: 900, color: "#fff", textAlign: "center", marginBottom: 8 }} className="fonteBold">
+          <div style={{ width: 56, height: 56, borderRadius: "50%", background: "rgba(255,138,0,0.12)", border: "1px solid rgba(255,138,0,0.3)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px", color: "rgb(var(--accent))" }}><TrendingDown size={26} aria-hidden="true" /></div>
+          <h2 style={{ fontSize: 22, fontWeight: 700, color: "rgb(var(--text-primary))", textAlign: "center", marginBottom: 8 }} className="font-display font-bold">
             Declarar <span style={{ color: "#FF8A00" }}>Falência</span>
           </h2>
-          <p style={{ fontSize: 13, color: "rgba(255,255,255,.4)", textAlign: "center", lineHeight: 1.6, marginBottom: 24 }} className="fonteLight">
+          <p style={{ fontSize: 13, color: "rgba(255,255,255,.4)", textAlign: "center", lineHeight: 1.6, marginBottom: 24 }} className="font-light">
             Esta ação é <strong style={{ color: "rgba(255,255,255,.6)" }}>irreversível</strong>. Seu progresso será encerrado e o jogo reiniciará do início.
           </p>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20 }}>
@@ -66,8 +67,8 @@ export function ModalFalencia({ onConfirmar, onCancelar }) {
               width: "100%", height: 48, borderRadius: 10, padding: "0 16px",
               background: "rgba(0,0,0,0.3)",
               border: `1px solid ${podeConfirmar ? "#FF8A00" : "rgba(255,138,0,0.25)"}`,
-              fontFamily: "inherit", fontSize: 15, fontWeight: 700,
-              color: podeConfirmar ? "#FF8A00" : "#fff",
+              fontSize: 15, fontWeight: 700,
+              color: podeConfirmar ? "#FF8A00" : "rgb(var(--text-primary))",
               outline: "none", letterSpacing: ".08em", transition: "all .2s",
               marginBottom: 20, boxSizing: "border-box",
             }}
@@ -82,7 +83,7 @@ export function ModalFalencia({ onConfirmar, onCancelar }) {
             <button
               onClick={podeConfirmar ? onConfirmar : undefined}
               disabled={!podeConfirmar}
-              style={{ flex: 1, height: 46, borderRadius: 10, border: "none", background: podeConfirmar ? "linear-gradient(135deg, #E56100, #FF8A00)" : "rgba(255,138,0,0.12)", color: podeConfirmar ? "#fff" : "rgba(255,138,0,0.3)", fontSize: 13, fontWeight: 700, cursor: podeConfirmar ? "pointer" : "not-allowed", letterSpacing: ".05em", transition: "all .2s", boxShadow: podeConfirmar ? "0 4px 20px rgba(255,138,0,0.3)" : "none" }}
+              style={{ flex: 1, height: 46, borderRadius: 10, border: "none", background: podeConfirmar ? "linear-gradient(135deg, rgb(var(--accent-hover)), #FF8A00)" : "rgba(255,138,0,0.12)", color: podeConfirmar ? "rgb(var(--text-primary))" : "rgba(255,138,0,0.3)", fontSize: 13, fontWeight: 700, cursor: podeConfirmar ? "pointer" : "not-allowed", letterSpacing: ".05em", transition: "all .2s", boxShadow: podeConfirmar ? "0 4px 20px rgba(255,138,0,0.3)" : "none" }}
             >Declarar falência</button>
           </div>
         </motion.div>
@@ -101,7 +102,7 @@ export default function Notificação() {
   const atualizarDados = useCentralStore((s) => s.atualizarDados);
 
   const dia              = useCentralStore((s) => s.dia);
-  const fimGame          = useCentralStore((s) => s.fimGame);
+  const fimGameCentral   = useCentralStore((s) => s.fimGame);
   const despesas         = useCentralStore((s) => s.despesas);
   const eventoAtual      = useCentralStore((s) => s.eventoAtual);
 
@@ -117,6 +118,7 @@ export default function Notificação() {
 
   // ── Economy Context (mantido) ─────────────────────────────
   const { economiaSetores } = useContext(DadosEconomyGlobalContext);
+  const fimGame = Boolean(fimGameCentral || economiaSetores?.fimGame);
 
   // ── Áudio ─────────────────────────────────────────────────
   const [buttonCloseAudio] = useSound(closeAudio);
@@ -167,10 +169,10 @@ export default function Notificação() {
   });
 
   // ── Estilos reutilizáveis ─────────────────────────────────
-  const containerStyle = "flex justify-center items-center z-[100] bg-black/95 w-screen h-screen fixed inset-0 select-none backdrop-blur-sm";
-  const modalStyle     = "w-[min(600px,90%)] min-h-[40vh] bg-gradient-to-br from-[#350973] to-[#1a053d] border border-laranja/30 rounded-[24px] z-[110] relative p-8 shadow-2xl overflow-hidden";
+  const containerStyle = "flex justify-center items-center z-modalBackdrop bg-black/95 w-screen h-screen fixed inset-0 select-none backdrop-blur-sm";
+  const modalStyle     = "w-[min(600px,90%)] min-h-[40vh] bg-gradient-to-br from-surface-panel to-[#1a053d] border border-accent/30 rounded-[24px] z-modal relative p-8 shadow-2xl overflow-hidden";
   const barStyle       = "w-full h-[4px] bg-gradient-to-r from-transparent via-laranja to-transparent mb-6";
-  const buttonStyle    = "absolute right-6 bottom-6 text-white bg-gradient-to-r from-laranja to-[#E56100] px-8 py-3 rounded-full font-bold uppercase tracking-wider hover:brightness-110 active:scale-95 transition-all shadow-lg shadow-laranja/20";
+  const buttonStyle    = "absolute right-6 bottom-6 text-white bg-gradient-to-r from-accent to-accent-hover px-8 py-3 rounded-full font-bold uppercase tracking-wider hover:brightness-110 active:scale-95 transition-all shadow-lg shadow-laranja/20";
 
   // ── Helper de tutorial (os 3 modais de onboarding) ────────
   const renderTutorial = (titulo, texto, img, acao, obs) => (
@@ -186,7 +188,7 @@ export default function Notificação() {
           <div className="flex-1">
             <h2 className="text-white/80 text-xl font-light leading-relaxed mb-6">{texto}</h2>
             <div className="flex items-center gap-4 bg-black/30 p-4 rounded-2xl border border-laranja/20">
-              <div className="w-20 h-20 flex items-center justify-center rounded-xl bg-gradient-to-br from-laranja to-[#E56100] shadow-lg">
+              <div className="w-20 h-20 flex items-center justify-center rounded-xl bg-gradient-to-br from-accent to-accent-hover shadow-lg">
                 <img className="w-[70%] h-[70%] object-contain" src={img} alt="ícone" />
               </div>
               <p className="text-laranja text-sm font-bold uppercase tracking-widest">{obs}</p>
@@ -194,7 +196,7 @@ export default function Notificação() {
           </div>
         </div>
         <button
-          className="absolute right-8 bottom-8 text-white bg-laranja px-10 py-4 rounded-2xl font-black uppercase hover:bg-[#E56100] transition-colors shadow-xl"
+          className="absolute right-8 bottom-8 text-white bg-accent px-10 py-4 rounded-2xl font-black uppercase hover:bg-accent-hover transition-colors shadow-xl"
           onClick={acao}
         >
           Entendido
@@ -244,6 +246,7 @@ export default function Notificação() {
       progressiva: { head: "Em Crescimento",     content: "Crescimento constante. Ótimas perspectivas de faturamento e incentivos fiscais." },
       estável:     { head: "Economia Estável",   content: "Equilíbrio total. Riscos e oportunidades dividem o mesmo espaço." },
       declinio:    { head: "Em Declínio",        content: "Sinais de alerta. Impostos podem subir e o faturamento cair." },
+      "declínio":  { head: "Em Declínio",        content: "Sinais de alerta. Impostos podem subir e o faturamento cair." },
       recessão:    { head: "Recessão",           content: "Cenário crítico. Sobrevivência é a palavra de ordem." },
     };
     const { head: headEco, content: contentEco } = mapaEconomia[economiaSetores.economiaGlobal] ?? { head: "Estado Desconhecido", content: "Informações indisponíveis." };

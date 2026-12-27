@@ -32,9 +32,9 @@ export default function GerenciamentoHub({ edificioInicial = null }) {
             <button
               key={tab.id}
               onClick={() => setAba(tab.id)}
-              className={`flex flex-col items-center justify-center gap-1 px-3 h-full rounded-xl text-[9px] font-black uppercase tracking-widest transition-all duration-200
+              className={`flex flex-col items-center justify-center gap-1 px-3 h-full rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-200
                 ${aba === tab.id
-                  ? "bg-white text-[#350973] shadow-md"
+                  ? "bg-white text-surface-panel shadow-md"
                   : "text-white/50 hover:text-white hover:bg-white/10"
                 }`}
             >

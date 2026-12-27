@@ -6,27 +6,30 @@ import { FORMULAS_EDIFICIOS }         from './productionFormulasConfig';
 import { SALES_EDIFICIOS }            from './salesFormulasConfig';
 import { productsCatalog, marketPrices } from './TablePrice';
 import { storageProfiles }            from './GameContext';
+import { SETOR_PALETA }               from '../theme/setores';
+import { AlertCircle, Coins, Heart, Package, Rocket, Zap } from 'lucide-react';
+import { SectorIcon } from './ui';
 
 // ════════════════════════════════════════════════════════════
 // CONFIG
 // ════════════════════════════════════════════════════════════
 const SETOR_CONFIG = {
-  agricultura: { cor: '#0C9123', corBg: '#003816', label: 'Agricultura', icon: '🌾' },
-  tecnologia:  { cor: '#FF6F00', corBg: '#A64B00', label: 'Tecnologia',  icon: '⚙️' },
-  industria:   { cor: '#808080', corBg: '#1A1A1A', label: 'Indústria',   icon: '🏭' },
-  comercio:    { cor: '#E60000', corBg: '#660000', label: 'Comércio',    icon: '🏪' },
-  imobiliario: { cor: '#3333CC', corBg: '#000066', label: 'Imobiliário', icon: '🏗️' },
-  energia:     { cor: '#E6B800', corBg: '#665200', label: 'Energia',     icon: '⚡' },
+  agricultura: { cor: SETOR_PALETA.agricultura.cor3, corBg: SETOR_PALETA.agricultura.cor1, label: SETOR_PALETA.agricultura.label, icon: <SectorIcon sector="agricultura" size={11} /> },
+  tecnologia:  { cor: SETOR_PALETA.tecnologia.cor3,  corBg: SETOR_PALETA.tecnologia.cor1,  label: SETOR_PALETA.tecnologia.label,  icon: <SectorIcon sector="tecnologia" size={11} /> },
+  industria:   { cor: SETOR_PALETA.industria.cor3,   corBg: SETOR_PALETA.industria.cor1,   label: SETOR_PALETA.industria.label,   icon: <SectorIcon sector="industria" size={11} /> },
+  comercio:    { cor: SETOR_PALETA.comercio.cor3,    corBg: SETOR_PALETA.comercio.cor1,    label: SETOR_PALETA.comercio.label,    icon: <SectorIcon sector="comercio" size={11} /> },
+  imobiliario: { cor: SETOR_PALETA.imobiliario.cor3, corBg: SETOR_PALETA.imobiliario.cor1, label: SETOR_PALETA.imobiliario.label, icon: <SectorIcon sector="imobiliario" size={11} /> },
+  energia:     { cor: SETOR_PALETA.energia.cor3,     corBg: SETOR_PALETA.energia.cor1,     label: SETOR_PALETA.energia.label,     icon: <SectorIcon sector="energia" size={11} /> },
 };
 const SETORES = Object.keys(SETOR_CONFIG);
 
 const VIEWS = [
-  { id: 'saude',         label: 'Saúde',        icon: '❤️',  desc: 'Visão geral do império'      },
-  { id: 'gargalos',      label: 'Gargalos',      icon: '🔴',  desc: 'Onde a produção quebra'      },
-  { id: 'economico',     label: 'Econômico',     icon: '💰',  desc: 'Receita real com impostos'   },
-  { id: 'estoque',       label: 'Estoque',       icon: '📦',  desc: 'Pressão de armazenamento'    },
-  { id: 'eficiencia',    label: 'Eficiência',    icon: '⚡',  desc: 'Melhores e piores ativos'    },
-  { id: 'oportunidades', label: 'Oportunidades', icon: '🚀',  desc: 'Onde crescer mais rápido'    },
+  { id: 'saude',         label: 'Saúde',         Icon: Heart,       desc: 'Visão geral do império'      },
+  { id: 'gargalos',      label: 'Gargalos',      Icon: AlertCircle, desc: 'Onde a produção quebra'      },
+  { id: 'economico',     label: 'Econômico',     Icon: Coins,       desc: 'Receita real com impostos'   },
+  { id: 'estoque',       label: 'Estoque',       Icon: Package,     desc: 'Pressão de armazenamento'    },
+  { id: 'eficiencia',    label: 'Eficiência',    Icon: Zap,         desc: 'Melhores e piores ativos'    },
+  { id: 'oportunidades', label: 'Oportunidades', Icon: Rocket,      desc: 'Onde crescer mais rápido'    },
 ];
 
 // ════════════════════════════════════════════════════════════
@@ -48,7 +51,7 @@ const fmtD = d => !isFinite(d) || d <= 0 ? '—' : d < 1 ? `${(d * 24).toFixed(0
 // ════════════════════════════════════════════════════════════
 
 /**
- * ✅ CORREÇÃO: normaliza o array dinâmico do setor.
+ *  CORREÇÃO: normaliza o array dinâmico do setor.
  * Aceita tanto a estrutura do Zustand (`{ edificios: [...] }`)
  * quanto um array direto (compatibilidade).
  */
@@ -60,7 +63,7 @@ function getArrDinamico(edificiosFinais, setor) {
 }
 
 /**
- * ✅ CORREÇÃO: tenta ler quantidade da carteira (fallback confiável,
+ *  CORREÇÃO: tenta ler quantidade da carteira (fallback confiável,
  * mesma fonte usada pelo TaxesYear quando o Zustand não bate).
  */
 function getQtdDaCarteira(carteiraAtual, setorIndex, nomeEd) {
@@ -102,7 +105,7 @@ function getEdLiberado(edificiosFinais, nome) {
     if (idx === -1) continue;
     const arrDin = getArrDinamico(edificiosFinais, s);
     const item = arrDin[idx];
-    // ✅ CORREÇÃO: campo real é `licençaLiberado.liberado` (igual ao LicenseModal)
+    //  CORREÇÃO: campo real é `licençaLiberado.liberado` (igual ao LicenseModal)
     const liberadoExplicito = item?.licençaLiberado?.liberado;
     if (liberadoExplicito === true)  return true;
     if (liberadoExplicito === false) return false;
@@ -226,9 +229,9 @@ function analisar(edificiosFinais, carteiraAtual, graph, econGlobal, econPorSeto
   const edificiosAtivos = [];
   SETORES.forEach(s => {
     const edEstArr = EDIFICIOS_FINAIS_ESTATICOS[s]?.edificios || [];
-    const edDinArr = getArrDinamico(edificiosFinais, s);   // ✅ CORREÇÃO
+    const edDinArr = getArrDinamico(edificiosFinais, s);   //  CORREÇÃO
     edEstArr.forEach((edEst, idx) => {
-      // ✅ CORREÇÃO: usa getEdQtd (que cobre Zustand + carteira)
+      //  CORREÇÃO: usa getEdQtd (que cobre Zustand + carteira)
       const qtd = getEdQtd(edificiosFinais, edEst.nome, carteiraAtual);
       if (!qtd) return;
       const fin = calcFin(edEst, qtd, econGlobal, econPorSetor?.[s] || 'estável');
@@ -241,7 +244,7 @@ function analisar(edificiosFinais, carteiraAtual, graph, econGlobal, econPorSeto
   const edificiosDisponiveis = [];
   SETORES.forEach(s => {
     const edEstArr = EDIFICIOS_FINAIS_ESTATICOS[s]?.edificios || [];
-    const edDinArr = getArrDinamico(edificiosFinais, s);   // ✅ CORREÇÃO
+    const edDinArr = getArrDinamico(edificiosFinais, s);   //  CORREÇÃO
     edEstArr.forEach((edEst, idx) => {
       const qtd = getEdQtd(edificiosFinais, edEst.nome, carteiraAtual);
       if (qtd > 0) return;
@@ -333,26 +336,33 @@ function detectarCadeias(edificiosFinais, carteiraAtual, graph, fluxosProdutos) 
 // ════════════════════════════════════════════════════════════
 // UI BASE (inalterado)
 // ════════════════════════════════════════════════════════════
+const withAlpha = (color, hexAlpha) => {
+  if (!color) return color;
+  const m = color.match(/^rgb\(var\((--[\w-]+)\)\)$/);
+  if (m) return `rgb(var(${m[1]}) / ${(parseInt(hexAlpha, 16) / 255).toFixed(4)})`;
+  return `${color}${hexAlpha}`;
+};
+
 const S = {
-  card:     (glow) => ({ background: 'rgba(255,255,255,.04)', border: `1px solid ${glow ? glow + '50' : 'rgba(255,255,255,.1)'}`, borderRadius: 12, padding: '14px 16px', boxShadow: glow ? `0 0 22px ${glow}20` : 'none', marginBottom: 10 }),
-  secTitle: { fontSize: 13, fontWeight: 800, color: '#fff', fontFamily: "'Rajdhani',sans-serif", letterSpacing: '.04em', marginBottom: 4 },
+  card:     (glow) => ({ background: 'rgba(255,255,255,.04)', border: `1px solid ${glow ? withAlpha(glow, '50') : 'rgba(255,255,255,.1)'}`, borderRadius: 12, padding: '14px 16px', boxShadow: glow ? `0 0 22px ${withAlpha(glow, '20')}` : 'none', marginBottom: 10 }),
+  secTitle: { fontSize: 13, fontWeight: 700, color: 'rgb(var(--text-primary))', letterSpacing: '.04em', marginBottom: 4 },
   secSub:   { fontSize: 10, color: 'rgba(255,255,255,.35)', marginBottom: 10 },
-  label:    { fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,.45)', fontFamily: "'Rajdhani',sans-serif" },
-  val:      (cor) => ({ fontSize: 13, fontWeight: 800, color: cor || '#fff', fontFamily: "'Rajdhani',sans-serif" }),
-  tag:      (cor) => ({ fontSize: 9, fontWeight: 800, padding: '2px 8px', borderRadius: 5, background: `${cor}20`, color: cor, border: `1px solid ${cor}40`, display: 'inline-block', marginRight: 4, marginBottom: 4 }),
+  label:    { fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,.45)' },
+  val:      (cor) => ({ fontSize: 13, fontWeight: 700, color: cor || 'rgb(var(--text-primary))' }),
+  tag:      (cor) => ({ fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 5, background: withAlpha(cor, '20'), color: cor, border: `1px solid ${withAlpha(cor, '40')}`, display: 'inline-block', marginRight: 4, marginBottom: 4 }),
 };
 const Card      = ({ children, glow, style = {} }) => <div style={{ ...S.card(glow), ...style }}>{children}</div>;
 const Divider   = () => <div style={{ height: 1, background: 'rgba(255,255,255,.06)', margin: '8px 0' }} />;
 const StatBox   = ({ label, value, cor, icon }) => (
   <div style={{ textAlign: 'center', padding: '10px 6px' }}>
     <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.1em', color: 'rgba(255,255,255,.35)', marginBottom: 5 }}>{label}</div>
-    <div style={{ fontSize: 22, fontWeight: 900, color: cor || '#fff', fontFamily: "'Rajdhani',sans-serif", lineHeight: 1 }}>{icon && <span style={{ marginRight: 5 }}>{icon}</span>}{value}</div>
+    <div style={{ fontSize: 22, fontWeight: 700, color: cor || 'rgb(var(--text-primary))', lineHeight: 1 }}>{icon && <span style={{ marginRight: 5 }}>{icon}</span>}{value}</div>
   </div>
 );
-const Insight   = ({ emoji, texto, cor = '#FFD700' }) => (
-  <div style={{ background: `${cor}0e`, border: `1px solid ${cor}35`, borderRadius: 9, padding: '10px 13px', display: 'flex', gap: 9, alignItems: 'flex-start', marginBottom: 7 }}>
+const Insight   = ({ emoji, texto, cor = 'rgb(var(--signal-warning))' }) => (
+  <div style={{ background: withAlpha(cor, '0e'), border: `1px solid ${withAlpha(cor, '35')}`, borderRadius: 9, padding: '10px 13px', display: 'flex', gap: 9, alignItems: 'flex-start', marginBottom: 7 }}>
     <span style={{ fontSize: 16, flexShrink: 0 }}>{emoji}</span>
-    <span style={{ fontSize: 11, color: 'rgba(255,255,255,.75)', lineHeight: 1.55, fontFamily: "'Rajdhani',sans-serif" }}>{texto}</span>
+    <span style={{ fontSize: 11, color: 'rgba(255,255,255,.75)', lineHeight: 1.55 }}>{texto}</span>
   </div>
 );
 const Bar       = ({ label, value, max, cor, right, sub, icon }) => {
@@ -360,11 +370,11 @@ const Bar       = ({ label, value, max, cor, right, sub, icon }) => {
   return (
     <div style={{ marginBottom: 9 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
-        <span style={{ fontSize: 11, color: 'rgba(255,255,255,.5)', fontFamily: "'Rajdhani',sans-serif", fontWeight: 700 }}>{icon && <span style={{ marginRight: 4 }}>{icon}</span>}{label}{sub && <span style={{ marginLeft: 6, fontSize: 9, color: 'rgba(255,255,255,.3)' }}>{sub}</span>}</span>
-        <span style={{ fontSize: 11, fontWeight: 800, color: cor || '#fff', fontFamily: "'Rajdhani',sans-serif" }}>{right}</span>
+        <span style={{ fontSize: 11, color: 'rgba(255,255,255,.5)', fontWeight: 700 }}>{icon && <span style={{ marginRight: 4 }}>{icon}</span>}{label}{sub && <span style={{ marginLeft: 6, fontSize: 10, color: 'rgba(255,255,255,.3)' }}>{sub}</span>}</span>
+        <span style={{ fontSize: 11, fontWeight: 700, color: cor || 'rgb(var(--text-primary))' }}>{right}</span>
       </div>
       <div style={{ height: 7, background: 'rgba(255,255,255,.07)', borderRadius: 4, overflow: 'hidden' }}>
-        <div style={{ height: '100%', width: `${pct}%`, background: cor || '#7aff9a', borderRadius: 4, transition: 'width .5s' }} />
+        <div style={{ height: '100%', width: `${pct}%`, background: cor || 'rgb(var(--money-positive))', borderRadius: 4, transition: 'width .5s' }} />
       </div>
     </div>
   );
@@ -391,7 +401,7 @@ function VisaoSaude({ analise, edificiosFinais, carteiraAtual }) {
     return Math.max(0, Math.round(s));
   }, [gargalos, fluxosProdutos, margem]);
 
-  const scoreCor   = score >= 75 ? '#7aff9a' : score >= 50 ? '#FFD700' : '#ff6b6b';
+  const scoreCor   = score >= 75 ? 'rgb(var(--money-positive))' : score >= 50 ? 'rgb(var(--signal-warning))' : 'rgb(var(--money-negative))';
   const scoreLabel = score >= 75 ? 'Saudável' : score >= 50 ? 'Atenção' : 'Crítico';
 
   const stCounts = useMemo(() => {
@@ -404,7 +414,7 @@ function VisaoSaude({ analise, edificiosFinais, carteiraAtual }) {
     const edEstArr = EDIFICIOS_FINAIS_ESTATICOS[s]?.edificios || [];
     let count = 0, fat = 0;
     edEstArr.forEach((ed) => {
-      // ✅ CORREÇÃO: usa getEdQtd (Zustand + carteira)
+      //  CORREÇÃO: usa getEdQtd (Zustand + carteira)
       const qtd = getEdQtd(edificiosFinais, ed.nome, carteiraAtual);
       if (!qtd) return;
       count++;
@@ -415,41 +425,41 @@ function VisaoSaude({ analise, edificiosFinais, carteiraAtual }) {
   const maxFat = Math.max(...porSetor.map(s => s.fat), 1);
 
   const insights = [];
-  if (gargalos.length)          insights.push({ emoji: '🔴', texto: `${gargalos.length} gargalo(s) crítico(s). Principal: ${gargalos[0].prod?.nome || gargalos[0].pid}.`, cor: '#ff6b6b' });
-  if (margem < 10 && fat > 0)   insights.push({ emoji: '💸', texto: `Margem líquida baixa (${margem.toFixed(1)}%). Verifique os impostos fixos na aba Econômico.`, cor: '#FFD700' });
-  if (!insights.length && edificiosAtivos.length > 0) insights.push({ emoji: '✅', texto: 'Nenhum problema crítico detectado. Bom trabalho!', cor: '#7aff9a' });
-  if (!edificiosAtivos.length)  insights.push({ emoji: '🏗️', texto: 'Nenhum edifício construído ainda.', cor: '#7ac8ff' });
+  if (gargalos.length)          insights.push({ emoji: '', texto: `${gargalos.length} gargalo(s) crítico(s). Principal: ${gargalos[0].prod?.nome || gargalos[0].pid}.`, cor: 'rgb(var(--money-negative))' });
+  if (margem < 10 && fat > 0)   insights.push({ emoji: '', texto: `Margem líquida baixa (${margem.toFixed(1)}%). Verifique os impostos fixos na aba Econômico.`, cor: 'rgb(var(--signal-warning))' });
+  if (!insights.length && edificiosAtivos.length > 0) insights.push({ emoji: '', texto: 'Nenhum problema crítico detectado. Bom trabalho!', cor: 'rgb(var(--money-positive))' });
+  if (!edificiosAtivos.length)  insights.push({ emoji: '', texto: 'Nenhum edifício construído ainda.', cor: 'rgb(var(--signal-info))' });
 
   return (
     <ViewScroll>
       <div style={{ display: 'grid', gridTemplateColumns: '90px 1fr 1fr', gap: 9, marginBottom: 12 }}>
         <Card glow={scoreCor} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '14px 8px' }}>
-          <div style={{ fontSize: 38, fontWeight: 900, color: scoreCor, fontFamily: "'Rajdhani',sans-serif", lineHeight: 1 }}>{score}</div>
-          <div style={{ fontSize: 10, fontWeight: 800, color: scoreCor, textTransform: 'uppercase', letterSpacing: '.1em', marginTop: 3 }}>{scoreLabel}</div>
+          <div style={{ fontSize: 38, fontWeight: 700, color: scoreCor, lineHeight: 1 }}>{score}</div>
+          <div style={{ fontSize: 10, fontWeight: 700, color: scoreCor, textTransform: 'uppercase', letterSpacing: '.1em', marginTop: 3 }}>{scoreLabel}</div>
         </Card>
-        <Card style={{ textAlign: 'center' }}><StatBox label="Lucro líquido/mês" value={fmtR(lucro)} cor={lucro >= 0 ? '#7aff9a' : '#ff6b6b'} /></Card>
-        <Card style={{ textAlign: 'center' }}><StatBox label="Margem global" value={`${margem.toFixed(1)}%`} cor={margem >= 25 ? '#7aff9a' : margem >= 10 ? '#FFD700' : '#ff6b6b'} /></Card>
+        <Card style={{ textAlign: 'center' }}><StatBox label="Lucro líquido/mês" value={fmtR(lucro)} cor={lucro >= 0 ? 'rgb(var(--money-positive))' : 'rgb(var(--money-negative))'} /></Card>
+        <Card style={{ textAlign: 'center' }}><StatBox label="Margem global" value={`${margem.toFixed(1)}%`} cor={margem >= 25 ? 'rgb(var(--money-positive))' : margem >= 10 ? 'rgb(var(--signal-warning))' : 'rgb(var(--money-negative))'} /></Card>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 9, marginBottom: 12 }}>
-        <Card style={{ textAlign: 'center' }}><StatBox label="Gargalos"     value={gargalos.length}          cor={gargalos.length > 0 ? '#ff6b6b' : '#7aff9a'} /></Card>
-        <Card style={{ textAlign: 'center' }}><StatBox label="Cadeias OK"   value={`${cadeiasSaudaveis}/${totalCadeias}`} cor="#C87AFF" /></Card>
-        <Card style={{ textAlign: 'center' }}><StatBox label="Edif. ativos" value={edificiosAtivos.length}  cor="#7ac8ff" /></Card>
+        <Card style={{ textAlign: 'center' }}><StatBox label="Gargalos"     value={gargalos.length}          cor={gargalos.length > 0 ? 'rgb(var(--money-negative))' : 'rgb(var(--money-positive))'} /></Card>
+        <Card style={{ textAlign: 'center' }}><StatBox label="Cadeias OK"   value={`${cadeiasSaudaveis}/${totalCadeias}`} cor="rgb(var(--accent-kpi))" /></Card>
+        <Card style={{ textAlign: 'center' }}><StatBox label="Edif. ativos" value={edificiosAtivos.length}  cor="rgb(var(--signal-info))" /></Card>
       </div>
       <Card>
         <div style={S.secTitle}>Status dos Fluxos</div>
         <div style={S.secSub}>Quantos produtos em cada estado</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
           {[
-            { key: 'equilibrio',   l: 'Equilib.',  cor: '#7aff9a', ic: '✅' },
-            { key: 'acumulo',      l: 'Acúmulo',   cor: '#7ac8ff', ic: '🔵' },
-            { key: 'sangramento',  l: 'Sangr.',    cor: '#ff6b6b', ic: '🔴' },
-            { key: 'sem_venda',    l: 'S/Venda',   cor: '#C87AFF', ic: '📦' },
-            { key: 'sem_producao', l: 'S/Prod.',   cor: '#FFD700', ic: '⚠️' },
+            { key: 'equilibrio',   l: 'Equilib.',  cor: 'rgb(var(--money-positive))', ic: '' },
+            { key: 'acumulo',      l: 'Acúmulo',   cor: 'rgb(var(--signal-info))', ic: '' },
+            { key: 'sangramento',  l: 'Sangr.',    cor: 'rgb(var(--money-negative))', ic: '' },
+            { key: 'sem_venda',    l: 'S/Venda',   cor: 'rgb(var(--accent-kpi))', ic: '' },
+            { key: 'sem_producao', l: 'S/Prod.',   cor: 'rgb(var(--signal-warning))', ic: '' },
           ].map(({ key, l, cor, ic }) => (
-            <div key={key} style={{ background: `${cor}0e`, border: `1px solid ${cor}35`, borderRadius: 9, padding: '8px 4px', textAlign: 'center' }}>
+            <div key={key} style={{ background: withAlpha(cor, '0e'), border: `1px solid ${withAlpha(cor, '35')}`, borderRadius: 9, padding: '8px 4px', textAlign: 'center' }}>
               <div style={{ fontSize: 15 }}>{ic}</div>
-              <div style={{ fontSize: 20, fontWeight: 900, color: cor, fontFamily: "'Rajdhani',sans-serif" }}>{stCounts[key]}</div>
-              <div style={{ fontSize: 9, color: 'rgba(255,255,255,.35)', marginTop: 2 }}>{l}</div>
+              <div style={{ fontSize: 20, fontWeight: 700, color: cor }}>{stCounts[key]}</div>
+              <div style={{ fontSize: 10, color: 'rgba(255,255,255,.35)', marginTop: 2 }}>{l}</div>
             </div>
           ))}
         </div>
@@ -479,30 +489,30 @@ function VisaoGargalos({ analise, graph, edificiosFinais, carteiraAtual }) {
   return (
     <ViewScroll>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 9, marginBottom: 12 }}>
-        <Card glow={sangramento.length > 0 ? '#ff6b6b' : undefined} style={{ textAlign: 'center' }}><StatBox label="Sangramentos"       value={sangramento.length}     cor={sangramento.length > 0 ? '#ff6b6b' : '#7aff9a'} icon="🔴" /></Card>
-        <Card glow={semVenda.length > 0 ? '#C87AFF' : undefined}    style={{ textAlign: 'center' }}><StatBox label="Sem venda"          value={semVenda.length}        cor={semVenda.length > 0 ? '#C87AFF' : '#7aff9a'}   icon="📦" /></Card>
-        <Card glow={cadeiasSemVenda.length > 0 ? '#FFD700' : undefined} style={{ textAlign: 'center' }}><StatBox label="Cadeias incompletas" value={cadeiasSemVenda.length} cor={cadeiasSemVenda.length > 0 ? '#FFD700' : '#7aff9a'} /></Card>
+        <Card glow={sangramento.length > 0 ? 'rgb(var(--money-negative))' : undefined} style={{ textAlign: 'center' }}><StatBox label="Sangramentos"       value={sangramento.length}     cor={sangramento.length > 0 ? 'rgb(var(--money-negative))' : 'rgb(var(--money-positive))'} icon="" /></Card>
+        <Card glow={semVenda.length > 0 ? 'rgb(var(--accent-kpi))' : undefined}    style={{ textAlign: 'center' }}><StatBox label="Sem venda"          value={semVenda.length}        cor={semVenda.length > 0 ? 'rgb(var(--accent-kpi))' : 'rgb(var(--money-positive))'}   icon="" /></Card>
+        <Card glow={cadeiasSemVenda.length > 0 ? 'rgb(var(--signal-warning))' : undefined} style={{ textAlign: 'center' }}><StatBox label="Cadeias incompletas" value={cadeiasSemVenda.length} cor={cadeiasSemVenda.length > 0 ? 'rgb(var(--signal-warning))' : 'rgb(var(--money-positive))'} /></Card>
       </div>
-      {!sangramento.length && !semVenda.length && !cadeiasSemVenda.length && <Insight emoji="✅" texto="Nenhum gargalo crítico detectado. Seus fluxos estão saudáveis!" cor="#7aff9a" />}
+      {!sangramento.length && !semVenda.length && !cadeiasSemVenda.length && <Insight emoji="" texto="Nenhum gargalo crítico detectado. Seus fluxos estão saudáveis!" cor="rgb(var(--money-positive))" />}
       {cadeiasSemVenda.length > 0 && (
-        <Card glow="#FFD700">
-          <div style={S.secTitle}>⛓️ Cadeias Incompletas</div>
+        <Card glow="rgb(var(--signal-warning))">
+          <div style={S.secTitle}> Cadeias Incompletas</div>
           <div style={S.secSub}>Produção existe mas falta canal de venda</div>
           {cadeiasSemVenda.map(c => (
             <div key={c.id} style={{ background: 'rgba(255,215,0,.05)', border: '1px solid rgba(255,215,0,.2)', borderRadius: 10, padding: '10px 12px', marginBottom: 8 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: '#fff', fontFamily: "'Rajdhani',sans-serif", marginBottom: 4 }}>{c.icones} {c.titulo}</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'rgb(var(--text-primary))', marginBottom: 4 }}>{c.icones} {c.titulo}</div>
               <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginBottom: 6 }}>
-                {c.producao.slice(0, 4).map((edNome, i) => { const s = edMap[edNome]?.setor; const cfg = SETOR_CONFIG[s] || SETOR_CONFIG.industria; return (<React.Fragment key={edNome}>{i > 0 && <span style={{ color: 'rgba(255,255,255,.3)', fontSize: 14 }}>→</span>}<div style={{ background: `${cfg.cor}20`, border: `1px solid ${cfg.cor}50`, borderRadius: 6, padding: '3px 8px', fontSize: 10, color: cfg.cor, fontWeight: 700, fontFamily: "'Rajdhani',sans-serif" }}>{cfg.icon} {edNome}</div></React.Fragment>); })}
-                {c.producao.length > 0 && (<><span style={{ color: 'rgba(255,255,255,.3)', fontSize: 14 }}>→</span><div style={{ background: 'rgba(255,107,107,.15)', border: '1px solid rgba(255,107,107,.4)', borderRadius: 6, padding: '3px 8px', fontSize: 10, color: '#ff6b6b', fontWeight: 800, fontFamily: "'Rajdhani',sans-serif" }}>❌ Sem venda</div></>)}
+                {c.producao.slice(0, 4).map((edNome, i) => { const s = edMap[edNome]?.setor; const cfg = SETOR_CONFIG[s] || SETOR_CONFIG.industria; return (<React.Fragment key={edNome}>{i > 0 && <span style={{ color: 'rgba(255,255,255,.3)', fontSize: 14 }}>→</span>}<div style={{ background: `${cfg.cor}20`, border: `1px solid ${cfg.cor}50`, borderRadius: 6, padding: '3px 8px', fontSize: 10, color: cfg.cor, fontWeight: 700 }}>{cfg.icon} {edNome}</div></React.Fragment>); })}
+                {c.producao.length > 0 && (<><span style={{ color: 'rgba(255,255,255,.3)', fontSize: 14 }}>→</span><div style={{ background: 'rgba(255,107,107,.15)', border: '1px solid rgba(255,107,107,.4)', borderRadius: 6, padding: '3px 8px', fontSize: 10, color: 'rgb(var(--money-negative))', fontWeight: 700 }}> Sem venda</div></>)}
               </div>
-              <Insight emoji="💡" texto="Construa um ponto de venda para monetizar esta cadeia." cor="#FFD700" />
+              <Insight emoji="" texto="Construa um ponto de venda para monetizar esta cadeia." cor="rgb(var(--signal-warning))" />
             </div>
           ))}
         </Card>
       )}
       {sangramento.length > 0 && (
-        <Card glow="#ff6b6b">
-          <div style={S.secTitle}>🔴 Sangramentos</div>
+        <Card glow="rgb(var(--money-negative))">
+          <div style={S.secTitle}> Sangramentos</div>
           <div style={S.secSub}>Venda consome mais do que a produção entrega</div>
           {sangramento.map(({ pid, prod, fluxo }) => {
             const maxBar     = Math.max(fluxo.prod, fluxo.venda, 0.1);
@@ -510,31 +520,31 @@ function VisaoGargalos({ analise, graph, edificiosFinais, carteiraAtual }) {
             return (
               <div key={pid} style={{ background: 'rgba(255,107,107,.06)', border: '1px solid rgba(255,107,107,.25)', borderRadius: 10, padding: '11px 13px', marginBottom: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 8 }}>
-                  <span style={{ fontSize: 22 }}>{prod?.icon || '❓'}</span>
+                  <span style={{ fontSize: 22 }}>{prod?.icon || ''}</span>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: '#fff', fontFamily: "'Rajdhani',sans-serif" }}>{prod?.nome || pid}</div>
-                    <div style={{ fontSize: 11, color: '#ff6b6b', fontWeight: 700 }}>Déficit: {fmt(Math.abs(fluxo.liquido))}/dia · Cobertura: {(fluxo.cobertura * 100).toFixed(0)}%</div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: 'rgb(var(--text-primary))' }}>{prod?.nome || pid}</div>
+                    <div style={{ fontSize: 11, color: 'rgb(var(--money-negative))', fontWeight: 700 }}>Déficit: {fmt(Math.abs(fluxo.liquido))}/dia · Cobertura: {(fluxo.cobertura * 100).toFixed(0)}%</div>
                   </div>
                 </div>
-                <Bar label="Produção" value={fluxo.prod}  max={maxBar} cor="#7ac8ff" right={`+${fmt(fluxo.prod)}/d`}  />
-                <Bar label="Venda"    value={fluxo.venda} max={maxBar} cor="#ff6b6b" right={`-${fmt(fluxo.venda)}/d`} />
-                {produtores.length > 0 && <Insight emoji="💡" texto={`Construa mais "${produtores[0]}" para aumentar a oferta de ${prod?.nome || pid}.`} cor="#FFD700" />}
+                <Bar label="Produção" value={fluxo.prod}  max={maxBar} cor="rgb(var(--signal-info))" right={`+${fmt(fluxo.prod)}/d`}  />
+                <Bar label="Venda"    value={fluxo.venda} max={maxBar} cor="rgb(var(--money-negative))" right={`-${fmt(fluxo.venda)}/d`} />
+                {produtores.length > 0 && <Insight emoji="" texto={`Construa mais "${produtores[0]}" para aumentar a oferta de ${prod?.nome || pid}.`} cor="rgb(var(--signal-warning))" />}
               </div>
             );
           })}
         </Card>
       )}
       {semVenda.length > 0 && (
-        <Card glow="#C87AFF">
-          <div style={S.secTitle}>📦 Produtos Sem Venda</div>
+        <Card glow="rgb(var(--accent-kpi))">
+          <div style={S.secTitle}> Produtos Sem Venda</div>
           <div style={S.secSub}>Produção ativa sem canal de venda</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
             {semVenda.map(({ pid, prod, fluxo }) => {
               const vendedores = prodMap[pid]?.vendedores || [];
               return (
                 <div key={pid} style={{ background: 'rgba(200,122,255,.08)', border: '1px solid rgba(200,122,255,.25)', borderRadius: 9, padding: '9px 11px', flex: '1 1 130px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 5 }}><span style={{ fontSize: 18 }}>{prod?.icon || '❓'}</span><div style={{ fontSize: 11, fontWeight: 700, color: '#fff', fontFamily: "'Rajdhani',sans-serif" }}>{prod?.nome || pid}</div></div>
-                  <div style={{ fontSize: 11, color: '#7ac8ff', fontWeight: 700 }}>+{fmt(fluxo.prod)}/d produzido</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 5 }}><span style={{ fontSize: 18 }}>{prod?.icon || ''}</span><div style={{ fontSize: 11, fontWeight: 700, color: 'rgb(var(--text-primary))' }}>{prod?.nome || pid}</div></div>
+                  <div style={{ fontSize: 11, color: 'rgb(var(--signal-info))', fontWeight: 700 }}>+{fmt(fluxo.prod)}/d produzido</div>
                   {vendedores.length > 0 && <div style={{ fontSize: 10, color: 'rgba(255,255,255,.4)', marginTop: 3 }}>Via: {vendedores[0]}</div>}
                 </div>
               );
@@ -567,44 +577,44 @@ function VisaoEconomico({ analise }) {
 
   return (
     <ViewScroll>
-      <Card glow={lucro < 0 ? '#ff6b6b' : '#7aff9a'}>
-        <div style={S.secTitle}>💰 Resultado Mensal Real</div>
+      <Card glow={lucro < 0 ? 'rgb(var(--money-negative))' : 'rgb(var(--money-positive))'}>
+        <div style={S.secTitle}> Resultado Mensal Real</div>
         <div style={S.secSub}>Faturamento × economia − impostos fixos − imposto s/faturamento</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 12 }}>
-          {[{ l: 'Faturamento bruto', v: fmtR(fat), c: '#7ac8ff' }, { l: 'Total impostos', v: `−${fmtR(impostos)}`, c: '#ff6b6b' }, { l: 'Lucro líquido', v: fmtR(lucro), c: lucro >= 0 ? '#7aff9a' : '#ff6b6b' }].map(({ l, v, c }) => (
-            <div key={l} style={{ textAlign: 'center' }}><div style={{ fontSize: 10, color: 'rgba(255,255,255,.35)', marginBottom: 3 }}>{l}</div><div style={{ fontSize: 16, fontWeight: 900, color: c, fontFamily: "'Rajdhani',sans-serif" }}>{v}</div></div>
+          {[{ l: 'Faturamento bruto', v: fmtR(fat), c: 'rgb(var(--signal-info))' }, { l: 'Total impostos', v: `−${fmtR(impostos)}`, c: 'rgb(var(--money-negative))' }, { l: 'Lucro líquido', v: fmtR(lucro), c: lucro >= 0 ? 'rgb(var(--money-positive))' : 'rgb(var(--money-negative))' }].map(({ l, v, c }) => (
+            <div key={l} style={{ textAlign: 'center' }}><div style={{ fontSize: 10, color: 'rgba(255,255,255,.35)', marginBottom: 3 }}>{l}</div><div style={{ fontSize: 16, fontWeight: 700, color: c }}>{v}</div></div>
           ))}
         </div>
         <div style={{ background: 'rgba(255,107,107,.07)', borderRadius: 9, padding: '9px 11px', marginBottom: 9 }}>
           <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,.4)', marginBottom: 7 }}>COMPOSIÇÃO DOS IMPOSTOS</div>
-          <Bar label="Imposto fixo (a cada 30d)"  value={impFixoTotal} max={Math.max(impostos, 0.1)} cor="#ff9090" right={fmtR(impFixoTotal)} />
-          <Bar label="Imposto s/ faturamento (%)" value={impFatuTotal} max={Math.max(impostos, 0.1)} cor="#ff6b6b" right={fmtR(impFatuTotal)} />
+          <Bar label="Imposto fixo (a cada 30d)"  value={impFixoTotal} max={Math.max(impostos, 0.1)} cor="rgb(var(--money-negative-soft))" right={fmtR(impFixoTotal)} />
+          <Bar label="Imposto s/ faturamento (%)" value={impFatuTotal} max={Math.max(impostos, 0.1)} cor="rgb(var(--money-negative))" right={fmtR(impFatuTotal)} />
         </div>
-        <div style={{ textAlign: 'center' }}><span style={S.tag(margem >= 25 ? '#7aff9a' : margem >= 10 ? '#FFD700' : '#ff6b6b')}>Margem líquida: {margem.toFixed(1)}%</span></div>
+        <div style={{ textAlign: 'center' }}><span style={S.tag(margem >= 25 ? 'rgb(var(--money-positive))' : margem >= 10 ? 'rgb(var(--signal-warning))' : 'rgb(var(--money-negative))')}>Margem líquida: {margem.toFixed(1)}%</span></div>
       </Card>
       {porSetor.length > 0 && (
         <Card>
-          <div style={S.secTitle}>📊 Por Setor (lucro líquido)</div>
-          {porSetor.map(s => { const cfg = SETOR_CONFIG[s.setor]; const maxAbs = Math.max(...porSetor.map(x => Math.abs(x.lucro)), 1); const cor = s.lucro >= 0 ? cfg.cor : '#ff6b6b'; return (<div key={s.setor} style={{ marginBottom: 8 }}><div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}><span style={{ fontSize: 11, color: 'rgba(255,255,255,.55)', fontFamily: "'Rajdhani',sans-serif", fontWeight: 700 }}>{cfg.icon} {cfg.label}</span><span style={{ fontSize: 11, fontWeight: 800, color: cor, fontFamily: "'Rajdhani',sans-serif" }}>{fmtR(s.lucro)} <span style={{ fontSize: 9, color: 'rgba(255,255,255,.3)' }}>({s.fat > 0 ? ((s.lucro / s.fat) * 100).toFixed(0) : 0}%)</span></span></div><div style={{ height: 7, background: 'rgba(255,255,255,.07)', borderRadius: 4, overflow: 'hidden' }}><div style={{ height: '100%', width: `${(Math.abs(s.lucro) / maxAbs) * 100}%`, background: cor, borderRadius: 4 }} /></div></div>); })}
+          <div style={S.secTitle}> Por Setor (lucro líquido)</div>
+          {porSetor.map(s => { const cfg = SETOR_CONFIG[s.setor]; const maxAbs = Math.max(...porSetor.map(x => Math.abs(x.lucro)), 1); const cor = s.lucro >= 0 ? cfg.cor : 'rgb(var(--money-negative))'; return (<div key={s.setor} style={{ marginBottom: 8 }}><div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}><span style={{ fontSize: 11, color: 'rgba(255,255,255,.55)', fontWeight: 700 }}>{cfg.icon} {cfg.label}</span><span style={{ fontSize: 11, fontWeight: 700, color: cor }}>{fmtR(s.lucro)} <span style={{ fontSize: 10, color: 'rgba(255,255,255,.3)' }}>({s.fat > 0 ? ((s.lucro / s.fat) * 100).toFixed(0) : 0}%)</span></span></div><div style={{ height: 7, background: 'rgba(255,255,255,.07)', borderRadius: 4, overflow: 'hidden' }}><div style={{ height: '100%', width: `${(Math.abs(s.lucro) / maxAbs) * 100}%`, background: cor, borderRadius: 4 }} /></div></div>); })}
         </Card>
       )}
       <Card>
-        <div style={S.secTitle}>🏆 Ranking por Lucro Líquido</div>
+        <div style={S.secTitle}> Ranking por Lucro Líquido</div>
         <div style={S.secSub}>Clique para expandir detalhes de impostos</div>
         {rankingEds.slice(0, 20).map((ed, i) => {
-          const cfg = SETOR_CONFIG[ed.setor] || SETOR_CONFIG.industria; const corL = ed.lucro >= 0 ? '#7aff9a' : '#ff6b6b'; const isOpen = aberto === ed.nome;
+          const cfg = SETOR_CONFIG[ed.setor] || SETOR_CONFIG.industria; const corL = ed.lucro >= 0 ? 'rgb(var(--money-positive))' : 'rgb(var(--money-negative))'; const isOpen = aberto === ed.nome;
           return (
             <div key={ed.nome}>
               <div onClick={() => setAberto(isOpen ? null : ed.nome)} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.05)', cursor: 'pointer' }}>
-                <span style={{ fontSize: 11, fontWeight: 800, color: 'rgba(255,255,255,.2)', width: 22, textAlign: 'center' }}>#{i + 1}</span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,.2)', width: 22, textAlign: 'center' }}>#{i + 1}</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 3 }}><span style={{ fontSize: 9, color: cfg.cor }}>{cfg.icon}</span><span style={{ fontSize: 12, fontWeight: 700, color: '#fff', fontFamily: "'Rajdhani',sans-serif", overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ed.nome}</span><span style={{ fontSize: 10, color: 'rgba(255,255,255,.35)' }}>×{ed.quantidade}</span></div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 3 }}><span style={{ fontSize: 10, color: cfg.cor }}>{cfg.icon}</span><span style={{ fontSize: 12, fontWeight: 700, color: 'rgb(var(--text-primary))', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ed.nome}</span><span style={{ fontSize: 10, color: 'rgba(255,255,255,.35)' }}>×{ed.quantidade}</span></div>
                   <div style={{ height: 5, background: 'rgba(255,255,255,.06)', borderRadius: 3, overflow: 'hidden' }}><div style={{ height: '100%', width: `${(Math.abs(ed.lucro) / maxL) * 100}%`, background: corL, borderRadius: 3 }} /></div>
                 </div>
-                <div style={{ textAlign: 'right', flexShrink: 0 }}><div style={{ fontSize: 12, fontWeight: 800, color: corL, fontFamily: "'Rajdhani',sans-serif" }}>{fmtR(ed.lucro)}</div><div style={{ fontSize: 9, color: 'rgba(255,255,255,.3)' }}>/mês</div></div>
+                <div style={{ textAlign: 'right', flexShrink: 0 }}><div style={{ fontSize: 12, fontWeight: 700, color: corL }}>{fmtR(ed.lucro)}</div><div style={{ fontSize: 10, color: 'rgba(255,255,255,.3)' }}>/mês</div></div>
                 <span style={{ fontSize: 10, color: 'rgba(255,255,255,.25)' }}>{isOpen ? '▲' : '▼'}</span>
               </div>
-              {isOpen && (<div style={{ background: 'rgba(0,0,0,.3)', borderRadius: 8, padding: '9px 11px', margin: '3px 0 6px', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>{[{ l: 'Fat. bruto', v: fmtR(ed.fat), c: '#7ac8ff' }, { l: 'Imp. fixo', v: fmtR(ed.impFixo), c: '#ff9090' }, { l: 'Imp. fatu.', v: fmtR(ed.impFatu), c: '#ff6b6b' }, { l: 'Impostos', v: fmtR(ed.impostos), c: '#ff6b6b' }, { l: 'Lucro/un.', v: fmtR(ed.lucroUnit), c: ed.lucroUnit >= 0 ? '#7aff9a' : '#ff6b6b' }, { l: 'Margem', v: `${(ed.margem || 0).toFixed(1)}%`, c: ed.margem >= 20 ? '#7aff9a' : '#FFD700' }].map(({ l, v, c }) => (<div key={l} style={{ textAlign: 'center' }}><div style={{ fontSize: 9, color: 'rgba(255,255,255,.35)' }}>{l}</div><div style={{ fontSize: 12, fontWeight: 800, color: c, fontFamily: "'Rajdhani',sans-serif" }}>{v}</div></div>))}</div>)}
+              {isOpen && (<div style={{ background: 'rgba(0,0,0,.3)', borderRadius: 8, padding: '9px 11px', margin: '3px 0 6px', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>{[{ l: 'Fat. bruto', v: fmtR(ed.fat), c: 'rgb(var(--signal-info))' }, { l: 'Imp. fixo', v: fmtR(ed.impFixo), c: 'rgb(var(--money-negative-soft))' }, { l: 'Imp. fatu.', v: fmtR(ed.impFatu), c: 'rgb(var(--money-negative))' }, { l: 'Impostos', v: fmtR(ed.impostos), c: 'rgb(var(--money-negative))' }, { l: 'Lucro/un.', v: fmtR(ed.lucroUnit), c: ed.lucroUnit >= 0 ? 'rgb(var(--money-positive))' : 'rgb(var(--money-negative))' }, { l: 'Margem', v: `${(ed.margem || 0).toFixed(1)}%`, c: ed.margem >= 20 ? 'rgb(var(--money-positive))' : 'rgb(var(--signal-warning))' }].map(({ l, v, c }) => (<div key={l} style={{ textAlign: 'center' }}><div style={{ fontSize: 10, color: 'rgba(255,255,255,.35)' }}>{l}</div><div style={{ fontSize: 12, fontWeight: 700, color: c }}>{v}</div></div>))}</div>)}
             </div>
           );
         })}
@@ -620,10 +630,10 @@ function VisaoEstoque({ analise, edificiosFinais, graph, carteiraAtual }) {
   const { pressaoEstoque } = analise;
   const { armMap }         = graph;
   const stCfg = {
-    critico: { cor: '#ff6b6b', label: '🔴 Crítico — lotará em breve',  bg: 'rgba(255,107,107,.07)' },
-    atencao: { cor: '#FFD700', label: '🟡 Atenção — pressão alta',      bg: 'rgba(255,215,0,.06)'   },
-    baixo:   { cor: '#7ac8ff', label: '🔵 Capacidade baixa',            bg: 'rgba(122,200,255,.05)' },
-    ok:      { cor: '#7aff9a', label: '✅ Adequado',                    bg: 'rgba(122,255,154,.04)' },
+    critico: { cor: 'rgb(var(--money-negative))', label: ' Crítico — lotará em breve',  bg: 'rgba(255,107,107,.07)' },
+    atencao: { cor: 'rgb(var(--signal-warning))', label: ' Atenção — pressão alta',      bg: 'rgba(255,215,0,.06)'   },
+    baixo:   { cor: 'rgb(var(--signal-info))', label: ' Capacidade baixa',            bg: 'rgba(122,200,255,.05)' },
+    ok:      { cor: 'rgb(var(--money-positive))', label: ' Adequado',                    bg: 'rgba(122,255,154,.04)' },
   };
   const cats = useMemo(() => {
     const ordem = { critico: 0, atencao: 1, baixo: 2, ok: 3 };
@@ -634,32 +644,32 @@ function VisaoEstoque({ analise, edificiosFinais, graph, carteiraAtual }) {
   return (
     <ViewScroll>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 12 }}>
-        {[{ v: totais.critico, l: 'Crítico', c: '#ff6b6b' }, { v: totais.atencao, l: 'Atenção', c: '#FFD700' }, { v: totais.baixo, l: 'Cap. baixa', c: '#7ac8ff' }, { v: totais.ok, l: 'OK', c: '#7aff9a' }].map(({ v, l, c }) => (
-          <Card key={l} glow={v > 0 && c !== '#7aff9a' ? c : undefined} style={{ textAlign: 'center' }}><StatBox label={l} value={v} cor={c} /></Card>
+        {[{ v: totais.critico, l: 'Crítico', c: 'rgb(var(--money-negative))' }, { v: totais.atencao, l: 'Atenção', c: 'rgb(var(--signal-warning))' }, { v: totais.baixo, l: 'Cap. baixa', c: 'rgb(var(--signal-info))' }, { v: totais.ok, l: 'OK', c: 'rgb(var(--money-positive))' }].map(({ v, l, c }) => (
+          <Card key={l} glow={v > 0 && c !== 'rgb(var(--money-positive))' ? c : undefined} style={{ textAlign: 'center' }}><StatBox label={l} value={v} cor={c} /></Card>
         ))}
       </div>
-      {!cats.length && <Insight emoji="📦" texto="Nenhuma categoria com produção ativa detectada." cor="#FFD700" />}
+      {!cats.length && <Insight emoji="" texto="Nenhuma categoria com produção ativa detectada." cor="rgb(var(--signal-warning))" />}
       {cats.map(({ cat, capExterno, entradaDia, saidaDia, taxa, diasLotar, diasZerar, status, arms, prods }) => {
         const cfg    = stCfg[status] || stCfg.ok;
         const prodEx = (prods || []).slice(0, 3).map(pid => productsCatalog[pid]).filter(Boolean);
         const acumulando = taxa > 0;
-        const prevTexto  = capExterno === 0 && entradaDia > 0 ? '📦 Apenas armazém nativo — considere armazém externo para escalar' : acumulando && isFinite(diasLotar) ? `⏱ Armazém externo lotará em ~${fmtD(diasLotar)}` : !acumulando && saidaDia > entradaDia && isFinite(diasZerar) && capExterno > 0 ? `⏱ Estoque externo zerado em ~${fmtD(diasZerar)}` : acumulando ? '↑ Acumulando' : '✅ Fluxo equilibrado';
-        const prevCor    = status === 'critico' ? '#ff6b6b' : status === 'atencao' ? '#FFD700' : status === 'baixo' ? '#7ac8ff' : '#7aff9a';
+        const prevTexto  = capExterno === 0 && entradaDia > 0 ? ' Apenas armazém nativo — considere armazém externo para escalar' : acumulando && isFinite(diasLotar) ? ` Armazém externo lotará em ~${fmtD(diasLotar)}` : !acumulando && saidaDia > entradaDia && isFinite(diasZerar) && capExterno > 0 ? ` Estoque externo zerado em ~${fmtD(diasZerar)}` : acumulando ? '↑ Acumulando' : ' Fluxo equilibrado';
+        const prevCor    = status === 'critico' ? 'rgb(var(--money-negative))' : status === 'atencao' ? 'rgb(var(--signal-warning))' : status === 'baixo' ? 'rgb(var(--signal-info))' : 'rgb(var(--money-positive))';
         const recomendados = arms.filter(a => { const qtd = getEdQtd(edificiosFinais, a.nome, carteiraAtual); return qtd === 0 || (qtd * a.capacidadePorEdificio < entradaDia * 30); }).slice(0, 3);
         return (
-          <Card key={cat} style={{ background: cfg.bg, borderColor: `${cfg.cor}35` }} glow={status !== 'ok' ? cfg.cor : undefined}>
+          <Card key={cat} style={{ background: cfg.bg, borderColor: withAlpha(cfg.cor, '35') }} glow={status !== 'ok' ? cfg.cor : undefined}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 9 }}>
-              <span style={{ fontSize: 22, flexShrink: 0 }}>{prodEx[0]?.icon || '📦'}</span>
+              <span style={{ fontSize: 22, flexShrink: 0 }}>{prodEx[0]?.icon || ''}</span>
               <div style={{ flex: 1 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3, flexWrap: 'wrap' }}><span style={{ fontSize: 13, fontWeight: 700, color: '#fff', fontFamily: "'Rajdhani',sans-serif" }}>{cat}</span><span style={S.tag(cfg.cor)}>{cfg.label}</span></div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3, flexWrap: 'wrap' }}><span style={{ fontSize: 13, fontWeight: 700, color: 'rgb(var(--text-primary))' }}>{cat}</span><span style={S.tag(cfg.cor)}>{cfg.label}</span></div>
                 <div style={{ fontSize: 10, color: 'rgba(255,255,255,.4)' }}>{prodEx.map(p => `${p.icon} ${p.nome?.split(' ')[0]}`).join(' · ')}</div>
               </div>
-              <div style={{ textAlign: 'right', flexShrink: 0 }}><div style={{ fontSize: 10, color: 'rgba(255,255,255,.35)' }}>cap. externa</div><div style={{ fontSize: 15, fontWeight: 800, color: cfg.cor, fontFamily: "'Rajdhani',sans-serif" }}>{capExterno > 0 ? fmt(capExterno) : '—'}</div></div>
+              <div style={{ textAlign: 'right', flexShrink: 0 }}><div style={{ fontSize: 10, color: 'rgba(255,255,255,.35)' }}>cap. externa</div><div style={{ fontSize: 15, fontWeight: 700, color: cfg.cor }}>{capExterno > 0 ? fmt(capExterno) : '—'}</div></div>
             </div>
-            <div style={{ background: `${prevCor}12`, border: `1px solid ${prevCor}35`, borderRadius: 8, padding: '6px 10px', marginBottom: 9, fontSize: 11, color: prevCor, fontFamily: "'Rajdhani',sans-serif", fontWeight: 700 }}>{prevTexto}</div>
-            {(() => { const maxB = Math.max(entradaDia, saidaDia, 0.1); return (<><Bar label="Entrada/dia" value={entradaDia} max={maxB} cor="#7ac8ff" right={`+${fmt(entradaDia)}/d`} /><Bar label="Saída/dia" value={saidaDia} max={maxB} cor="#F27405" right={`-${fmt(saidaDia)}/d`} /><div style={{ fontSize: 11, color: taxa > 0 ? '#7ac8ff' : taxa < 0 ? '#F27405' : '#7aff9a', fontFamily: "'Rajdhani',sans-serif", fontWeight: 700, marginBottom: 7 }}>Taxa líquida: {taxa >= 0 ? '+' : ''}{fmt(taxa)}/d</div></>); })()}
-            {arms.length > 0 && (<div><div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,.4)', marginBottom: 5 }}>ARMAZÉNS PARA ESTA CATEGORIA</div><div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: recomendados.length ? 8 : 0 }}>{arms.slice(0, 4).map(a => { const qtd = getEdQtd(edificiosFinais, a.nome, carteiraAtual); return (<div key={a.nome} style={{ fontSize: 10, fontWeight: 700, padding: '3px 8px', borderRadius: 5, background: qtd > 0 ? 'rgba(100,17,217,.25)' : 'rgba(255,255,255,.05)', color: qtd > 0 ? '#C87AFF' : 'rgba(255,255,255,.35)', border: `1px solid ${qtd > 0 ? '#6411D960' : 'rgba(255,255,255,.1)'}` }}>{qtd > 0 ? `✓ ×${qtd}` : '○'} {a.nome} · {fmt(a.capacidadePorEdificio)}/ed</div>); })}</div></div>)}
-            {recomendados.length > 0 && (<div style={{ background: 'rgba(100,17,217,.12)', border: '1px solid rgba(100,17,217,.3)', borderRadius: 8, padding: '8px 10px' }}><div style={{ fontSize: 10, fontWeight: 700, color: '#C87AFF', marginBottom: 5 }}>🏗️ RECOMENDADOS PARA AMPLIAR CAPACIDADE</div>{recomendados.map(a => { const qtd = getEdQtd(edificiosFinais, a.nome, carteiraAtual); return (<div key={a.nome} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}><div><span style={{ fontSize: 11, fontWeight: 700, color: '#fff', fontFamily: "'Rajdhani',sans-serif" }}>{a.nome}</span>{qtd > 0 && <span style={{ fontSize: 9, color: '#7aff9a', marginLeft: 6 }}>já tem ×{qtd}</span>}</div><span style={{ fontSize: 11, fontWeight: 800, color: '#C87AFF', fontFamily: "'Rajdhani',sans-serif" }}>{fmt(a.capacidadePorEdificio)}/ed</span></div>); })}</div>)}
+            <div style={{ background: withAlpha(prevCor, '12'), border: `1px solid ${withAlpha(prevCor, '35')}`, borderRadius: 8, padding: '6px 10px', marginBottom: 9, fontSize: 11, color: prevCor, fontWeight: 700 }}>{prevTexto}</div>
+            {(() => { const maxB = Math.max(entradaDia, saidaDia, 0.1); return (<><Bar label="Entrada/dia" value={entradaDia} max={maxB} cor="rgb(var(--signal-info))" right={`+${fmt(entradaDia)}/d`} /><Bar label="Saída/dia" value={saidaDia} max={maxB} cor="rgb(var(--accent))" right={`-${fmt(saidaDia)}/d`} /><div style={{ fontSize: 11, color: taxa > 0 ? 'rgb(var(--signal-info))' : taxa < 0 ? 'rgb(var(--accent))' : 'rgb(var(--money-positive))', fontWeight: 700, marginBottom: 7 }}>Taxa líquida: {taxa >= 0 ? '+' : ''}{fmt(taxa)}/d</div></>); })()}
+            {arms.length > 0 && (<div><div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,.4)', marginBottom: 5 }}>ARMAZÉNS PARA ESTA CATEGORIA</div><div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: recomendados.length ? 8 : 0 }}>{arms.slice(0, 4).map(a => { const qtd = getEdQtd(edificiosFinais, a.nome, carteiraAtual); return (<div key={a.nome} style={{ fontSize: 10, fontWeight: 700, padding: '3px 8px', borderRadius: 5, background: qtd > 0 ? 'rgba(100,17,217,.25)' : 'rgba(255,255,255,.05)', color: qtd > 0 ? 'rgb(var(--accent-kpi))' : 'rgba(255,255,255,.35)', border: `1px solid ${qtd > 0 ? 'rgb(var(--accent-strong) / 0.3765)' : 'rgba(255,255,255,.1)'}` }}>{qtd > 0 ? ` ×${qtd}` : '○'} {a.nome} · {fmt(a.capacidadePorEdificio)}/ed</div>); })}</div></div>)}
+            {recomendados.length > 0 && (<div style={{ background: 'rgba(100,17,217,.12)', border: '1px solid rgba(100,17,217,.3)', borderRadius: 8, padding: '8px 10px' }}><div style={{ fontSize: 10, fontWeight: 700, color: 'rgb(var(--accent-kpi))', marginBottom: 5 }}> RECOMENDADOS PARA AMPLIAR CAPACIDADE</div>{recomendados.map(a => { const qtd = getEdQtd(edificiosFinais, a.nome, carteiraAtual); return (<div key={a.nome} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}><div><span style={{ fontSize: 11, fontWeight: 700, color: 'rgb(var(--text-primary))' }}>{a.nome}</span>{qtd > 0 && <span style={{ fontSize: 10, color: 'rgb(var(--money-positive))', marginLeft: 6 }}>já tem ×{qtd}</span>}</div><span style={{ fontSize: 11, fontWeight: 700, color: 'rgb(var(--accent-kpi))' }}>{fmt(a.capacidadePorEdificio)}/ed</span></div>); })}</div>)}
           </Card>
         );
       })}
@@ -677,35 +687,35 @@ function VisaoEficiencia({ analise }) {
   const filtrados     = filtroSetor ? ranking.filter(e => e.setor === filtroSetor) : ranking;
   const setoresAtivos = [...new Set(edificiosAtivos.map(e => e.setor))];
   const efMedia       = edificiosAtivos.length ? Math.round(edificiosAtivos.reduce((s, e) => s + e.eficiencia, 0) / edificiosAtivos.length) : 0;
-  const efCor         = v => v >= 80 ? '#7aff9a' : v >= 50 ? '#FFD700' : '#ff6b6b';
+  const efCor         = v => v >= 80 ? 'rgb(var(--money-positive))' : v >= 50 ? 'rgb(var(--signal-warning))' : 'rgb(var(--money-negative))';
 
   return (
     <ViewScroll>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 9, marginBottom: 12 }}>
-        <Card style={{ textAlign: 'center' }}><StatBox label="Edif. ativos" value={edificiosAtivos.length} cor="#7aff9a" icon="🏭" /></Card>
-        <Card glow={efMedia < 50 ? '#ff6b6b' : undefined} style={{ textAlign: 'center' }}><StatBox label="Efic. média" value={`${efMedia}%`} cor={efCor(efMedia)} /></Card>
-        <Card style={{ textAlign: 'center' }}><StatBox label="Críticos <50%" value={filtrados.filter(e => e.eficiencia < 50).length} cor="#ff6b6b" icon="⚠️" /></Card>
+        <Card style={{ textAlign: 'center' }}><StatBox label="Edif. ativos" value={edificiosAtivos.length} cor="rgb(var(--money-positive))" icon="" /></Card>
+        <Card glow={efMedia < 50 ? 'rgb(var(--money-negative))' : undefined} style={{ textAlign: 'center' }}><StatBox label="Efic. média" value={`${efMedia}%`} cor={efCor(efMedia)} /></Card>
+        <Card style={{ textAlign: 'center' }}><StatBox label="Críticos <50%" value={filtrados.filter(e => e.eficiencia < 50).length} cor="rgb(var(--money-negative))" icon="" /></Card>
       </div>
-      {ranking[0] && <Insight emoji="🏆" texto={`Melhor: "${ranking[0].nome}" — ${ranking[0].eficiencia}% eficiência · ${fmtR(ranking[0].lucroUnit)}/un/mês.`} cor="#7aff9a" />}
-      {ranking[ranking.length - 1]?.eficiencia < 50 && <Insight emoji="⚠️" texto={`Pior: "${ranking[ranking.length - 1].nome}" — ${ranking[ranking.length - 1].eficiencia}%. Verifique o fluxo de saída.`} cor="#ff6b6b" />}
-      {setoresAtivos.length > 1 && (<div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', margin: '8px 0 12px' }}><button onClick={() => setFiltroSetor(null)} style={{ fontSize: 10, fontWeight: 700, padding: '4px 11px', borderRadius: 6, border: 'none', cursor: 'pointer', background: !filtroSetor ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.06)', color: !filtroSetor ? '#fff' : 'rgba(255,255,255,.45)', transition: 'all .15s' }}>Todos</button>{setoresAtivos.map(s => { const cfg = SETOR_CONFIG[s]; return <button key={s} onClick={() => setFiltroSetor(filtroSetor === s ? null : s)} style={{ fontSize: 10, fontWeight: 700, padding: '4px 11px', borderRadius: 6, border: 'none', cursor: 'pointer', background: filtroSetor === s ? `${cfg.cor}35` : 'rgba(255,255,255,.06)', color: filtroSetor === s ? cfg.cor : 'rgba(255,255,255,.45)', transition: 'all .15s' }}>{cfg.icon} {cfg.label}</button>; })}</div>)}
+      {ranking[0] && <Insight emoji="" texto={`Melhor: "${ranking[0].nome}" — ${ranking[0].eficiencia}% eficiência · ${fmtR(ranking[0].lucroUnit)}/un/mês.`} cor="rgb(var(--money-positive))" />}
+      {ranking[ranking.length - 1]?.eficiencia < 50 && <Insight emoji="" texto={`Pior: "${ranking[ranking.length - 1].nome}" — ${ranking[ranking.length - 1].eficiencia}%. Verifique o fluxo de saída.`} cor="rgb(var(--money-negative))" />}
+      {setoresAtivos.length > 1 && (<div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', margin: '8px 0 12px' }}><button onClick={() => setFiltroSetor(null)} style={{ fontSize: 10, fontWeight: 700, padding: '4px 11px', borderRadius: 6, border: 'none', cursor: 'pointer', background: !filtroSetor ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.06)', color: !filtroSetor ? 'rgb(var(--text-primary))' : 'rgba(255,255,255,.45)', transition: 'all .15s' }}>Todos</button>{setoresAtivos.map(s => { const cfg = SETOR_CONFIG[s]; return <button key={s} onClick={() => setFiltroSetor(filtroSetor === s ? null : s)} style={{ fontSize: 10, fontWeight: 700, padding: '4px 11px', borderRadius: 6, border: 'none', cursor: 'pointer', background: filtroSetor === s ? `${cfg.cor}35` : 'rgba(255,255,255,.06)', color: filtroSetor === s ? cfg.cor : 'rgba(255,255,255,.45)', transition: 'all .15s' }}>{cfg.icon} {cfg.label}</button>; })}</div>)}
       <Card>
-        <div style={S.secTitle}>⚡ Ranking de Eficiência</div>
+        <div style={S.secTitle}> Ranking de Eficiência</div>
         <div style={S.secSub}>Proporção da produção com saída real (0–100%)</div>
         {!filtrados.length
           ? <div style={{ fontSize: 12, color: 'rgba(255,255,255,.25)', textAlign: 'center', padding: '14px 0' }}>Nenhum edifício ativo.</div>
           : filtrados.map((ed, i) => {
-            const cfg = SETOR_CONFIG[ed.setor] || SETOR_CONFIG.industria; const corE = efCor(ed.eficiencia); const corL = ed.lucro >= 0 ? '#7aff9a' : '#ff6b6b';
+            const cfg = SETOR_CONFIG[ed.setor] || SETOR_CONFIG.industria; const corE = efCor(ed.eficiencia); const corL = ed.lucro >= 0 ? 'rgb(var(--money-positive))' : 'rgb(var(--money-negative))';
             return (
               <div key={ed.nome} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 0', borderBottom: '1px solid rgba(255,255,255,.05)' }}>
-                <span style={{ fontSize: 11, fontWeight: 800, color: 'rgba(255,255,255,.2)', width: 22, textAlign: 'center' }}>#{i + 1}</span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,.2)', width: 22, textAlign: 'center' }}>#{i + 1}</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 3 }}><span style={{ fontSize: 9, color: cfg.cor }}>{cfg.icon}</span><span style={{ fontSize: 12, fontWeight: 700, color: '#fff', fontFamily: "'Rajdhani',sans-serif", overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ed.nome}</span><span style={{ fontSize: 10, color: 'rgba(255,255,255,.35)' }}>×{ed.quantidade}</span></div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 3 }}><span style={{ fontSize: 10, color: cfg.cor }}>{cfg.icon}</span><span style={{ fontSize: 12, fontWeight: 700, color: 'rgb(var(--text-primary))', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ed.nome}</span><span style={{ fontSize: 10, color: 'rgba(255,255,255,.35)' }}>×{ed.quantidade}</span></div>
                   <div style={{ height: 6, background: 'rgba(255,255,255,.06)', borderRadius: 3, overflow: 'hidden' }}><div style={{ height: '100%', width: `${ed.eficiencia}%`, background: corE, borderRadius: 3, transition: 'width .5s' }} /></div>
                 </div>
                 <div style={{ display: 'flex', gap: 10, flexShrink: 0, alignItems: 'center' }}>
-                  <div style={{ textAlign: 'center' }}><div style={{ fontSize: 15, fontWeight: 900, color: corE, fontFamily: "'Rajdhani',sans-serif" }}>{ed.eficiencia}%</div><div style={{ fontSize: 8, color: 'rgba(255,255,255,.3)' }}>efic.</div></div>
-                  <div style={{ textAlign: 'right' }}><div style={{ fontSize: 12, fontWeight: 800, color: corL, fontFamily: "'Rajdhani',sans-serif" }}>{fmtR(ed.lucroUnit)}</div><div style={{ fontSize: 9, color: 'rgba(255,255,255,.3)' }}>lucro/un</div></div>
+                  <div style={{ textAlign: 'center' }}><div style={{ fontSize: 15, fontWeight: 700, color: corE }}>{ed.eficiencia}%</div><div style={{ fontSize: 10, color: 'rgba(255,255,255,.3)' }}>efic.</div></div>
+                  <div style={{ textAlign: 'right' }}><div style={{ fontSize: 12, fontWeight: 700, color: corL }}>{fmtR(ed.lucroUnit)}</div><div style={{ fontSize: 10, color: 'rgba(255,255,255,.3)' }}>lucro/un</div></div>
                 </div>
               </div>
             );
@@ -743,7 +753,7 @@ function VisaoOportunidades({ analise, edificiosFinais, graph, econGlobal, econP
     SETORES.forEach(s => {
       const edEstArr = EDIFICIOS_FINAIS_ESTATICOS[s]?.edificios || [];
       edEstArr.forEach((ed) => {
-        // ✅ CORREÇÃO
+        //  CORREÇÃO
         if (getEdQtd(edificiosFinais, ed.nome, carteiraAtual) > 0) {
           (edMap[ed.nome]?.outputs || []).forEach(id => prodAtivos.add(id));
         }
@@ -774,65 +784,65 @@ function VisaoOportunidades({ analise, edificiosFinais, graph, econGlobal, econP
   }, [edificiosFinais, carteiraAtual, prodMap, edMap, edificiosDisponiveis, econGlobal, econPorSetor]);
 
   const maxScore = Math.max(...oportunidades.map(o => o.score), 1);
-  const pbCor    = m => !isFinite(m) ? 'rgba(255,255,255,.4)' : m <= 6 ? '#7aff9a' : m <= 18 ? '#FFD700' : '#ff9090';
-  const roiCor   = r => r >= 10 ? '#7aff9a' : r >= 4 ? '#FFD700' : 'rgba(255,255,255,.4)';
+  const pbCor    = m => !isFinite(m) ? 'rgba(255,255,255,.4)' : m <= 6 ? 'rgb(var(--money-positive))' : m <= 18 ? 'rgb(var(--signal-warning))' : 'rgb(var(--money-negative-soft))';
+  const roiCor   = r => r >= 10 ? 'rgb(var(--money-positive))' : r >= 4 ? 'rgb(var(--signal-warning))' : 'rgba(255,255,255,.4)';
 
   return (
     <ViewScroll>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 9, marginBottom: 12 }}>
-        <Card glow={cadeiasSemVenda.length > 0 ? '#FFD700' : undefined} style={{ textAlign: 'center' }}><StatBox label="Sem venda"    value={cadeiasSemVenda.length} cor={cadeiasSemVenda.length > 0 ? '#FFD700' : '#7aff9a'} icon="🏪" /></Card>
-        <Card glow={subexplorados.length > 0 ? '#C87AFF' : undefined}   style={{ textAlign: 'center' }}><StatBox label="Subexplorados" value={subexplorados.length}   cor={subexplorados.length > 0 ? '#C87AFF' : '#7aff9a'} icon="💎" /></Card>
-        <Card style={{ textAlign: 'center' }}><StatBox label="Expansões" value={oportunidades.length} cor="#7ac8ff" icon="🚀" /></Card>
+        <Card glow={cadeiasSemVenda.length > 0 ? 'rgb(var(--signal-warning))' : undefined} style={{ textAlign: 'center' }}><StatBox label="Sem venda"    value={cadeiasSemVenda.length} cor={cadeiasSemVenda.length > 0 ? 'rgb(var(--signal-warning))' : 'rgb(var(--money-positive))'} icon="" /></Card>
+        <Card glow={subexplorados.length > 0 ? 'rgb(var(--accent-kpi))' : undefined}   style={{ textAlign: 'center' }}><StatBox label="Subexplorados" value={subexplorados.length}   cor={subexplorados.length > 0 ? 'rgb(var(--accent-kpi))' : 'rgb(var(--money-positive))'} icon="" /></Card>
+        <Card style={{ textAlign: 'center' }}><StatBox label="Expansões" value={oportunidades.length} cor="rgb(var(--signal-info))" icon="" /></Card>
       </div>
       {cadeiasSemVenda.length > 0 && (
-        <Card glow="#FFD700">
-          <div style={S.secTitle}>⛓️ Cadeias Incompletas</div>
-          <div style={S.secSub}>Fluxo visual — ❌ onde a cadeia para</div>
+        <Card glow="rgb(var(--signal-warning))">
+          <div style={S.secTitle}> Cadeias Incompletas</div>
+          <div style={S.secSub}>Fluxo visual —  onde a cadeia para</div>
           {cadeiasSemVenda.map(c => (
             <div key={c.id} style={{ background: 'rgba(255,215,0,.05)', border: '1px solid rgba(255,215,0,.18)', borderRadius: 10, padding: '10px 12px', marginBottom: 9 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: '#fff', fontFamily: "'Rajdhani',sans-serif", marginBottom: 5 }}>{c.icones} {c.titulo}</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'rgb(var(--text-primary))', marginBottom: 5 }}>{c.icones} {c.titulo}</div>
               <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginBottom: 6 }}>
                 {c.producao.slice(0, 4).map((edNome, i) => { const s = edMap[edNome]?.setor; const cfg = SETOR_CONFIG[s] || SETOR_CONFIG.industria; return (<React.Fragment key={edNome}>{i > 0 && <span style={{ color: 'rgba(255,255,255,.35)', fontSize: 14 }}>→</span>}<div style={{ background: `${cfg.cor}20`, border: `1px solid ${cfg.cor}50`, borderRadius: 6, padding: '3px 8px', fontSize: 10, color: cfg.cor, fontWeight: 700 }}>{cfg.icon} {edNome}</div></React.Fragment>); })}
                 <span style={{ color: 'rgba(255,255,255,.35)', fontSize: 14 }}>→</span>
-                <div style={{ background: 'rgba(255,107,107,.18)', border: '1px solid rgba(255,107,107,.45)', borderRadius: 6, padding: '3px 8px', fontSize: 10, color: '#ff6b6b', fontWeight: 800 }}>❌ Sem venda</div>
+                <div style={{ background: 'rgba(255,107,107,.18)', border: '1px solid rgba(255,107,107,.45)', borderRadius: 6, padding: '3px 8px', fontSize: 10, color: 'rgb(var(--money-negative))', fontWeight: 700 }}> Sem venda</div>
               </div>
             </div>
           ))}
         </Card>
       )}
       {subexplorados.length > 0 && (
-        <Card glow="#C87AFF">
-          <div style={S.secTitle}>💎 Produtos Subexplorados</div>
+        <Card glow="rgb(var(--accent-kpi))">
+          <div style={S.secTitle}> Produtos Subexplorados</div>
           <div style={S.secSub}>Você já produz — pode transformar ou vender mais</div>
           {subexplorados.slice(0, 5).map(({ pid, prod, fluxo, trans }) => (
             <div key={pid} style={{ background: 'rgba(200,122,255,.07)', border: '1px solid rgba(200,122,255,.18)', borderRadius: 10, padding: '10px 12px', marginBottom: 9 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: trans.length ? 7 : 0 }}><span style={{ fontSize: 20 }}>{prod?.icon}</span><div style={{ flex: 1 }}><div style={{ fontSize: 12, fontWeight: 700, color: '#fff', fontFamily: "'Rajdhani',sans-serif" }}>{prod?.nome}</div><div style={{ fontSize: 11, color: '#7ac8ff', fontWeight: 700 }}>+{fmt(fluxo.liquido)}/d excedente</div></div></div>
-              {trans.slice(0, 2).map(t => (<div key={t.edificio} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,.2)', borderRadius: 7, padding: '6px 9px', marginBottom: 4 }}><span style={{ fontSize: 11, color: SETOR_CONFIG[t.setor]?.cor || '#fff', fontWeight: 700 }}>{SETOR_CONFIG[t.setor]?.icon} {t.edificio}</span><span style={S.tag('#7aff9a')}>até {fmtR(t.maxOut)}</span></div>))}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: trans.length ? 7 : 0 }}><span style={{ fontSize: 20 }}>{prod?.icon}</span><div style={{ flex: 1 }}><div style={{ fontSize: 12, fontWeight: 700, color: 'rgb(var(--text-primary))' }}>{prod?.nome}</div><div style={{ fontSize: 11, color: 'rgb(var(--signal-info))', fontWeight: 700 }}>+{fmt(fluxo.liquido)}/d excedente</div></div></div>
+              {trans.slice(0, 2).map(t => (<div key={t.edificio} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,.2)', borderRadius: 7, padding: '6px 9px', marginBottom: 4 }}><span style={{ fontSize: 11, color: SETOR_CONFIG[t.setor]?.cor || 'rgb(var(--text-primary))', fontWeight: 700 }}>{SETOR_CONFIG[t.setor]?.icon} {t.edificio}</span><span style={S.tag('rgb(var(--money-positive))')}>até {fmtR(t.maxOut)}</span></div>))}
             </div>
           ))}
         </Card>
       )}
       {oportunidades.length > 0 && (
         <Card>
-          <div style={S.secTitle}>🚀 Melhores Expansões</div>
+          <div style={S.secTitle}> Melhores Expansões</div>
           <div style={S.secSub}>Sinergia com ativos atuais · ROI e payback por unidade</div>
           {oportunidades.map(rec => {
             const cfg = SETOR_CONFIG[rec.setor] || SETOR_CONFIG.industria; const pb = isFinite(rec.payback) ? rec.payback : null;
             return (
               <div key={rec.nome} style={{ background: `${cfg.cor}08`, border: `1px solid ${cfg.cor}25`, borderRadius: 10, padding: '11px 13px', marginBottom: 9 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
-                  <div style={{ flex: 1 }}><div style={{ fontSize: 10, fontWeight: 800, color: cfg.cor, textTransform: 'uppercase', marginBottom: 3 }}>{rec.isVenda ? '🏪' : cfg.icon} {cfg.label}</div><div style={{ fontSize: 13, fontWeight: 700, color: '#fff', fontFamily: "'Rajdhani',sans-serif" }}>{rec.nome}</div></div>
-                  <div style={{ textAlign: 'right', flexShrink: 0 }}><div style={{ fontSize: 9, color: 'rgba(255,255,255,.35)' }}>sinergia</div><div style={{ fontSize: 14, fontWeight: 800, color: cfg.cor, fontFamily: "'Rajdhani',sans-serif" }}>{rec.score.toFixed(0)}</div></div>
+                  <div style={{ flex: 1 }}><div style={{ fontSize: 10, fontWeight: 700, color: cfg.cor, textTransform: 'uppercase', marginBottom: 3 }}>{rec.isVenda ? '' : cfg.icon} {cfg.label}</div><div style={{ fontSize: 13, fontWeight: 700, color: 'rgb(var(--text-primary))' }}>{rec.nome}</div></div>
+                  <div style={{ textAlign: 'right', flexShrink: 0 }}><div style={{ fontSize: 10, color: 'rgba(255,255,255,.35)' }}>sinergia</div><div style={{ fontSize: 14, fontWeight: 700, color: cfg.cor }}>{rec.score.toFixed(0)}</div></div>
                 </div>
                 <div style={{ height: 4, background: 'rgba(255,255,255,.07)', borderRadius: 2, overflow: 'hidden', marginBottom: 9 }}><div style={{ height: '100%', width: `${(rec.score / maxScore) * 100}%`, background: cfg.cor, borderRadius: 2 }} /></div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginBottom: 8, background: 'rgba(0,0,0,.22)', borderRadius: 8, padding: '7px 9px' }}>{[{ l: 'Custo', v: fmtR(rec.custo), c: 'rgba(255,255,255,.65)' }, { l: 'ROI/mês', v: rec.roi > 0 ? `${rec.roi.toFixed(1)}%` : '—', c: roiCor(rec.roi) }, { l: '⏱ Payback', v: pb ? `${pb.toFixed(1)}m` : '—', c: pbCor(rec.payback) }].map(({ l, v, c }) => (<div key={l} style={{ textAlign: 'center' }}><div style={{ fontSize: 9, color: 'rgba(255,255,255,.35)', marginBottom: 2 }}>{l}</div><div style={{ fontSize: 12, fontWeight: 800, color: c, fontFamily: "'Rajdhani',sans-serif" }}>{v}</div></div>))}</div>
-                <div style={{ display: 'flex', flexWrap: 'wrap' }}>{rec.motivos.map((m, i) => <span key={i} style={S.tag(m.tipo === 'input' ? '#7ac8ff' : m.tipo === 'urgente' ? '#ff6b6b' : '#7aff9a')}>{m.icon} {m.nome}</span>)}</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginBottom: 8, background: 'rgba(0,0,0,.22)', borderRadius: 8, padding: '7px 9px' }}>{[{ l: 'Custo', v: fmtR(rec.custo), c: 'rgba(255,255,255,.65)' }, { l: 'ROI/mês', v: rec.roi > 0 ? `${rec.roi.toFixed(1)}%` : '—', c: roiCor(rec.roi) }, { l: ' Payback', v: pb ? `${pb.toFixed(1)}m` : '—', c: pbCor(rec.payback) }].map(({ l, v, c }) => (<div key={l} style={{ textAlign: 'center' }}><div style={{ fontSize: 10, color: 'rgba(255,255,255,.35)', marginBottom: 2 }}>{l}</div><div style={{ fontSize: 12, fontWeight: 700, color: c }}>{v}</div></div>))}</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap' }}>{rec.motivos.map((m, i) => <span key={i} style={S.tag(m.tipo === 'input' ? 'rgb(var(--signal-info))' : m.tipo === 'urgente' ? 'rgb(var(--money-negative))' : 'rgb(var(--money-positive))')}>{m.icon} {m.nome}</span>)}</div>
               </div>
             );
           })}
         </Card>
       )}
-      {!oportunidades.length && !subexplorados.length && !cadeiasSemVenda.length && <Insight emoji="🏆" texto="Seu império está bem estruturado! Continue monitorando e expandindo." cor="#7aff9a" />}
+      {!oportunidades.length && !subexplorados.length && !cadeiasSemVenda.length && <Insight emoji="" texto="Seu império está bem estruturado! Continue monitorando e expandindo." cor="rgb(var(--money-positive))" />}
     </ViewScroll>
   );
 }
@@ -847,12 +857,12 @@ export default function AssistenteIA() {
   // ── Economy Context (inalterado) ──────────────────────────
   const { economiaSetores } = useContext(DadosEconomyGlobalContext);
 
-  // ✅ CORREÇÃO: carteira é a fonte primária real (mesma usada pelo TaxesYear)
+  //  CORREÇÃO: carteira é a fonte primária real (mesma usada pelo TaxesYear)
   const carteiraAtual = economiaSetores?.carteira?.carteiraAtual ?? [];
 
   const [viewAtiva, setViewAtiva] = useState('saude');
 
-  // ✅ CORREÇÃO: campos reais do economy são `economiaGlobal` e `[setor].economiaSetor.estadoAtual`
+  //  CORREÇÃO: campos reais do economy são `economiaGlobal` e `[setor].economiaSetor.estadoAtual`
   const econGlobal = economiaSetores?.economiaGlobal
                   ?? economiaSetores?.estadoGlobal
                   ?? 'estável';
@@ -887,9 +897,8 @@ export default function AssistenteIA() {
   }), [analise]);
 
   return (
-    <div style={{ width: '100%', height: '100%', background: '#07041a', borderRadius: 12, overflow: 'hidden', display: 'flex', flexDirection: 'column', fontFamily: "'Rajdhani','Segoe UI',sans-serif", color: '#fff' }}>
+    <div className="font-display" style={{ width: '100%', height: '100%', background: '#07041a', borderRadius: 12, overflow: 'hidden', display: 'flex', flexDirection: 'column', fontVariantNumeric: 'tabular-nums', color: 'rgb(var(--text-primary))' }}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700;800&display=swap');
         .aia-inner::-webkit-scrollbar{width:4px}
         .aia-inner::-webkit-scrollbar-track{background:rgba(255,255,255,.03)}
         .aia-inner::-webkit-scrollbar-thumb{background:rgba(100,17,217,.55);border-radius:4px}
@@ -903,14 +912,14 @@ export default function AssistenteIA() {
       {/* Header fixo */}
       <div style={{ background: 'linear-gradient(135deg,rgba(76,20,169,.48),rgba(100,17,217,.3))', borderBottom: '1px solid rgba(100,17,217,.38)', padding: '11px 13px 0', flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-          <span style={{ fontSize: 22 }}>🤖</span>
+          <span style={{ fontSize: 22 }}></span>
           <div>
-            <div style={{ fontSize: 15, fontWeight: 800, color: '#fff', letterSpacing: '.03em' }}>Assistente IA</div>
-            <div style={{ fontSize: 9, color: 'rgba(255,255,255,.38)', textTransform: 'uppercase', letterSpacing: '.12em' }}>{viewAtual?.desc}</div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: 'rgb(var(--text-primary))', letterSpacing: '.03em' }}>Assistente IA</div>
+            <div style={{ fontSize: 10, color: 'rgba(255,255,255,.38)', textTransform: 'uppercase', letterSpacing: '.12em' }}>{viewAtual?.desc}</div>
           </div>
           <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
-            <div style={{ fontSize: 8, color: 'rgba(255,255,255,.35)' }}>Economia global</div>
-            <div style={{ fontSize: 11, fontWeight: 800, color: '#C87AFF' }}>{econGlobal}</div>
+            <div style={{ fontSize: 10, color: 'rgba(255,255,255,.35)' }}>Economia global</div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: 'rgb(var(--accent-kpi))' }}>{econGlobal}</div>
           </div>
         </div>
         {/* Tabs */}
@@ -918,9 +927,9 @@ export default function AssistenteIA() {
           {VIEWS.map(v => {
             const isAtiva = viewAtiva === v.id; const badge = badges[v.id] || 0;
             return (
-              <button key={v.id} onClick={() => setViewAtiva(v.id)} style={{ flexShrink: 0, border: 'none', borderRadius: '7px 7px 0 0', padding: '6px 10px 8px', cursor: 'pointer', fontFamily: "'Rajdhani',sans-serif", fontSize: 11, fontWeight: 700, letterSpacing: '.04em', transition: 'all .15s', background: isAtiva ? 'rgba(255,255,255,.1)' : 'transparent', color: isAtiva ? '#fff' : 'rgba(255,255,255,.4)', borderBottom: isAtiva ? '2px solid #8B5CF6' : '2px solid transparent', display: 'flex', alignItems: 'center', gap: 4 }}>
-                <span>{v.icon}</span><span>{v.label}</span>
-                {badge > 0 && <span style={{ background: '#ff6b6b', color: '#fff', borderRadius: 8, padding: '0 5px', fontSize: 9, fontWeight: 800 }}>{badge}</span>}
+              <button key={v.id} onClick={() => setViewAtiva(v.id)} style={{ flexShrink: 0, border: 'none', borderRadius: '7px 7px 0 0', padding: '6px 10px 8px', cursor: 'pointer', fontSize: 11, fontWeight: 700, letterSpacing: '.04em', transition: 'all .15s', background: isAtiva ? 'rgba(255,255,255,.1)' : 'transparent', color: isAtiva ? 'rgb(var(--text-primary))' : 'rgba(255,255,255,.4)', borderBottom: isAtiva ? '2px solid #8B5CF6' : '2px solid transparent', display: 'flex', alignItems: 'center', gap: 4 }}>
+                <span><v.Icon size={12} aria-hidden="true" /></span><span>{v.label}</span>
+                {badge > 0 && <span style={{ background: 'rgb(var(--money-negative))', color: 'rgb(var(--text-primary))', borderRadius: 8, padding: '0 5px', fontSize: 10, fontWeight: 700 }}>{badge}</span>}
               </button>
             );
           })}

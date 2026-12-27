@@ -1,11 +1,11 @@
 import React, { useState, useContext, useEffect } from "react";
+import { Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 import fechar from "../../public/outrasImagens/fechar.png";
 import { Localizador } from "./localizador";
 // import { CentraldeDadosContext } from "../centralDeDadosContext";
 import alvo from "../../public/outrasImagens/alvo.png";
 import { Tooltip } from "react-tooltip";
-import "react-tooltip/dist/react-tooltip.css";
 import MisteryCard from "./MisteryCard";
 import { CircleQuestionMark, Plus } from "lucide-react";
 import { use } from "react";
@@ -57,8 +57,8 @@ const RaffledBuildings = () => {
   ];
 
   const tooltipStyle = {
-    backgroundColor: "#FFFFFF",
-    color: "#350973",
+    backgroundColor: "rgb(var(--text-primary))",
+    color: "rgb(var(--surface-panel))",
     borderRadius: "6px",
     padding: "6px 10px",
     fontWeight: "600",
@@ -69,7 +69,7 @@ const RaffledBuildings = () => {
     <Tooltip
       id={id}
       style={tooltipStyle}
-      border="1px solid #350973"
+      border="1px solid rgb(var(--surface-panel))"
     />
   );
 
@@ -821,7 +821,7 @@ const RaffledBuildings = () => {
     atualizarDados("itensSorteados", { itensSorteados: nomesFinais });
 
     console.log(
-      `🎯 Campanha: ${campanhaNome} | Edifícios selecionados:`,
+      `Campanha: ${campanhaNome} | Edifícios selecionados:`,
       nomesFinais,
       `| Extras: ${totalExtras}`
     );
@@ -923,7 +923,7 @@ const verificarConclusao = () => {
             onClick={() => { setIsModalObjOpen(true), buttonOpenAudio(); }}
             data-tooltip-id="saldo-tip"
             data-tooltip-content="Observe os objetivos do jogo"
-            className="bg-laranja min-h-[50px] hover:bg-[#E56100] active:scale-95 hover:scale-[1.05] max-h-[70px] min-w-[50px] max-w-[70px] aspect-square rounded-[10px] flex w-[50px] items-center justify-center"
+            className="bg-accent min-h-[50px] hover:bg-accent-hover active:scale-95 hover:scale-[1.05] max-h-[70px] min-w-[50px] max-w-[70px] aspect-square rounded-[10px] flex w-[50px] items-center justify-center"
           >
             <img
               className="w-[60%] max-w-[58px] aspect-square"
@@ -937,7 +937,7 @@ const verificarConclusao = () => {
           style={tooltipStyle}
         />
         {ModalObjOpen && (
-          <div className="flex justify-center items-center z-50 bg-black bg-opacity-90 w-[100vw] h-[100vh] fixed top-0 left-0 select-none">
+          <div className="flex justify-center items-center z-modal bg-black bg-opacity-90 w-[100vw] h-[100vh] fixed top-0 left-0 select-none">
             <motion.div
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -947,7 +947,7 @@ const verificarConclusao = () => {
             >
               {campanhaSelecionada && (
                 <button
-                  className="bg-laranja absolute top-[-20px] right-[-20px] w-[40px] h-[40px] flex justify-center items-center rounded-[10px] hover:bg-[#E56100] active:scale-95"
+                  className="bg-accent absolute top-[-20px] right-[-20px] w-[40px] h-[40px] flex justify-center items-center rounded-[10px] hover:bg-accent-hover active:scale-95"
                   onClick={() => { fecharModal(); buttonCloseAudio(); }}
                 >
                   <img src={fechar} alt="Fechar" className="w-[60%]" />
@@ -955,16 +955,16 @@ const verificarConclusao = () => {
               )}
 
               {!campanhaSelecionada && (
-                <h1 className="text-center text-white py-4 text-[30px] fonteBold">
+                <h1 className="text-center text-white py-4 text-[30px] font-bold">
                   Selecione sua campanha de jogo
                 </h1>
               )}
               {campanhaSelecionada && (
-                <h1 className="text-center text-white py-4 text-[30px] fonteBold">
+                <h1 className="text-center text-white py-4 text-[30px] font-bold">
                   Objetivos do jogo
                 </h1>
               )}
-              <div className="w-[60%] h-[10px] bg-gradient-to-l from-[#F27405] to-[#6A00FF] rounded-[5px] mx-auto mb-6"></div>
+              <div className="w-[60%] h-[10px] bg-gradient-to-l from-accent to-brand-electric rounded-[5px] mx-auto mb-6"></div>
 
               <div className="overflow-y-auto flex-1 px-8 py-6 space-y-6 flex flex-col items-center scrollbar-custom">
                 {/* 🔹 Mostrar opções somente se nenhuma campanha foi selecionada */}
@@ -998,9 +998,9 @@ const verificarConclusao = () => {
                           </div>
 
                           {/* DIVISOR PLUS: Espaçamento ajustado para não ficar em cima da última carta */}
-                          <div className="flex items-center justify-center px-10 z-[60]">
+                          <div className="flex items-center justify-center px-10 z-popover">
                             <Plus
-                              color="#F27405"
+                              color="rgb(var(--accent))"
                               className="drop-shadow-[0_0_10px_rgba(242,116,5,0.5)]"
                               size={48}
                               strokeWidth={3}
@@ -1008,7 +1008,7 @@ const verificarConclusao = () => {
                           </div>
 
                           {/* MISTERY CARD INLINE */}
-                          <div className="z-[60]">
+                          <div className="z-popover">
                             <MisteryCard quantidade={extrasParaEstaCampanha} />
                           </div>
                         </div>
@@ -1027,7 +1027,7 @@ const verificarConclusao = () => {
 
                           <button
                             onClick={() => { gerarCampanha(c.nome); buttonNewStageAudio(); }}
-                            className="bg-gradient-to-r from-[#F27405] to-[#6A00FF] text-white py-4 rounded-2xl font-bold text-sm hover:scale-[1.02] active:scale-95 transition-all shadow-lg uppercase tracking-widest"
+                            className="bg-gradient-to-r from-accent to-brand-electric text-white py-4 rounded-2xl font-bold text-sm hover:scale-[1.02] active:scale-95 transition-all shadow-lg uppercase tracking-widest"
                           >
                             Selecionar Campanha
                           </button>
@@ -1089,7 +1089,7 @@ const verificarConclusao = () => {
           ? gradienteConquistado
           : "rgba(255, 255, 255, 0.05)",
         border: quantidade > 0
-          ? "1px solid #FFD700"
+          ? "1px solid rgb(var(--signal-warning))"
           : "1px solid rgba(255,255,255,0.1)",
       }}
     >
@@ -1131,28 +1131,28 @@ const verificarConclusao = () => {
           </div>
         )}
         {modalConclusao && (
-          <div className="flex justify-center items-center z-[60] bg-black bg-opacity-95 w-[100vw] h-[100vh] fixed top-0 left-0 select-none">
+          <div className="flex justify-center items-center z-popover bg-black bg-opacity-95 w-[100vw] h-[100vh] fixed top-0 left-0 select-none">
             <motion.div
               initial={{ opacity: 0, scale: 0.5, y: -100 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ duration: 0.5, type: "spring", stiffness: 120 }}
-              className="w-[90vw] max-w-[600px] bg-gradient-to-br from-[#6A00FF] via-[#8B00FF] to-[#F27405] rounded-[30px] p-8 relative shadow-2xl"
+              className="w-[90vw] max-w-[600px] bg-gradient-to-br from-brand-electric via-[#8B00FF] to-accent rounded-[30px] p-8 relative shadow-2xl"
             >
               <div className="bg-[#1a0a3b] rounded-[20px] p-8 flex flex-col items-center gap-6">
                 <motion.h1
                   initial={{ scale: 0.8, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={{ delay: 0.2, duration: 0.4 }}
-                  className="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#F27405] to-[#FFD700] text-center"
+                  className="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-accent to-signal-warning text-center"
                 >
-                  🎉 PARABÉNS! 🎉
+                  <span className="inline-flex items-center gap-2"><Sparkles size={20} aria-hidden="true" />PARABÉNS!<Sparkles size={20} aria-hidden="true" /></span>
                 </motion.h1>
 
                 <motion.p
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.4, duration: 0.4 }}
-                  className="text-white text-xl text-center fonteBold"
+                  className="text-white text-xl text-center font-bold"
                 >
                   Você completou todos os objetivos da campanha
                 </motion.p>
@@ -1161,19 +1161,19 @@ const verificarConclusao = () => {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.6, duration: 0.4 }}
-                  className="text-[#F27405] text-3xl font-bold text-center"
+                  className="text-accent text-3xl font-bold text-center"
                 >
                   {campanhaSelecionada}
                 </motion.p>
 
-                <div className="w-full h-[3px] bg-gradient-to-r from-transparent via-[#F27405] to-transparent"></div>
+                <div className="w-full h-[3px] bg-gradient-to-r from-transparent via-accent to-transparent"></div>
 
                 <div className="flex gap-4 w-full mt-4">
                   <motion.button
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={continuarJogo}
-                    className="flex-1 bg-gradient-to-r from-[#6A00FF] to-[#8B00FF] text-white py-4 px-6 rounded-xl font-bold text-lg shadow-lg hover:shadow-purple-500/50 transition-all duration-300"
+                    className="flex-1 bg-gradient-to-r from-brand-electric to-[#8B00FF] text-white py-4 px-6 rounded-xl font-bold text-lg shadow-lg hover:shadow-purple-500/50 transition-all duration-300"
                   >
                     Continuar Jogo
                   </motion.button>
@@ -1182,7 +1182,7 @@ const verificarConclusao = () => {
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={encerrarJogo}
-                    className="flex-1 bg-gradient-to-r from-[#F27405] to-[#FF8C00] text-white py-4 px-6 rounded-xl font-bold text-lg shadow-lg hover:shadow-orange-500/50 transition-all duration-300"
+                    className="flex-1 bg-gradient-to-r from-accent to-[#FF8C00] text-white py-4 px-6 rounded-xl font-bold text-lg shadow-lg hover:shadow-orange-500/50 transition-all duration-300"
                   >
                     Encerrar Jogo
                   </motion.button>

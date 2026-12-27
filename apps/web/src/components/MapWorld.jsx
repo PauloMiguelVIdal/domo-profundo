@@ -3,8 +3,9 @@
 //  (com Mercado e Ecossistema móveis + hover suave)
 // ============================================================
 
+import { AlertTriangle, Briefcase, Building2, Landmark, Leaf, Settings, ShoppingCart, Sparkles, Star, X } from 'lucide-react';
 import React, { useState, useMemo, useContext, useEffect, useRef, useCallback } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls, Html } from '@react-three/drei'
 import * as THREE from 'three'
 import { INITIAL_COMPANY_TIER_LIMITS } from '../config/newGameConfig'
@@ -12,6 +13,12 @@ import { DadosEconomyGlobalContext } from '../dadosEconomyGlobal'
 import { BuildingModel } from './Buildingmodel'
 import { resolverModeloSede, MODELOS, EDIFICIO_PARA_MODELO } from './Buildingmodels'
 import { useCentralStore, EDIFICIOS_BASE_DINAMICOS, EDIFICIOS_FINAIS_DINAMICOS_INICIAL, LICENCAS_DINAMICAS_GLOBAIS } from "../stores/useCentralStore";
+import { useUiStore } from "../stores/uiStore";
+import { usePipeline } from "./PipelineContext";
+import { useGame } from "./GameContext";
+import { productsCatalog } from "./TablePrice";
+import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
+import { computeActiveSupplyLinks, computeStarvedBuildings } from "../lib/spatialChainFeedback";
 import {
   EDIFICIOS_FINAIS_ESTATICOS,
   LICENCAS_ESTATICAS,
@@ -20,8 +27,34 @@ import {
 } from "../stores/dadosEstáticos";
 import { SALES_EDIFICIOS } from "./salesFormulasConfig"; 
 import { FORMULAS_EDIFICIOS } from './productionFormulasConfig';
+import { SETOR_PALETA } from '../theme/setores';
 
 const HEX_SIZE = 0.6
+
+// ─── Geometrias hexagonais compartilhadas (1× no módulo) ────
+const SHARED_HEX_SHAPE = (() => {
+  const s = new THREE.Shape()
+  const vs = HEX_SIZE * 1.015
+  for (let i = 0; i < 6; i++) {
+    const angle = (Math.PI / 3) * i + Math.PI / 6
+    if (i === 0) s.moveTo(vs * Math.cos(angle), vs * Math.sin(angle))
+    else s.lineTo(vs * Math.cos(angle), vs * Math.sin(angle))
+  }
+  s.closePath()
+  return s
+})()
+
+const SHARED_HEX_EXTRUDE_GEO = new THREE.ExtrudeGeometry(SHARED_HEX_SHAPE, {
+  depth: 0.2,
+  bevelEnabled: true,
+  bevelThickness: 0.02,
+  bevelSize: 0.015,
+  bevelSegments: 2,
+})
+const SHARED_HEX_TOP_GEO = new THREE.ShapeGeometry(SHARED_HEX_SHAPE)
+const SHARED_PULSE_SPHERE_GEO = new THREE.SphereGeometry(0.065, 10, 10)
+const SHARED_SPAWN_RING_GEO = new THREE.RingGeometry(HEX_SIZE * 0.55, HEX_SIZE * 0.72, 24)
+const SHARED_STARVED_RING_GEO = new THREE.RingGeometry(HEX_SIZE * 0.84, HEX_SIZE * 0.99, 6)
 
 const hexToWorld = (hex, size) => ({
   x: size * 1.73 * (hex.q + hex.r / 2),
@@ -99,14 +132,7 @@ function buscarEdificioIdPorNomeESetor(nome, setor) {
   return null;
 }
 
-const SETOR_CONFIG = {
-  agricultura:  { label: 'Agricultura', cor1: '#003816', cor3: '#0C9123', cor4: '#4CAF50' },
-  tecnologia:   { label: 'Tecnologia',  cor1: '#A64B00', cor3: '#FF6F00', cor4: '#FF8C42' },
-  industria:    { label: 'Indústria',   cor1: '#1A1A1A', cor3: '#808080', cor4: '#B3B3B3' },
-  comercio:     { label: 'Comércio',    cor1: '#660000', cor3: '#E60000', cor4: '#FF4D4D' },
-  imobiliario:  { label: 'Imobiliário', cor1: '#000066', cor3: '#3333CC', cor4: '#6666FF' },
-  energia:      { label: 'Energia',     cor1: '#665200', cor3: '#E6B800', cor4: '#FFD966' },
-}
+const SETOR_CONFIG = SETOR_PALETA;
 
 const MERCADO_CONFIG = {
   label: 'Mercado Global',
@@ -193,7 +219,7 @@ const SedeTag = ({ nomeEmpresa, porte, tagsVisiveis, selected }) => {
   return (
     <Html position={[0, 1.5, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-        <div style={{
+        <div className="font-display" style={{
           background: selected
             ? 'linear-gradient(135deg, #F27405 0%, #8B3D00 100%)'
             : 'linear-gradient(135deg, rgba(76,20,169,0.95) 0%, rgba(30,8,80,0.95) 100%)',
@@ -202,23 +228,23 @@ const SedeTag = ({ nomeEmpresa, porte, tagsVisiveis, selected }) => {
             ? '0 0 18px rgba(242,116,5,0.6), 0 2px 8px rgba(0,0,0,0.6)'
             : '0 0 18px rgba(100,17,217,0.55), 0 2px 8px rgba(0,0,0,0.6)',
           borderRadius: '10px', padding: '5px 12px',
-          fontFamily: "'Rajdhani','Segoe UI',sans-serif",
-          fontWeight: 800, fontSize: '13px', letterSpacing: '0.08em',
+
+          fontWeight: 700, fontSize: '13px', letterSpacing: '0.08em',
           color: '#fff', whiteSpace: 'nowrap',
           textShadow: '0 1px 4px rgba(0,0,0,0.6)', textTransform: 'uppercase',
         }}>
           {nomeEmpresa || 'Sua Empresa'}
         </div>
-        <div style={{
+        <div className="font-display" style={{
           background: 'linear-gradient(135deg, rgba(242,116,5,0.92) 0%, rgba(130,55,0,0.92) 100%)',
           border: '1px solid rgba(255,176,96,0.5)',
           boxShadow: '0 0 10px rgba(242,116,5,0.35)',
           borderRadius: '6px', padding: '2px 10px',
-          fontFamily: "'Rajdhani','Segoe UI',sans-serif",
+
           fontWeight: 700, fontSize: '10px', letterSpacing: '0.1em',
           color: '#fff', whiteSpace: 'nowrap', textTransform: 'uppercase',
         }}>
-          ★ {porte}
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Star size={10} aria-hidden="true" />{porte}</span>
         </div>
       </div>
       <div style={{
@@ -235,7 +261,7 @@ const MercadoTag = ({ tagsVisiveis, selected }) => {
   return (
     <Html position={[0, 1.4, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-        <div style={{
+        <div className="font-display" style={{
           background: selected
             ? 'linear-gradient(135deg, #F27405 0%, #8B3D00 100%)'
             : 'linear-gradient(135deg, rgba(106,0,255,0.95) 0%, rgba(52,9,115,0.95) 100%)',
@@ -244,12 +270,12 @@ const MercadoTag = ({ tagsVisiveis, selected }) => {
             ? '0 0 18px rgba(242,116,5,0.6), 0 2px 8px rgba(0,0,0,0.6)'
             : '0 0 18px rgba(106,0,255,0.55), 0 2px 8px rgba(0,0,0,0.6)',
           borderRadius: '10px', padding: '5px 12px',
-          fontFamily: "'Rajdhani','Segoe UI',sans-serif",
-          fontWeight: 800, fontSize: '12px', letterSpacing: '0.09em',
+
+          fontWeight: 700, fontSize: '12px', letterSpacing: '0.09em',
           color: '#fff', whiteSpace: 'nowrap',
           textShadow: '0 1px 4px rgba(0,0,0,0.6)', textTransform: 'uppercase',
         }}>
-          🏛 Mercado Global
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><Landmark size={12} aria-hidden="true" />Mercado Global</span>
         </div>
       </div>
       <div style={{
@@ -266,7 +292,7 @@ const EcossistemaTag = ({ tagsVisiveis, selected }) => {
   return (
     <Html position={[0, 1.4, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-        <div style={{
+        <div className="font-display" style={{
           background: selected
             ? 'linear-gradient(135deg, #F27405 0%, #8B3D00 100%)'
             : 'linear-gradient(135deg, rgba(12,145,35,0.95) 0%, rgba(0,56,22,0.95) 100%)',
@@ -275,12 +301,12 @@ const EcossistemaTag = ({ tagsVisiveis, selected }) => {
             ? '0 0 18px rgba(242,116,5,0.6), 0 2px 8px rgba(0,0,0,0.6)'
             : '0 0 18px rgba(12,145,35,0.55), 0 2px 8px rgba(0,0,0,0.6)',
           borderRadius: '10px', padding: '5px 12px',
-          fontFamily: "'Rajdhani','Segoe UI',sans-serif",
-          fontWeight: 800, fontSize: '12px', letterSpacing: '0.09em',
+
+          fontWeight: 700, fontSize: '12px', letterSpacing: '0.09em',
           color: '#fff', whiteSpace: 'nowrap',
           textShadow: '0 1px 4px rgba(0,0,0,0.6)', textTransform: 'uppercase',
         }}>
-          🌿 Ecossistema
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><Leaf size={12} aria-hidden="true" />Ecossistema</span>
         </div>
       </div>
       <div style={{
@@ -375,29 +401,14 @@ const TileSede = ({ nomeEmpresa, porte, tagsVisiveis, selected, onSelect, onDoub
 //  HexBase
 // ─────────────────────────────────────────────────────────────
 const HexBase = ({ hovered, selected, corTopo }) => {
-  const shape = useMemo(() => {
-    const s = new THREE.Shape()
-    const vs = HEX_SIZE * 1.015
-    for (let i = 0; i < 6; i++) {
-      const angle = (Math.PI / 3) * i + Math.PI / 6
-      i === 0
-        ? s.moveTo(vs * Math.cos(angle), vs * Math.sin(angle))
-        : s.lineTo(vs * Math.cos(angle), vs * Math.sin(angle))
-    }
-    s.closePath()
-    return s
-  }, [])
-
   const defaultTop = corTopo || (selected ? '#b4e06e' : hovered ? '#78c052' : '#5a9e44')
 
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} castShadow receiveShadow>
-        <extrudeGeometry args={[shape, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.015, bevelSegments: 2 }]} />
+      <mesh geometry={SHARED_HEX_EXTRUDE_GEO} rotation={[-Math.PI / 2, 0, 0]} castShadow receiveShadow>
         <meshStandardMaterial color="#4a7230" roughness={0.9} metalness={0} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.2, 0]} receiveShadow>
-        <shapeGeometry args={[shape]} />
+      <mesh geometry={SHARED_HEX_TOP_GEO} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.2, 0]} receiveShadow>
         <meshStandardMaterial color={defaultTop} roughness={0.8} metalness={0} />
       </mesh>
       {(selected || hovered) && !corTopo && (
@@ -445,17 +456,17 @@ const BuildingTag = ({ nome, quantidade, setor, selected, tagsVisiveis }) => {
             onError={(e) => { e.target.style.display = 'none' }}
           />
         </div>
-        <span style={{
-          fontFamily: "'Rajdhani','Segoe UI',sans-serif", fontWeight: 700, fontSize: '11px',
+        <span className="font-display" style={{
+ fontWeight: 700, fontSize: '11px',
           letterSpacing: '0.04em', color: '#fff', maxWidth: '90px',
           overflow: 'hidden', textOverflow: 'ellipsis', textShadow: '0 1px 3px rgba(0,0,0,0.5)',
         }}>
           {nome.length > 16 ? nome.slice(0, 14) + '…' : nome}
         </span>
-        <span style={{
+        <span className="font-display" style={{
           background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.25)',
           borderRadius: '5px', padding: '1px 5px', fontSize: '10px',
-          fontFamily: "'Rajdhani',sans-serif", fontWeight: 800, color: '#fff',
+ fontWeight: 700, color: '#fff',
           flexShrink: 0, textShadow: '0 1px 2px rgba(0,0,0,0.4)',
         }}>
           ×{quantidade}
@@ -490,13 +501,70 @@ const HexTileClusterSatelite = ({ hex, corTopo, modeloId, corFallback }) => {
 }
 
 // ─────────────────────────────────────────────────────────────
-//  HexTile — edifícios padrão
+//  HexTile — edifícios padrão (com spawn bounce, dimming e anel de insumo)
 // ─────────────────────────────────────────────────────────────
-const HexTile = ({ hex, building, onSelect, onDoubleSelect, moveMode, selected, tagsVisiveis }) => {
+const HexTile = ({
+  hex,
+  building,
+  onSelect,
+  onDoubleSelect,
+  moveMode,
+  selected,
+  tagsVisiveis,
+  starvedInfo,
+  spawnTimesRef,
+  prefersReducedMotion,
+}) => {
   const [hovered, setHover] = useState(false)
   const { x, z } = hexToWorld(hex, HEX_SIZE)
   const cfg = building ? SETOR_CONFIG[building.setor] : null
   const groupRef = useElevacaoSuave({ selected, hovered, baseY: 0 })
+  const spawnGroupRef = useRef()
+  const spawnRingRef = useRef()
+  const starvedRingRef = useRef()
+
+  useFrame(({ clock }) => {
+    // Animação causal de surgimento/upgrade de edifício (sem setState)
+    if (spawnGroupRef.current && building && spawnTimesRef?.current) {
+      const entry = spawnTimesRef.current.get(building.id)
+      if (entry && !prefersReducedMotion) {
+        const elapsed = performance.now() - entry.time
+        const duration = entry.isUpgrade ? 320 : 550
+        if (elapsed < duration) {
+          const t = Math.min(1, elapsed / duration)
+          let scale = 1
+          if (entry.isUpgrade) {
+            scale = 1 + Math.sin(t * Math.PI) * 0.12
+          } else {
+            const c1 = 1.70158
+            const c3 = c1 + 1
+            scale = Math.max(0.05, 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2))
+          }
+          spawnGroupRef.current.scale.setScalar(scale)
+          if (spawnRingRef.current) {
+            spawnRingRef.current.visible = true
+            spawnRingRef.current.scale.setScalar(1 + t * 0.9)
+            spawnRingRef.current.material.opacity = (1 - t) * 0.85
+          }
+        } else {
+          spawnGroupRef.current.scale.setScalar(1)
+          if (spawnRingRef.current) spawnRingRef.current.visible = false
+          spawnTimesRef.current.delete(building.id)
+        }
+      } else {
+        if (spawnGroupRef.current.scale.x !== 1) spawnGroupRef.current.scale.setScalar(1)
+        if (spawnRingRef.current) spawnRingRef.current.visible = false
+        if (entry && prefersReducedMotion) spawnTimesRef.current.delete(building.id)
+      }
+    }
+
+    // Pulso discreto no anel quando o edifício está sem insumo
+    if (starvedRingRef.current && starvedInfo) {
+      starvedRingRef.current.material.opacity = prefersReducedMotion
+        ? 0.72
+        : 0.35 + (Math.sin(clock.elapsedTime * 3.2) * 0.5 + 0.5) * 0.5
+    }
+  })
 
   return (
     <group
@@ -524,13 +592,24 @@ const HexTile = ({ hex, building, onSelect, onDoubleSelect, moveMode, selected, 
           />
         </mesh>
       )}
+      {starvedInfo && (
+        <mesh ref={starvedRingRef} geometry={SHARED_STARVED_RING_GEO} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.215, 0]}>
+          <meshBasicMaterial color="#FFB020" transparent opacity={0.7} depthWrite={false} />
+        </mesh>
+      )}
       {building && (
         <>
-          <BuildingModel
-            nomeEdificio={building.nome}
-            corFallback={cfg?.cor4 || '#888888'}
-            posicaoBase={[0, 0.22, 0]}
-          />
+          <mesh ref={spawnRingRef} geometry={SHARED_SPAWN_RING_GEO} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.22, 0]} visible={false}>
+            <meshBasicMaterial color={cfg?.cor4 || '#F27405'} transparent opacity={0} depthWrite={false} />
+          </mesh>
+          <group ref={spawnGroupRef}>
+            <BuildingModel
+              nomeEdificio={building.nome}
+              corFallback={cfg?.cor4 || '#888888'}
+              posicaoBase={[0, 0.22, 0]}
+              dimmed={Boolean(starvedInfo)}
+            />
+          </group>
           <BuildingTag
             nome={building.nome}
             quantidade={building.quantidade}
@@ -905,23 +984,234 @@ const DynamicLights = ({ dayProgress }) => {
   return (
     <>
       <directionalLight
+        ref={dirRef}
         position={[10, 10, 5]} 
         intensity={4.5 * (1 - dayProgress)} 
         color="#ffffff"
         castShadow
       />
-      <ambientLight intensity={0.4 + (dayProgress * 0.2)} color="#ffffff" />
-      <pointLight position={[-10, 5, 10]} intensity={2} color="#dbb2ff" />
-      <hemisphereLight args={['#ffee00', '#ff5500', 0.8]} />
+      <ambientLight ref={ambRef} intensity={0.4 + (dayProgress * 0.2)} color="#ffffff" />
+      <pointLight ref={pointRef} position={[-10, 5, 10]} intensity={2} color="#dbb2ff" />
+      <hemisphereLight ref={hemiRef} args={['#ffee00', '#ff5500', 0.8]} />
     </>
   )
+}
+
+// ─────────────────────────────────────────────────────────────
+//  CameraRig — enquadramento contemplativo suave
+// ─────────────────────────────────────────────────────────────
+const CameraRig = ({ contemplationMode, controlsRef, prefersReducedMotion }) => {
+  const { camera } = useThree()
+  const targetPosRef = useRef(null)
+  const defaultPos = useMemo(() => new THREE.Vector3(18, 18, 18), [])
+  const panoramicPos = useMemo(() => new THREE.Vector3(13.5, 11.5, 13.5), [])
+
+  useEffect(() => {
+    const dest = contemplationMode ? panoramicPos : defaultPos
+    if (prefersReducedMotion) {
+      camera.position.copy(dest)
+      controlsRef.current?.update?.()
+      targetPosRef.current = null
+    } else {
+      targetPosRef.current = dest.clone()
+    }
+  }, [contemplationMode, camera, controlsRef, defaultPos, panoramicPos, prefersReducedMotion])
+
+  useEffect(() => {
+    const controls = controlsRef.current
+    if (!controls || typeof controls.addEventListener !== 'function') return
+    const cancel = () => { targetPosRef.current = null }
+    controls.addEventListener('start', cancel)
+    return () => controls.removeEventListener('start', cancel)
+  }, [controlsRef])
+
+  useFrame((_, delta) => {
+    if (!targetPosRef.current) return
+    const step = 1 - Math.exp(-Math.min(delta, 0.1) * 4.5)
+    camera.position.lerp(targetPosRef.current, step)
+    controlsRef.current?.update?.()
+    if (camera.position.distanceTo(targetPosRef.current) < 0.06) {
+      camera.position.copy(targetPosRef.current)
+      targetPosRef.current = null
+    }
+  })
+
+  return null
+}
+
+// ─────────────────────────────────────────────────────────────
+//  ProductionPulseLayer — 1 único InstancedMesh em arcos Bézier
+// ─────────────────────────────────────────────────────────────
+const MAX_PULSES = 64
+const _pulseDummy = new THREE.Object3D()
+const _pulseVec = new THREE.Vector3()
+const _pulseColor = new THREE.Color()
+
+const ProductionPulseLayer = ({ supplyLinks, hexByKey, prefersReducedMotion }) => {
+  const meshRef = useRef()
+
+  const arcs = useMemo(() => {
+    if (!Array.isArray(supplyLinks) || supplyLinks.length === 0) return []
+    return supplyLinks.slice(0, MAX_PULSES).map((link) => {
+      const fromHex = hexByKey.get(link.fromKey)
+      const toHex = hexByKey.get(link.toKey)
+      if (!fromHex || !toHex) return null
+      const a = hexToWorld(fromHex, HEX_SIZE)
+      const b = hexToWorld(toHex, HEX_SIZE)
+      const start = new THREE.Vector3(a.x, 0.42, a.z)
+      const end = new THREE.Vector3(b.x, 0.42, b.z)
+      const dist = start.distanceTo(end)
+      const mid = new THREE.Vector3((a.x + b.x) / 2, 0.65 + Math.min(1.6, dist * 0.25), (a.z + b.z) / 2)
+      const curve = new THREE.QuadraticBezierCurve3(start, mid, end)
+      return {
+        id: link.id,
+        color: link.color,
+        curve,
+        lineGeo: new THREE.BufferGeometry().setFromPoints(curve.getPoints(20)),
+      }
+    }).filter(Boolean)
+  }, [supplyLinks, hexByKey])
+
+  useEffect(() => {
+    return () => {
+      arcs.forEach((a) => a.lineGeo.dispose())
+    }
+  }, [arcs])
+
+  useEffect(() => {
+    const mesh = meshRef.current
+    if (!mesh || arcs.length === 0) return
+    arcs.forEach((arc, i) => {
+      _pulseColor.set(arc.color)
+      mesh.setColorAt(i, _pulseColor)
+    })
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+    mesh.count = arcs.length
+  }, [arcs])
+
+  useFrame(({ clock }) => {
+    const mesh = meshRef.current
+    if (!mesh || arcs.length === 0 || prefersReducedMotion) return
+    const now = clock.elapsedTime
+    for (let i = 0; i < arcs.length; i++) {
+      const t = (now * 0.36 + i * 0.17) % 1
+      arcs[i].curve.getPoint(t, _pulseVec)
+      const pulseScale = 0.75 + Math.sin(t * Math.PI) * 0.55
+      _pulseDummy.position.copy(_pulseVec)
+      _pulseDummy.scale.setScalar(pulseScale)
+      _pulseDummy.updateMatrix()
+      mesh.setMatrixAt(i, _pulseDummy.matrix)
+    }
+    mesh.instanceMatrix.needsUpdate = true
+  })
+
+  if (arcs.length === 0) return null
+
+  return (
+    <group>
+      {arcs.map((arc) => (
+        <line key={arc.id} geometry={arc.lineGeo}>
+          <lineBasicMaterial color={arc.color} transparent opacity={prefersReducedMotion ? 0.35 : 0.22} depthWrite={false} />
+        </line>
+      ))}
+      {!prefersReducedMotion && (
+        <instancedMesh ref={meshRef} args={[SHARED_PULSE_SPHERE_GEO, undefined, MAX_PULSES]}>
+          <meshBasicMaterial toneMapped={false} transparent opacity={0.92} />
+        </instancedMesh>
+      )}
+    </group>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────
+//  DayLightSweep — varredura de luz via ShaderMaterial ao virar o dia
+// ─────────────────────────────────────────────────────────────
+const DayLightSweep = ({ sweepStartRef, prefersReducedMotion }) => {
+  const meshRef = useRef()
+  const uniforms = useMemo(() => ({
+    uSweep: { value: -1.5 },
+    uAlpha: { value: 0 },
+    uColorWarm: { value: new THREE.Color('#F27405') },
+    uColorViolet: { value: new THREE.Color('#C79FFF') },
+  }), [])
+
+  useFrame(() => {
+    const mesh = meshRef.current
+    if (!mesh) return
+    const start = sweepStartRef.current
+    if (start == null || prefersReducedMotion) {
+      mesh.visible = false
+      uniforms.uAlpha.value = 0
+      return
+    }
+    const elapsed = performance.now() - start
+    const duration = 850
+    if (elapsed >= duration) {
+      sweepStartRef.current = null
+      mesh.visible = false
+      uniforms.uAlpha.value = 0
+      return
+    }
+    const t = elapsed / duration
+    mesh.visible = true
+    uniforms.uSweep.value = -1.2 + t * 2.4
+    uniforms.uAlpha.value = Math.sin(t * Math.PI) * 0.42
+  })
+
+  return (
+    <mesh ref={meshRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.28, 0]} visible={false}>
+      <planeGeometry args={[28, 28]} />
+      <shaderMaterial
+        transparent
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+        uniforms={uniforms}
+        vertexShader={`
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `}
+        fragmentShader={`
+          varying vec2 vUv;
+          uniform float uSweep;
+          uniform float uAlpha;
+          uniform vec3 uColorWarm;
+          uniform vec3 uColorViolet;
+          void main() {
+            float pos = (vUv.x - 0.5) * 2.0;
+            float band = exp(-pow((pos - uSweep) * 4.5, 2.0));
+            vec3 col = mix(uColorWarm, uColorViolet, vUv.y);
+            gl_FragColor = vec4(col, band * uAlpha);
+          }
+        `}
+      />
+    </mesh>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────
+//  AnimationDemandController — invalida apenas com efeito ativo
+// ─────────────────────────────────────────────────────────────
+const AnimationDemandController = ({ activeContinuous, sweepStartRef, spawnTimesRef, prefersReducedMotion }) => {
+  const invalidate = useThree((s) => s.invalidate)
+  useFrame(() => {
+    if (prefersReducedMotion) return
+    const hasSweep = sweepStartRef.current != null
+    const hasSpawns = spawnTimesRef.current.size > 0
+    if (activeContinuous || hasSweep || hasSpawns) {
+      invalidate()
+    }
+  })
+  return null
 }
 
 // ─────────────────────────────────────────────────────────────
 //  Toggle de Tags
 // ─────────────────────────────────────────────────────────────
 const TagsToggle = ({ ativo, onClick }) => (
-  <button onClick={onClick} title={ativo ? 'Ocultar etiquetas' : 'Mostrar etiquetas'} style={{
+  <button className="font-display" onClick={onClick} title={ativo ? 'Ocultar etiquetas' : 'Mostrar etiquetas'} style={{
     position: 'absolute', bottom: 120, left: '65% ', transform: 'translateX(-50%)', zIndex:10,
     display: 'flex', alignItems: 'center', gap: 7, padding: '6px 13px',
     borderRadius: 10,
@@ -929,7 +1219,7 @@ const TagsToggle = ({ ativo, onClick }) => (
     background: ativo ? 'linear-gradient(135deg, rgba(76,20,169,0.9), rgba(100,17,217,0.85))' : 'rgba(10,6,24,0.75)',
     boxShadow: ativo ? '0 0 14px rgba(100,17,217,0.45)' : 'none',
     cursor: 'pointer', transition: 'all 0.2s ease',
-    fontFamily: "'Rajdhani','Segoe UI',sans-serif", fontSize: 11, fontWeight: 700,
+ fontSize: 11, fontWeight: 700,
     letterSpacing: '.07em', color: ativo ? '#fff' : 'rgba(255,255,255,0.45)',
   }}>
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -944,10 +1234,10 @@ const TagsToggle = ({ ativo, onClick }) => (
 //  MapStats
 // ─────────────────────────────────────────────────────────────
 const MapStats = ({ totalTiles, ocupados }) => (
-  <div style={{
+  <div className="font-display" style={{
     position: 'absolute', top: 12, right: 12,
     background: 'rgba(10,6,24,0.75)', border: '1px solid rgba(100,17,217,0.28)',
-    borderRadius: 10, padding: '6px 13px', fontFamily: "'Rajdhani',sans-serif",
+    borderRadius: 10, padding: '6px 13px',
     color: 'rgba(255,255,255,0.5)', fontSize: 11, fontWeight: 600, letterSpacing: '.07em',
     display: 'flex', gap: 9, alignItems: 'center', zIndex: 10, pointerEvents: 'none',
   }}>
@@ -963,20 +1253,20 @@ const MapStats = ({ totalTiles, ocupados }) => (
 //  MoveBanner
 // ─────────────────────────────────────────────────────────────
 const MoveBanner = ({ onCancel }) => (
-  <div style={{
+  <div className="font-display" style={{
     position: 'absolute', top: 12, left: '50%', transform: 'translateX(-50%)',
     background: 'linear-gradient(135deg,rgba(242,116,5,0.94),rgba(175,78,0,0.94))',
     border: '1px solid #F27405', boxShadow: '0 0 16px rgba(242,116,5,0.38)',
     borderRadius: 10, padding: '7px 15px',
     display: 'flex', alignItems: 'center', gap: 11,
-    fontFamily: "'Rajdhani',sans-serif", color: '#fff',
+ color: '#fff',
     fontSize: 12, fontWeight: 700, letterSpacing: '.07em', zIndex: 20,
   }}>
-    <span>✦ Selecione o destino</span>
-    <button onClick={onCancel} style={{
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><Sparkles size={12} aria-hidden="true" />Selecione o destino</span>
+    <button className="font-display" onClick={onCancel} style={{
       background: 'rgba(0,0,0,0.28)', border: '1px solid rgba(255,255,255,0.28)',
       borderRadius: 6, padding: '3px 9px', cursor: 'pointer',
-      color: '#fff', fontFamily: "'Rajdhani',sans-serif", fontSize: 11, fontWeight: 700,
+      color: '#fff', fontSize: 11, fontWeight: 700,
     }}>Cancelar</button>
   </div>
 )
@@ -984,19 +1274,22 @@ const MoveBanner = ({ onCancel }) => (
 // ─────────────────────────────────────────────────────────────
 //  InfoPanel (edifícios padrão)
 // ─────────────────────────────────────────────────────────────
-const InfoPanel = ({ building, onMove, onClose, onOpenManager }) => {
+const InfoPanel = ({ building, starvedInfo, onMove, onClose, onOpenManager }) => {
   const cfg = SETOR_CONFIG[building.setor] || { cor1: '#111', cor3: '#555', cor4: '#888', label: '?' }
   const podeGerenciar = edificioTemGerenciamento(building.nome)
+  const missingName = starvedInfo
+    ? (productsCatalog[starvedInfo.missingProductId]?.nome || starvedInfo.missingProductId)
+    : null
 
   return (
-    <div style={{
+    <div className="font-display" style={{
       position: 'absolute', bottom: 110, left: '50%', transform: 'translateX(-50%)',
       background: 'linear-gradient(135deg,rgba(12,8,28,0.97),rgba(26,14,58,0.97))',
       border: `1px solid ${cfg.cor4}55`,
       boxShadow: `0 4px 28px rgba(0,0,0,0.65), 0 0 14px ${cfg.cor3}22`,
       borderRadius: 14, padding: '11px 17px',
       display: 'flex', alignItems: 'center', gap: 13, zIndex: 20,
-      fontFamily: "'Rajdhani','Segoe UI',sans-serif", minWidth: 290,
+ minWidth: 290,
     }}>
       <div style={{
         width: 44, height: 44, borderRadius: 10, flexShrink: 0,
@@ -1011,34 +1304,40 @@ const InfoPanel = ({ building, onMove, onClose, onOpenManager }) => {
         />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ color: '#fff', fontWeight: 800, fontSize: 13, letterSpacing: '.05em' }}>
+        <div style={{ color: '#fff', fontWeight: 700, fontSize: 13, letterSpacing: '.05em' }}>
           {building.nome}
         </div>
         <div style={{ color: cfg.cor4, fontSize: 11, fontWeight: 600, marginTop: 2, opacity: .8 }}>
           {cfg.label} · {building.quantidade} unidade{building.quantidade !== 1 ? 's' : ''}
         </div>
+        {missingName && (
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'rgb(var(--signal-warning))', fontSize: 10, fontWeight: 700, marginTop: 3 }}>
+            <AlertTriangle size={11} aria-hidden="true" />
+            <span>Sem insumo: {missingName}</span>
+          </div>
+        )}
       </div>
       <div style={{ display: 'flex', gap: 7 }}>
         {podeGerenciar && (
-          <button onClick={onOpenManager} style={{
+          <button className="font-display" onClick={onOpenManager} style={{
             background: 'linear-gradient(135deg,#0C9123,#4CAF50)', border: 'none',
             borderRadius: 8, padding: '7px 13px', cursor: 'pointer', color: '#fff',
-            fontFamily: "'Rajdhani',sans-serif", fontSize: 12, fontWeight: 700,
+ fontSize: 12, fontWeight: 700,
             letterSpacing: '.06em', boxShadow: '0 0 9px rgba(76,175,80,0.35)',
-          }}>⚙ Gerenciar</button>
+          }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Settings size={12} aria-hidden="true" />Gerenciar</span></button>
         )}
 
-        <button onClick={onMove} style={{
+        <button className="font-display" onClick={onMove} style={{
           background: 'linear-gradient(135deg,#4C14A9,#6411D9)', border: 'none',
           borderRadius: 8, padding: '7px 13px', cursor: 'pointer', color: '#fff',
-          fontFamily: "'Rajdhani',sans-serif", fontSize: 12, fontWeight: 700,
+ fontSize: 12, fontWeight: 700,
           letterSpacing: '.06em', boxShadow: '0 0 9px rgba(100,17,217,0.35)',
-        }}>✦ Mover</button>
-        <button onClick={onClose} style={{
+        }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Sparkles size={12} aria-hidden="true" />Mover</span></button>
+        <button className="font-display" onClick={onClose} style={{
           background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)',
           borderRadius: 8, padding: '7px 11px', cursor: 'pointer',
-          color: 'rgba(255,255,255,0.55)', fontFamily: "'Rajdhani',sans-serif", fontSize: 12, fontWeight: 700,
-        }}>✕</button>
+          color: 'rgba(255,255,255,0.55)', fontSize: 12, fontWeight: 700,
+        }} aria-label="Fechar"><X size={13} aria-hidden="true" /></button>
       </div>
     </div>
   )
@@ -1048,14 +1347,14 @@ const InfoPanel = ({ building, onMove, onClose, onOpenManager }) => {
 //  MercadoInfoPanel
 // ─────────────────────────────────────────────────────────────
 const MercadoInfoPanel = ({ onClose, onOpenMarket, onMove }) => (
-  <div style={{
+  <div className="font-display" style={{
     position: 'absolute', bottom: 110, left: '50%', transform: 'translateX(-50%)',
     background: 'linear-gradient(135deg,rgba(12,8,28,0.97),rgba(52,9,115,0.97))',
     border: `1px solid ${MERCADO_CONFIG.cor4}80`,
     boxShadow: `0 4px 28px rgba(0,0,0,0.7), 0 0 22px ${MERCADO_CONFIG.cor3}55`,
     borderRadius: 14, padding: '11px 17px',
     display: 'flex', alignItems: 'center', gap: 13, zIndex: 20,
-    fontFamily: "'Rajdhani','Segoe UI',sans-serif", minWidth: 380,
+ minWidth: 380,
   }}>
     <div style={{
       width: 44, height: 44, borderRadius: 10, flexShrink: 0,
@@ -1064,10 +1363,10 @@ const MercadoInfoPanel = ({ onClose, onOpenMarket, onMove }) => (
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       fontSize: 22,
     }}>
-      🏛
+      <Landmark size={18} aria-hidden="true" />
     </div>
     <div style={{ flex: 1, minWidth: 0 }}>
-      <div style={{ color: '#fff', fontWeight: 800, fontSize: 14, letterSpacing: '.06em' }}>
+      <div style={{ color: '#fff', fontWeight: 700, fontSize: 14, letterSpacing: '.06em' }}>
         Mercado Global
       </div>
       <div style={{ color: MERCADO_CONFIG.cor4, fontSize: 11, fontWeight: 600, marginTop: 2, opacity: .85 }}>
@@ -1075,26 +1374,26 @@ const MercadoInfoPanel = ({ onClose, onOpenMarket, onMove }) => (
       </div>
     </div>
     <div style={{ display: 'flex', gap: 7 }}>
-      <button onClick={onOpenMarket} style={{
+      <button className="font-display" onClick={onOpenMarket} style={{
         background: `linear-gradient(135deg, ${MERCADO_CONFIG.cor1}, ${MERCADO_CONFIG.cor3})`,
         border: 'none',
         borderRadius: 8, padding: '7px 14px', cursor: 'pointer', color: '#fff',
-        fontFamily: "'Rajdhani',sans-serif", fontSize: 12, fontWeight: 800,
+ fontSize: 12, fontWeight: 700,
         letterSpacing: '.06em', boxShadow: `0 0 12px ${MERCADO_CONFIG.cor3}66`,
-      }}>🛒 Abrir</button>
+      }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><ShoppingCart size={12} aria-hidden="true" />Abrir</span></button>
 
-      <button onClick={onMove} style={{
+      <button className="font-display" onClick={onMove} style={{
         background: 'linear-gradient(135deg,#4C14A9,#6411D9)', border: 'none',
         borderRadius: 8, padding: '7px 13px', cursor: 'pointer', color: '#fff',
-        fontFamily: "'Rajdhani',sans-serif", fontSize: 12, fontWeight: 700,
+ fontSize: 12, fontWeight: 700,
         letterSpacing: '.06em', boxShadow: '0 0 9px rgba(100,17,217,0.35)',
-      }}>✦ Mover</button>
+      }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Sparkles size={12} aria-hidden="true" />Mover</span></button>
 
-      <button onClick={onClose} style={{
+      <button className="font-display" onClick={onClose} style={{
         background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)',
         borderRadius: 8, padding: '7px 11px', cursor: 'pointer',
-        color: 'rgba(255,255,255,0.55)', fontFamily: "'Rajdhani',sans-serif", fontSize: 12, fontWeight: 700,
-      }}>✕</button>
+        color: 'rgba(255,255,255,0.55)', fontSize: 12, fontWeight: 700,
+      }} aria-label="Fechar"><X size={13} aria-hidden="true" /></button>
     </div>
   </div>
 )
@@ -1103,14 +1402,14 @@ const MercadoInfoPanel = ({ onClose, onOpenMarket, onMove }) => (
 //  EcossistemaInfoPanel
 // ─────────────────────────────────────────────────────────────
 const EcossistemaInfoPanel = ({ onClose, onOpenEcosystem, onMove }) => (
-  <div style={{
+  <div className="font-display" style={{
     position: 'absolute', bottom: 110, left: '50%', transform: 'translateX(-50%)',
     background: 'linear-gradient(135deg,rgba(12,8,28,0.97),rgba(0,40,16,0.97))',
     border: `1px solid ${ECOSSISTEMA_CONFIG.cor4}80`,
     boxShadow: `0 4px 28px rgba(0,0,0,0.7), 0 0 22px ${ECOSSISTEMA_CONFIG.cor3}55`,
     borderRadius: 14, padding: '11px 17px',
     display: 'flex', alignItems: 'center', gap: 13, zIndex: 20,
-    fontFamily: "'Rajdhani','Segoe UI',sans-serif", minWidth: 380,
+ minWidth: 380,
   }}>
     <div style={{
       width: 44, height: 44, borderRadius: 10, flexShrink: 0,
@@ -1119,10 +1418,10 @@ const EcossistemaInfoPanel = ({ onClose, onOpenEcosystem, onMove }) => (
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       fontSize: 22,
     }}>
-      🌿
+      <Leaf size={18} aria-hidden="true" />
     </div>
     <div style={{ flex: 1, minWidth: 0 }}>
-      <div style={{ color: '#fff', fontWeight: 800, fontSize: 14, letterSpacing: '.06em' }}>
+      <div style={{ color: '#fff', fontWeight: 700, fontSize: 14, letterSpacing: '.06em' }}>
         Ecossistema
       </div>
       <div style={{ color: ECOSSISTEMA_CONFIG.cor4, fontSize: 11, fontWeight: 600, marginTop: 2, opacity: .85 }}>
@@ -1130,26 +1429,26 @@ const EcossistemaInfoPanel = ({ onClose, onOpenEcosystem, onMove }) => (
       </div>
     </div>
     <div style={{ display: 'flex', gap: 7 }}>
-      <button onClick={onOpenEcosystem} style={{
+      <button className="font-display" onClick={onOpenEcosystem} style={{
         background: `linear-gradient(135deg, ${ECOSSISTEMA_CONFIG.cor1}, ${ECOSSISTEMA_CONFIG.cor3})`,
         border: 'none',
         borderRadius: 8, padding: '7px 14px', cursor: 'pointer', color: '#fff',
-        fontFamily: "'Rajdhani',sans-serif", fontSize: 12, fontWeight: 800,
+ fontSize: 12, fontWeight: 700,
         letterSpacing: '.06em', boxShadow: `0 0 12px ${ECOSSISTEMA_CONFIG.cor3}66`,
-      }}>🌿 Abrir</button>
+      }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Leaf size={12} aria-hidden="true" />Abrir</span></button>
 
-      <button onClick={onMove} style={{
+      <button className="font-display" onClick={onMove} style={{
         background: 'linear-gradient(135deg,#4C14A9,#6411D9)', border: 'none',
         borderRadius: 8, padding: '7px 13px', cursor: 'pointer', color: '#fff',
-        fontFamily: "'Rajdhani',sans-serif", fontSize: 12, fontWeight: 700,
+ fontSize: 12, fontWeight: 700,
         letterSpacing: '.06em', boxShadow: '0 0 9px rgba(100,17,217,0.35)',
-      }}>✦ Mover</button>
+      }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Sparkles size={12} aria-hidden="true" />Mover</span></button>
 
-      <button onClick={onClose} style={{
+      <button className="font-display" onClick={onClose} style={{
         background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)',
         borderRadius: 8, padding: '7px 11px', cursor: 'pointer',
-        color: 'rgba(255,255,255,0.55)', fontFamily: "'Rajdhani',sans-serif", fontSize: 12, fontWeight: 700,
-      }}>✕</button>
+        color: 'rgba(255,255,255,0.55)', fontSize: 12, fontWeight: 700,
+      }} aria-label="Fechar"><X size={13} aria-hidden="true" /></button>
     </div>
   </div>
 )
@@ -1158,14 +1457,14 @@ const EcossistemaInfoPanel = ({ onClose, onOpenEcosystem, onMove }) => (
 //  SedeInfoPanel
 // ─────────────────────────────────────────────────────────────
 const SedeInfoPanel = ({ nomeEmpresa, porte, onClose, onOpenCarteira }) => (
-  <div style={{
+  <div className="font-display" style={{
     position: 'absolute', bottom: 110, left: '50%', transform: 'translateX(-50%)',
     background: 'linear-gradient(135deg,rgba(12,8,28,0.97),rgba(52,9,115,0.97))',
     border: `1px solid ${SEDE_CONFIG.cor4}80`,
     boxShadow: `0 4px 28px rgba(0,0,0,0.7), 0 0 22px ${SEDE_CONFIG.cor3}55`,
     borderRadius: 14, padding: '11px 17px',
     display: 'flex', alignItems: 'center', gap: 13, zIndex: 20,
-    fontFamily: "'Rajdhani','Segoe UI',sans-serif", minWidth: 340,
+ minWidth: 340,
   }}>
     <div style={{
       width: 44, height: 44, borderRadius: 10, flexShrink: 0,
@@ -1174,29 +1473,29 @@ const SedeInfoPanel = ({ nomeEmpresa, porte, onClose, onOpenCarteira }) => (
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       fontSize: 22,
     }}>
-      🏢
+      <Building2 size={18} aria-hidden="true" />
     </div>
     <div style={{ flex: 1, minWidth: 0 }}>
-      <div style={{ color: '#fff', fontWeight: 800, fontSize: 14, letterSpacing: '.06em' }}>
+      <div style={{ color: '#fff', fontWeight: 700, fontSize: 14, letterSpacing: '.06em' }}>
         {nomeEmpresa || 'Sua Empresa'}
       </div>
       <div style={{ color: SEDE_CONFIG.cor4, fontSize: 11, fontWeight: 600, marginTop: 2, opacity: .85 }}>
-        ★ {porte} · Sede Central
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Star size={10} aria-hidden="true" />{porte}</span> · Sede Central
       </div>
     </div>
     <div style={{ display: 'flex', gap: 7 }}>
-      <button onClick={onOpenCarteira} style={{
+      <button className="font-display" onClick={onOpenCarteira} style={{
         background: `linear-gradient(135deg, ${SEDE_CONFIG.cor1}, ${SEDE_CONFIG.cor3})`,
         border: 'none',
         borderRadius: 8, padding: '7px 14px', cursor: 'pointer', color: '#fff',
-        fontFamily: "'Rajdhani',sans-serif", fontSize: 12, fontWeight: 800,
+ fontSize: 12, fontWeight: 700,
         letterSpacing: '.06em', boxShadow: `0 0 12px ${SEDE_CONFIG.cor3}66`,
-      }}>💼 Abrir Carteira</button>
-      <button onClick={onClose} style={{
+      }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Briefcase size={12} aria-hidden="true" />Abrir Carteira</span></button>
+      <button className="font-display" onClick={onClose} style={{
         background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)',
         borderRadius: 8, padding: '7px 11px', cursor: 'pointer',
-        color: 'rgba(255,255,255,0.55)', fontFamily: "'Rajdhani',sans-serif", fontSize: 12, fontWeight: 700,
-      }}>✕</button>
+        color: 'rgba(255,255,255,0.55)', fontSize: 12, fontWeight: 700,
+      }} aria-label="Fechar"><X size={13} aria-hidden="true" /></button>
     </div>
   </div>
 )
@@ -1207,6 +1506,23 @@ const SedeInfoPanel = ({ nomeEmpresa, porte, onClose, onOpenCarteira }) => (
 export default function MapWorld() {
   const { economiaSetores } = useContext(DadosEconomyGlobalContext)
   const edificiosDinamicos = useCentralStore((s) => s.edificiosFinais);
+  const dia = useCentralStore((s) => s.dia);
+  const contemplationMode = useUiStore((s) => s.contemplationMode);
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const { pipelines } = usePipeline();
+  const { stock } = useGame();
+  const controlsRef = useRef(null);
+  const sweepStartRef = useRef(null);
+  const spawnTimesRef = useRef(new Map());
+  const prevBuildingsQtyRef = useRef(null);
+  const prevDiaRef = useRef(dia);
+
+  useEffect(() => {
+    if (dia > prevDiaRef.current && !prefersReducedMotion) {
+      sweepStartRef.current = performance.now();
+    }
+    prevDiaRef.current = dia;
+  }, [dia, prefersReducedMotion]);
 
   const SETORES = ['agricultura', 'tecnologia', 'comercio', 'industria', 'imobiliario', 'energia']
 
@@ -1592,9 +1908,66 @@ export default function MapWorld() {
 
   const ocupados = Object.keys(posicoes).length + 3
 
+  // ── Lookups O(1) para o tabuleiro ──────────────────────────
+  const hexByKey = useMemo(() => {
+    const map = new Map()
+    for (const h of hexGrid) map.set(`${h.q},${h.r}`, h)
+    return map
+  }, [hexGrid])
+
+  const edificiosById = useMemo(() => {
+    const map = new Map()
+    for (const ed of edificiosAtivos) map.set(ed.id, ed)
+    return map
+  }, [edificiosAtivos])
+
+  // ── Feedback espacial das cadeias produtivas (somente leitura) ─
+  const supplyLinks = useMemo(
+    () => computeActiveSupplyLinks(pipelines, posicoes, edificiosAtivos),
+    [pipelines, posicoes, edificiosAtivos]
+  )
+
+  const starvedMap = useMemo(
+    () => computeStarvedBuildings(pipelines, stock, posicoes, edificiosAtivos, FORMULAS_EDIFICIOS),
+    [pipelines, stock, posicoes, edificiosAtivos]
+  )
+
+  // ── Detecção de compra/upgrade para animação de surgimento ─
+  useEffect(() => {
+    const nextQty = new Map()
+    for (const ed of edificiosAtivos) {
+      nextQty.set(ed.id, ed.quantidade)
+    }
+    if (prevBuildingsQtyRef.current) {
+      const now = performance.now()
+      for (const [id, qty] of nextQty.entries()) {
+        const prev = prevBuildingsQtyRef.current.get(id)
+        if (prev === undefined) {
+          spawnTimesRef.current.set(id, { time: now, isUpgrade: false })
+        } else if (qty > prev) {
+          spawnTimesRef.current.set(id, { time: now, isUpgrade: true })
+        }
+      }
+    }
+    prevBuildingsQtyRef.current = nextQty
+  }, [edificiosAtivos])
+
+  const hasContinuousEffects =
+    !prefersReducedMotion && (supplyLinks.length > 0 || starvedMap.size > 0)
+
   // ── Render ─────────────────────────────────────────────────
   return (
-    <div className='top-[90px]' style={{ width: '100%', height: '100%', position: 'relative', borderRadius: '20px', overflow: 'hidden' }}>
+    <div
+      style={{
+        width: '100%',
+        height: contemplationMode ? '100%' : 'calc(100% - 64px)',
+        position: 'relative',
+        top: contemplationMode ? 0 : 64,
+        borderRadius: contemplationMode ? 0 : 20,
+        overflow: 'hidden',
+        transition: 'top 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-radius 0.3s ease',
+      }}
+    >
       <TagsToggle ativo={tagsVisiveis} onClick={() => setTagsVisiveis(v => !v)} />
       <MapStats totalTiles={hexGrid.length} ocupados={ocupados} />
 
@@ -1603,6 +1976,7 @@ export default function MapWorld() {
       {selectedKey && !moveMode && selectedBuilding && (
         <InfoPanel
           building={selectedBuilding}
+          starvedInfo={starvedMap.get(selectedKey) || null}
           onMove={iniciarMoveEdificio}
           onOpenManager={() => {
             abrirGerenciamento(selectedBuilding);
@@ -1640,7 +2014,8 @@ export default function MapWorld() {
       )}
 
       <Canvas
-        frameloop={moveMode || expandindo ? "always" : "demand"}
+        dpr={[1, 1.5]}
+        frameloop={moveMode || expandindo || hasContinuousEffects ? "always" : "demand"}
         shadows
         camera={{ position: [18, 18, 18], fov: 20 }}
       >
@@ -1648,9 +2023,26 @@ export default function MapWorld() {
         <AtmosphereDome dayProgress={dayProgress} />
         <BaseRing dayProgress={dayProgress} />
         <DynamicLights dayProgress={dayProgress} />
+        <CameraRig
+          contemplationMode={contemplationMode}
+          controlsRef={controlsRef}
+          prefersReducedMotion={prefersReducedMotion}
+        />
+        <AnimationDemandController
+          activeContinuous={hasContinuousEffects}
+          sweepStartRef={sweepStartRef}
+          spawnTimesRef={spawnTimesRef}
+          prefersReducedMotion={prefersReducedMotion}
+        />
 
         <group>
           <InfiniteBase />
+          <DayLightSweep sweepStartRef={sweepStartRef} prefersReducedMotion={prefersReducedMotion} />
+          <ProductionPulseLayer
+            supplyLinks={supplyLinks}
+            hexByKey={hexByKey}
+            prefersReducedMotion={prefersReducedMotion}
+          />
 
           <TileSede
             nomeEmpresa={nomeEmpresa}
@@ -1668,7 +2060,7 @@ export default function MapWorld() {
           />
 
           {Object.entries(satelites).map(([key, { corTopo, modeloId, corFallback }]) => {
-            const hex = hexGrid.find(h => `${h.q},${h.r}` === key)
+            const hex = hexByKey.get(key)
             if (!hex) return null
             return (
               <HexTileClusterSatelite
@@ -1718,7 +2110,7 @@ export default function MapWorld() {
             if (satelites[key]) return null
 
             const edId    = posicoes[key]
-            const building = edId ? edificiosAtivos.find(e => e.id === edId) || null : null
+            const building = edId ? edificiosById.get(edId) || null : null
             const ehNovo = expandindo && chavesAntigas && !chavesAntigas.has(key)
 
             return (
@@ -1731,6 +2123,9 @@ export default function MapWorld() {
                   moveMode={moveMode}
                   selected={key === selectedKey}
                   tagsVisiveis={tagsVisiveis}
+                  starvedInfo={starvedMap.get(key) || null}
+                  spawnTimesRef={spawnTimesRef}
+                  prefersReducedMotion={prefersReducedMotion}
                 />
               </AnimatedHex>
             )
@@ -1738,10 +2133,13 @@ export default function MapWorld() {
         </group>
 
         <ContactShadows
+          key={`shadows-${hexGrid.length}-${Object.keys(posicoes).length}`}
+          frames={1}
           position={[0, 0.02, 0]} opacity={0.4} scale={35} blur={2.2} color="#1a3a10"
         />
 
         <OrbitControls
+          ref={controlsRef}
           enablePan enableZoom enableRotate
           minDistance={5}
           maxDistance={50}

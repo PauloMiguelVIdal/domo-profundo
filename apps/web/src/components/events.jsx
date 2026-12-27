@@ -1,7 +1,7 @@
 import React, { useState, useContext, useEffect } from 'react';
 // import { CentraldeDadosContext } from '../centralDeDadosContext';
-import { use } from 'react';
 import { useCentralStore, EDIFICIOS_BASE_DINAMICOS, EDIFICIOS_FINAIS_DINAMICOS_INICIAL,LICENCAS_DINAMICAS_GLOBAIS } from "../stores/useCentralStore";
+import { selectIsOfflineMode, useUiStore } from "../stores/uiStore";
 import {
   EDIFICIOS_FINAIS_ESTATICOS,
   LICENCAS_ESTATICAS,
@@ -15,11 +15,13 @@ function Events() {
   const eventoAtual      = useCentralStore((s) => s.eventoAtual);
   const atualizarDados = useCentralStore((s) => s.atualizarDados);
   const dia = useCentralStore((s) => s.dia);
+  const isOfflineMode = useUiStore(selectIsOfflineMode);
 
 
 
 
   useEffect(() => {
+    if (!isOfflineMode) return;
     if (eventoAtual.eventoAtivo === true) {
       atualizarDados("chanceNovoEvento", 0)
       // console.log("testando useEffect")
@@ -30,17 +32,18 @@ function Events() {
     else if (dia > 270) {
       atualizarDados("chanceNovoEvento", 10)
     }
-  }, [eventoAtual])
+  }, [isOfflineMode, eventoAtual])
 
 
 
   //descomentar par fim dom jogo
 
   useEffect(() => {
+    if (!isOfflineMode) return;
     if (dia === 2) {
       atualizarDados("chanceNovoEvento", 20)
     }
-  }, [dia])
+  }, [isOfflineMode, dia])
 
 
 
@@ -67,6 +70,7 @@ function Events() {
   //se o evento atual for mudaddo ele verifica se está verdadeiro e ai modificado a chance
 
   useEffect(() => {
+    if (!isOfflineMode) return;
     if (dia === eventoAtual.diaFinal) {
       atualizarDados("eventoAtual", { ...eventoAtual, eventoAtivo: false })
       atualizarDados("chanceNovoEvento", 20)
@@ -74,7 +78,7 @@ function Events() {
     // console.log("use effect chamado")
     // console.log(dados.eventoAtual.eventoAtivo)
   }
-    , [dia])
+    , [isOfflineMode, dia])
   //atualiza a chance de acontecer um evento quando não se tem nenhum evento ativo
 
   function nãoRodarLoop() {

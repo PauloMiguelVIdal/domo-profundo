@@ -2,12 +2,11 @@ import React, { useContext } from "react";
 import { useCentralStore } from "../stores/useCentralStore";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import { Tooltip } from "react-tooltip";
-import "react-tooltip/dist/react-tooltip.css";
 
 // ── Fora do componente — sem recriação por render ─────────────────────────────
 const tooltipStyle = {
-  backgroundColor: "#FFFFFF",
-  color: "#350973",
+  backgroundColor: "rgb(var(--text-primary))",
+  color: "rgb(var(--surface-panel))",
   borderRadius: "6px",
   padding: "6px 10px",
   fontWeight: "600",
@@ -15,7 +14,7 @@ const tooltipStyle = {
 };
 
 const TooltipPadrao = ({ id }) => (
-  <Tooltip id={id} style={tooltipStyle} border="1px solid #350973" />
+  <Tooltip id={id} style={tooltipStyle} border="1px solid rgb(var(--surface-panel))" />
 );
 
 const formatarNumero = (num) => {
@@ -37,17 +36,18 @@ export default function Informations() {
     <div className="h-full w-full flex flex-col align-center text-center place-content-around rounded-[20px] min-h-[50px]">
       <div className="flex w-full items-center justify-between pr-[10px]">
         <div className="flex-1">
-          <h1 className="fonteBold text-white text-[30px]">
+          <h1 className="font-bold text-white text-[30px]">
             {nomeEmpresa}
           </h1>
         </div>
         <div
+          data-hud-balance-anchor="topbar"
           data-tooltip-id="saldo-tip"
           data-tooltip-content="Esse é o seu saldo"
           className="ml-[20px] rounded-[5px] bg-gradient-to-l to-white via-white from-white w-[150px] flex items-center h-[50px] place-content-between pl-[10px] pr-[15px]"
         >
-          <h1 className="fonteBold text-[#350973] text-[20px]">R$</h1>
-          <h1 className="fonteBold text-[#350973] text-[20px]">
+          <h1 className="font-bold text-surface-panel text-[20px]">R$</h1>
+          <h1 className="font-bold text-surface-panel text-[20px] tabular-nums">
             {formatarNumero(economiaSetores.saldo.toFixed(2))}
           </h1>
         </div>

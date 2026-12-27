@@ -330,11 +330,11 @@ function executarVenda(step, stock, dados, contratosEdificios, getOuGerarContrat
 
     const qtdEd = getEdificioQtd(dados, buildingName);
     console.log("qtdEd:", qtdEd, "| buildingName:", buildingName);
-    if (qtdEd === 0) { console.warn("❌ Edifício não encontrado ou qtd=0"); console.groupEnd(); return acoes; }
+    if (qtdEd === 0) { console.warn("Edifício não encontrado ou qtd=0"); console.groupEnd(); return acoes; }
 
     const salesEd = getSalesEdConfig(buildingName);
     console.log("salesEd encontrado:", !!salesEd, salesEd?.nomeEdificio);
-    if (!salesEd) { console.warn("❌ salesEd não encontrado"); console.groupEnd(); return acoes; }
+    if (!salesEd) { console.warn("salesEd não encontrado"); console.groupEnd(); return acoes; }
 
     const nivelEd = 1;
     const maxSlots = (salesEd.maxAcoesSimultaneasPorNivel?.[nivelEd] || 1) * qtdEd;
@@ -347,7 +347,7 @@ function executarVenda(step, stock, dados, contratosEdificios, getOuGerarContrat
     console.log(`slots: max=${maxSlots} | usados=${slotsUsados} | disponíveis=${slotsDisponiveis}`);
     console.log("idsEmAndamento:", [...idsEmAndamento]);
 
-    if (slotsUsados >= maxSlots) { console.warn("❌ Todos os slots ocupados"); console.groupEnd(); return acoes; }
+    if (slotsUsados >= maxSlots) { console.warn("Todos os slots ocupados"); console.groupEnd(); return acoes; }
 
     let contratos = [];
     try {
@@ -362,12 +362,12 @@ function executarVenda(step, stock, dados, contratosEdificios, getOuGerarContrat
         id: c.id, produto: c.productId, qtd: c.quantidade, margem: c.margemAplicada, valor: c.valorTotal
     })));
 
-    if (contratos.length === 0) { console.warn("❌ Nenhum contrato gerado"); console.groupEnd(); return acoes; }
+    if (contratos.length === 0) { console.warn("Nenhum contrato gerado"); console.groupEnd(); return acoes; }
 
     contratos = contratos.filter(c => !idsEmAndamento.has(c.id));
     console.log(`contratos após filtro em andamento: ${contratos.length}`);
 
-    if (contratos.length === 0) { console.warn("❌ Todos contratos já em andamento"); console.groupEnd(); return acoes; }
+    if (contratos.length === 0) { console.warn("Todos contratos já em andamento"); console.groupEnd(); return acoes; }
 
     if (filtrarProduto) {
         contratos = contratos.filter(c => c.productId === filtrarProduto);
@@ -381,7 +381,7 @@ function executarVenda(step, stock, dados, contratosEdificios, getOuGerarContrat
         }
     }
 
-    if (contratos.length === 0) { console.warn("❌ Nenhum contrato após filtro de produto"); console.groupEnd(); return acoes; }
+    if (contratos.length === 0) { console.warn("Nenhum contrato após filtro de produto"); console.groupEnd(); return acoes; }
 
     if (estrategiaVenda === "maior_valor") {
         contratos.sort((a, b) => b.valorTotal - a.valorTotal);
@@ -428,7 +428,7 @@ function executarVenda(step, stock, dados, contratosEdificios, getOuGerarContrat
                 status:         "disponivel",
             };
 
-            console.log(`  ✅ PUSH INICIAR_VENDA_CONTRATO:`, contratoCompleto);
+            console.log(`  PUSH INICIAR_VENDA_CONTRATO:`, contratoCompleto);
 
             acoes.push({
                 tipo: "INICIAR_VENDA_CONTRATO",
@@ -444,7 +444,7 @@ function executarVenda(step, stock, dados, contratosEdificios, getOuGerarContrat
         } else {
             const emTransito = quantidadeEmTransito(mktTrans || [], produtoId);
             const efetivo = estoqueAtual + emTransito;
-            console.log(`  ⏳ sem estoque: ${estoqueAtual}/${qtdContrato} | em trânsito: ${emTransito} | efetivo: ${efetivo}`);
+            console.log(`  sem estoque: ${estoqueAtual}/${qtdContrato} | em trânsito: ${emTransito} | efetivo: ${efetivo}`);
             if (!atenderTodosContratos) break;
         }
     }
@@ -602,7 +602,7 @@ export function executarPipeline(pipeline, gameState) {
     })));
 
     const ecoObj = economiaSetores || null;
-    // ✅ cópia mutável — compras simuladas afetam espaço e saldo dos próximos steps
+    // cópia mutável — compras simuladas afetam espaço e saldo dos próximos steps
     const mktTrans = [...(marketTransactions || [])];
     const produtosEmVenda = new Set((sellQueue || []).map(v => v.produtoId || v.produto).filter(Boolean));
     const acoes = [];

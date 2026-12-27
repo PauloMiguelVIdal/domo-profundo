@@ -130,7 +130,7 @@ export function BackendSyncBridge() {
 
   return (
     <div
-      className="fixed bottom-2 left-2 z-[9000] flex items-center gap-2 rounded-lg border border-purple-400/30 bg-[#1a0538]/90 px-2.5 py-1 text-[11px] text-white shadow-lg backdrop-blur-md"
+      className="fixed bottom-2 left-2 z-topbar flex items-center gap-2 rounded-lg border border-purple-400/30 bg-[#1a0538]/90 px-2.5 py-1 text-[11px] text-white shadow-lg backdrop-blur-md"
       title={lastSyncError ?? statusLabel}
     >
       <span className={`inline-block h-2 w-2 rounded-full ${statusColor}`} />

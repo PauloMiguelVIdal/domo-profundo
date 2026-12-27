@@ -14,17 +14,14 @@ import {
 } from "@domo/game-engine";
 
 const SECTOR_LICENSES_BY_KEY = new Map(
-  LICENSES_CATALOG.filter((l) => l.kind === "sector" && l.legacySectorIndex !== null).map((l) => [
+  LICENSES_CATALOG.filter((l) => l.legacySectorIndex !== null).map((l) => [
     `${l.sector}:${l.legacySectorIndex}`,
     l,
   ])
 );
 
 const SECTOR_LICENSES_BY_NAME = new Map(
-  LICENSES_CATALOG.filter((l) => l.kind === "sector").map((l) => [
-    `${l.sector}:${l.legacyName}`,
-    l,
-  ])
+  LICENSES_CATALOG.map((l) => [`${l.sector}:${l.legacyName}`, l])
 );
 
 const BANKS_BY_LEGACY_ID = new Map(BANKS_CATALOG.map((b) => [b.legacyId, b]));

@@ -1,4 +1,5 @@
 import React, { useContext, useState } from "react";
+import { Lock } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 // import { CentraldeDadosContext } from "../centralDeDadosContext";
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
@@ -24,7 +25,7 @@ const GeometricChaosCard = ({ cartao, selected, onClick, nomeEmpresa }) => (
       width: 280, height: 160, borderRadius: 20,
       background: `linear-gradient(45deg, ${cartao.cor1} 0%, ${cartao.cor2} 25%, ${cartao.cor3} 50%, ${cartao.cor4} 75%, ${cartao.cor1} 100%)`,
       position: "relative", overflow: "hidden", cursor: "pointer",
-      boxShadow: selected ? `0 0 0 3px #fff, 0 8px 32px ${cartao.cor2}88` : `0 8px 24px ${cartao.cor1}66`,
+      boxShadow: selected ? `0 0 0 3px rgb(var(--text-primary)), 0 8px 32px ${cartao.cor2}88` : `0 8px 24px ${cartao.cor1}66`,
     }}
   >
     <div style={{ position: "absolute", inset: 0 }}>
@@ -45,7 +46,7 @@ const TriangularFusionCard = ({ cartao, selected, onClick, nomeEmpresa }) => (
       width: 280, height: 160, borderRadius: 20,
       background: `conic-gradient(from 0deg, ${cartao.cor1}, ${cartao.cor2}, ${cartao.cor3}, ${cartao.cor4}, ${cartao.cor1})`,
       position: "relative", overflow: "hidden", cursor: "pointer",
-      boxShadow: selected ? `0 0 0 3px #fff, 0 8px 32px ${cartao.cor2}88` : `0 8px 24px ${cartao.cor1}66`,
+      boxShadow: selected ? `0 0 0 3px rgb(var(--text-primary)), 0 8px 32px ${cartao.cor2}88` : `0 8px 24px ${cartao.cor1}66`,
     }}
   >
     <div style={{ position: "absolute", top: 12, left: 12, width: 0, height: 0, borderLeft: "15px solid transparent", borderRight: "15px solid transparent", borderBottom: `25px solid ${cartao.cor4}`, opacity: .3 }} />
@@ -63,7 +64,7 @@ const CardClassico = ({ cartao, selected, onClick, nomeEmpresa }) => (
       width: 280, height: 160, borderRadius: 20,
       background: `linear-gradient(135deg, ${cartao.cor1} 0%, ${cartao.cor2} 50%, ${cartao.cor3} 100%)`,
       position: "relative", overflow: "hidden", cursor: "pointer",
-      boxShadow: selected ? `0 0 0 3px #fff, 0 8px 32px ${cartao.cor2}88` : `0 8px 24px ${cartao.cor1}66`,
+      boxShadow: selected ? `0 0 0 3px rgb(var(--text-primary)), 0 8px 32px ${cartao.cor2}88` : `0 8px 24px ${cartao.cor1}66`,
     }}
   >
     <div style={{ position: "absolute", top: -24, right: -24, width: 80, height: 80, transform: "rotate(45deg)", backgroundColor: cartao.cor4, opacity: .1 }} />
@@ -81,7 +82,7 @@ const CardModerno = ({ cartao, selected, onClick, nomeEmpresa }) => (
       width: 280, height: 160, borderRadius: 16,
       background: `radial-gradient(circle at top right, ${cartao.cor3} 0%, ${cartao.cor2} 50%, ${cartao.cor1} 100%)`,
       position: "relative", overflow: "hidden", cursor: "pointer",
-      boxShadow: selected ? `0 0 0 3px #fff, 0 8px 32px ${cartao.cor2}88` : `0 8px 24px ${cartao.cor1}66`,
+      boxShadow: selected ? `0 0 0 3px rgb(var(--text-primary)), 0 8px 32px ${cartao.cor2}88` : `0 8px 24px ${cartao.cor1}66`,
     }}
   >
     {[...Array(4)].map((_, i) => (
@@ -107,7 +108,7 @@ const WavePatternsCard = ({ cartao, selected, onClick, nomeEmpresa }) => (
       width: 280, height: 160, borderRadius: 18,
       background: `linear-gradient(135deg, ${cartao.cor1} 0%, ${cartao.cor2} 33%, ${cartao.cor3} 66%, ${cartao.cor4} 100%)`,
       position: "relative", overflow: "hidden", cursor: "pointer",
-      boxShadow: selected ? `0 0 0 3px #fff, 0 8px 32px ${cartao.cor2}88` : `0 8px 24px ${cartao.cor1}66`,
+      boxShadow: selected ? `0 0 0 3px rgb(var(--text-primary)), 0 8px 32px ${cartao.cor2}88` : `0 8px 24px ${cartao.cor1}66`,
     }}
   >
     <svg style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: .18 }} viewBox="0 0 280 160">
@@ -125,7 +126,7 @@ const CardBody = ({ cartao, nomeEmpresa }) => (
     <div style={{ display: "flex", justifyContent: "flex-end" }}>
       <span style={{
         backgroundColor: "rgba(255,255,255,.9)", color: cartao.cor1,
-        fontSize: 9, fontWeight: 800, padding: "3px 9px", borderRadius: 20,
+        fontSize: 10, fontWeight: 800, padding: "3px 9px", borderRadius: 20,
         letterSpacing: ".06em",
       }}>
         {cartao.banco}
@@ -142,19 +143,19 @@ const CardBody = ({ cartao, nomeEmpresa }) => (
     </div>
 
     {/* Número */}
-    <div style={{ fontSize: 14, fontFamily: "monospace", letterSpacing: "3px", color: "#fff", textShadow: "0 1px 4px rgba(0,0,0,.4)" }}>
+    <div className="font-mono" style={{ fontSize: 14, letterSpacing: "3px", color: "rgb(var(--text-primary))", textShadow: "0 1px 4px rgba(0,0,0,.4)" }}>
       {cartao.numeroCard}
     </div>
 
     {/* Rodapé */}
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
       <div>
-        <div style={{ fontSize: 7, opacity: .7, letterSpacing: ".1em", textTransform: "uppercase", color: "#fff", marginBottom: 2 }}>Empresa</div>
-        <div style={{ fontSize: 11, fontWeight: 700, color: "#fff" }}>{nomeEmpresa}</div>
+        <div style={{ fontSize: 10, opacity: .7, letterSpacing: ".1em", textTransform: "uppercase", color: "rgb(var(--text-primary))", marginBottom: 2 }}>Empresa</div>
+        <div style={{ fontSize: 11, fontWeight: 700, color: "rgb(var(--text-primary))" }}>{nomeEmpresa}</div>
       </div>
       <div style={{ textAlign: "right" }}>
-        <div style={{ fontSize: 7, opacity: .7, letterSpacing: ".1em", textTransform: "uppercase", color: "#fff", marginBottom: 2 }}>Válido</div>
-        <div style={{ fontSize: 11, fontWeight: 600, color: "#fff" }}>{cartao.validade}</div>
+        <div style={{ fontSize: 10, opacity: .7, letterSpacing: ".1em", textTransform: "uppercase", color: "rgb(var(--text-primary))", marginBottom: 2 }}>Válido</div>
+        <div style={{ fontSize: 11, fontWeight: 600, color: "rgb(var(--text-primary))" }}>{cartao.validade}</div>
       </div>
     </div>
   </div>
@@ -181,7 +182,7 @@ const SlotVazio = ({ onClick }) => (
     <span style={{ fontSize: 11, color: "rgba(255,255,255,.4)", fontWeight: 600, letterSpacing: ".08em", textTransform: "uppercase" }}>
       Adicionar cartão
     </span>
-    <span style={{ fontSize: 9, color: "rgba(255,255,255,.2)", letterSpacing: ".05em" }}>
+    <span style={{ fontSize: 10, color: "rgba(255,255,255,.2)", letterSpacing: ".05em" }}>
       Clique para acessar bancos
     </span>
   </motion.div>
@@ -198,11 +199,11 @@ const SlotBloqueado = ({ index }) => {
       display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
       gap: 8,
     }}>
-      <div style={{ fontSize: 28, filter: "grayscale(1)", opacity: .4 }}>🔒</div>
+      <div style={{ opacity: .4, color: "rgb(var(--text-primary))" }}><Lock size={26} aria-hidden="true" /></div>
       <span style={{ fontSize: 10, color: "rgba(255,255,255,.25)", fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase" }}>
         Slot bloqueado
       </span>
-      <span style={{ fontSize: 9, color: "rgba(255,255,255,.15)", textAlign: "center", maxWidth: 180, lineHeight: 1.5 }}>
+      <span style={{ fontSize: 10, color: "rgba(255,255,255,.15)", textAlign: "center", maxWidth: 180, lineHeight: 1.5 }}>
         Adquira <strong style={{ color: "rgba(255,255,255,.3)" }}>{porteNecessario}</strong> para desbloquear
       </span>
     </div>
@@ -285,9 +286,9 @@ const SidebarCards = () => {
       }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div>
-            <h2 style={{
-              color: "#fff", fontSize: 14, fontWeight: 800,
-              fontFamily: "'Rajdhani',sans-serif", letterSpacing: ".06em",
+            <h2 className="font-display" style={{
+              color: "rgb(var(--text-primary))", fontSize: 14, fontWeight: 700,
+              letterSpacing: ".06em",
               textTransform: "uppercase", margin: 0,
             }}>
               Carteira Financeira
@@ -302,13 +303,13 @@ const SidebarCards = () => {
               <div key={i} style={{
                 width: 8, height: 8, borderRadius: "50%",
                 background: i < slotsLiberados
-                  ? "linear-gradient(135deg,#7B2FFF,#934CFF)"
+                  ? "linear-gradient(135deg,#7B2FFF,rgb(var(--brand-vivid)))"
                   : "rgba(255,255,255,.1)",
                 boxShadow: i < slotsLiberados ? "0 0 8px #934CFF88" : "none",
                 transition: "all .3s",
               }} />
             ))}
-            <span style={{ fontSize: 9, color: "rgba(255,255,255,.35)", marginLeft: 4, letterSpacing: ".08em" }}>
+            <span style={{ fontSize: 10, color: "rgba(255,255,255,.35)", marginLeft: 4, letterSpacing: ".08em" }}>
               {slotsLiberados}/3 slots
             </span>
           </div>
@@ -327,7 +328,7 @@ const SidebarCards = () => {
         {/* SLOTS DE CARTÃO */}
         <div style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "center" }}>
           <div style={{
-            fontSize: 8, fontWeight: 700, letterSpacing: ".18em",
+            fontSize: 10, fontWeight: 700, letterSpacing: ".18em",
             textTransform: "uppercase", color: "rgba(255,255,255,.28)",
             paddingLeft: 2,
           }}>
@@ -369,7 +370,7 @@ const SidebarCards = () => {
           display: "flex", alignItems: "center", gap: 10, padding: "4px 0",
         }}>
           <div style={{ flex: 1, height: 1, background: "rgba(255,255,255,.07)" }} />
-          <span style={{ fontSize: 8, color: "rgba(255,255,255,.2)", letterSpacing: ".14em", textTransform: "uppercase" }}>
+          <span style={{ fontSize: 10, color: "rgba(255,255,255,.2)", letterSpacing: ".14em", textTransform: "uppercase" }}>
             Empréstimos
           </span>
           <div style={{ flex: 1, height: 1, background: "rgba(255,255,255,.07)" }} />

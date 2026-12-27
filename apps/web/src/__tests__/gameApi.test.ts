@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, createGameApiClient } from "../services/gameApi";
-import { useUiStore } from "../stores/uiStore";
+import {
+  selectIsBackendBootstrapping,
+  selectIsBackendOnline,
+  selectIsOfflineMode,
+  useUiStore,
+} from "../stores/uiStore";
 
 describe("gameApi client", () => {
   it("sends typed JSON requests and parses responses", async () => {
@@ -127,5 +132,27 @@ describe("useUiStore (Node/SSR safe)", () => {
     useUiStore.getState().setLastSyncError(null);
     useUiStore.getState().setIsSyncing(false);
     expect(useUiStore.getState().activeSaveId).toBeNull();
+  });
+
+  it("guards boot checking window with pure status selectors", () => {
+    useUiStore.setState({ backendStatus: "checking", activeSaveId: null });
+    expect(selectIsOfflineMode(useUiStore.getState())).toBe(false);
+    expect(selectIsBackendOnline(useUiStore.getState())).toBe(false);
+    expect(selectIsBackendBootstrapping(useUiStore.getState())).toBe(true);
+
+    useUiStore.setState({ backendStatus: "online", activeSaveId: null });
+    expect(selectIsOfflineMode(useUiStore.getState())).toBe(false);
+    expect(selectIsBackendOnline(useUiStore.getState())).toBe(false);
+    expect(selectIsBackendBootstrapping(useUiStore.getState())).toBe(true);
+
+    useUiStore.setState({ backendStatus: "online", activeSaveId: "save-1" });
+    expect(selectIsOfflineMode(useUiStore.getState())).toBe(false);
+    expect(selectIsBackendOnline(useUiStore.getState())).toBe(true);
+    expect(selectIsBackendBootstrapping(useUiStore.getState())).toBe(false);
+
+    useUiStore.setState({ backendStatus: "offline", activeSaveId: null });
+    expect(selectIsOfflineMode(useUiStore.getState())).toBe(true);
+    expect(selectIsBackendOnline(useUiStore.getState())).toBe(false);
+    expect(selectIsBackendBootstrapping(useUiStore.getState())).toBe(false);
   });
 });

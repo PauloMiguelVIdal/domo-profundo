@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useRef, useState, useMemo, useCallback } from "react";
+import { createPortal } from "react-dom";
 // import { CentraldeDadosContext } from "../centralDeDadosContext";
 import { Line } from "react-chartjs-2";
 import agricultura from "../../public/outrasImagens/setores/agricultura.png";
@@ -63,7 +64,7 @@ import HubSell from "./HubSell.jsx";
 import SalesQueuePanel from "./SalesQueuePanel.jsx";
 import SalesQueueCard from "./SalesQueueCard.jsx";
 import GerenciamentoHub from "./GerenciamentoHub.jsx";
-import { CardLocalization } from "./cardLocalization";
+import { CardLocalization, calcularCustoRecursoGlobal } from "./cardLocalization";
 // import Techtree from "./Techtree.jsx";
 // import ProductionChainTree from "./ProductionChainTree";
 // import EcosystemMap from "./EcosystemMap";
@@ -77,6 +78,8 @@ import {
   LICENCAS_ESTATICAS_GLOBAIS,
 } from "../stores/dadosEstáticos";
 import MercadoGlobal from "./MercadoGlobal/MercadoGlobal.jsx";
+import { Inbox } from "lucide-react";
+import { SETOR_PALETA } from "../theme/setores";
 
 import {
   Chart as ChartJS,
@@ -108,86 +111,80 @@ const SETORES_ARR = ["agricultura", "tecnologia", "comercio", "industria", "imob
 
 const SETORES = [
   {
-    id: "agricultura",
+    ...SETOR_PALETA.agricultura,
     corClasse: "bg-[#4CAF50]",
     img: agricultura,
     descLicença: "Com a Licença Global de Agricultura, você terá acesso a cultivos exclusivos, otimização de produções e melhorias que aumentarão sua rentabilidade. Liberte o potencial do setor agrícola agora mesmo!",
-    cor1: "#003816", cor2: "#4CAF50", cor3: "#0C9123", cor4: "#4CAF50",
   },
   {
-    id: "tecnologia",
+    ...SETOR_PALETA.tecnologia,
     corClasse: "bg-[#FF8C42]",
     img: tecnologia,
     descLicença: "Com a Licença Global de Tecnologia, você desbloqueia inovações que podem transformar sua infraestrutura, otimizar processos e maximizar os lucros. Invista no futuro agora!",
-    cor1: "#A64B00", cor2: "#D45A00", cor3: "#FF6F00", cor4: "#FF8C42",
   },
   {
-    id: "industria",
+    ...SETOR_PALETA.industria,
     corClasse: "bg-[#B3B3B3]",
     img: industria,
     descLicença: "Com a Licença Global de Indústria, você acessa fábricas avançadas e processos de produção que aceleram sua evolução e aumentam a eficiência. Não fique para trás!",
-    cor1: "#1A1A1A", cor2: "#4D4D4D", cor3: "#808080", cor4: "#B3B3B3",
   },
   {
-    id: "comercio",
+    ...SETOR_PALETA.comercio,
     corClasse: "bg-[#FF4D4D]",
     img: comercio,
     descLicença: "Com a Licença Global de Comércio, você tem acesso a novos mercados, estratégias de vendas e expansão que podem levar seus negócios a um novo nível. Não perca essa oportunidade!",
-    cor1: "#660000", cor2: "#A31919", cor3: "#E60000", cor4: "#FF4D4D",
   },
   {
-    id: "imobiliario",
+    ...SETOR_PALETA.imobiliario,
     corClasse: "bg-[#6666FF]",
     img: imobiliario,
     descLicença: "Com a Licença Global Imobiliária, você pode investir em novos terrenos, expandir suas construções e maximizar os retornos do mercado imobiliário. Abra as portas para grandes lucros!",
-    cor1: "#000066", cor2: "#1A1A8C", cor3: "#3333CC", cor4: "#6666FF",
   },
   {
-    id: "energia",
+    ...SETOR_PALETA.energia,
     corClasse: "bg-[#FFD966]",
     img: energia,
     descLicença: "Com a Licença Global de Energia, você ativa fontes de energia sustentáveis e de alta performance, garantindo uma operação eficiente e lucrativa. Potencialize seu setor energético agora!",
-    cor1: "#665200", cor2: "#A37F19", cor3: "#E6B800", cor4: "#FFD966",
   },
   {
     id: "carteira",
-    corClasse: "bg-[#934CFF]",
+    corClasse: "bg-brand-vivid",
     img: Carteira,
-    cor1: "#350973", cor2: "#4C14A9", cor3: "#6A00FF", cor4: "#934CFF",
+    cor1: "rgb(var(--surface-panel))", cor2: "rgb(var(--brand-shell))", cor3: "rgb(var(--brand-electric))", cor4: "rgb(var(--brand-vivid))",
   },
   {
     id: "mercado",
-    corClasse: "bg-[#6A00FF]",
+    corClasse: "bg-brand-electric",
     img: mercado,
-    cor1: "#6A00FF", cor2: "#6A00FF", cor3: "#6A00FF", cor4: "#6A00FF",
+    cor1: "rgb(var(--brand-electric))", cor2: "rgb(var(--brand-electric))", cor3: "rgb(var(--brand-electric))", cor4: "rgb(var(--brand-electric))",
   },
   {
     id: "gerenciamento",
-    corClasse: "bg-[#934CFF]",
+    corClasse: "bg-brand-vivid",
     img: gerenciamento,
-    cor1: "#7c7879ff", cor2: "#4C14A9", cor3: "#6A00FF", cor4: "#934CFF",
+    cor1: "#7c7879ff", cor2: "rgb(var(--brand-shell))", cor3: "rgb(var(--brand-electric))", cor4: "rgb(var(--brand-vivid))",
   },
   {
     id: "grafico",
-    corClasse: "bg-gradient-to-br from-[#6A00FF] to-[#E60000]",
+    corClasse: "bg-gradient-to-br from-brand-electric to-[#E60000]",
     img: aiAssistent,
-    cor1: "#6A00FF", cor2: "#6A00FF", cor3: "#6A00FF", cor4: "#6A00FF",
+    cor1: "rgb(var(--brand-electric))", cor2: "rgb(var(--brand-electric))", cor3: "rgb(var(--brand-electric))", cor4: "rgb(var(--brand-electric))",
   },
   {
     id: "ecossistema",
-    corClasse: "bg-[#6A00FF]",
+    corClasse: "bg-brand-electric",
     img: ecossistema,
-    cor1: "#6A00FF", cor2: "#6A00FF", cor3: "#6A00FF", cor4: "#6A00FF",
+    cor1: "rgb(var(--brand-electric))", cor2: "rgb(var(--brand-electric))", cor3: "rgb(var(--brand-electric))", cor4: "rgb(var(--brand-electric))",
   },
 ];
 
 const CORES_SETORES_GRADIENTE = {
-  agricultura: { start: "#4CAF50", middle: "#66BB6A", end: "#81C784", glow: "rgba(76, 175, 80, 0.3)" },
-  tecnologia: { start: "#FF6F00", middle: "#FF8C42", end: "#FFA726", glow: "rgba(255, 140, 66, 0.3)" },
-  industria: { start: "#1A1A1A", middle: "#4D4D4D", end: "#808080", glow: "rgba(77, 77, 77, 0.3)" },
-  comercio: { start: "#A31919", middle: "#E60000", end: "#FF4D4D", glow: "rgba(255, 77, 77, 0.3)" },
-  imobiliario: { start: "#1A1A8C", middle: "#3333CC", end: "#6666FF", glow: "rgba(102, 102, 255, 0.3)" },
-  energia: { start: "#A37F19", middle: "#E6B800", end: "#FFD966", glow: "rgba(255, 217, 102, 0.3)" },
+  agricultura: { start: SETOR_PALETA.agricultura.cor4, middle: "#66BB6A", end: "#81C784", glow: "rgba(76, 175, 80, 0.3)" },
+  tecnologia: { start: SETOR_PALETA.tecnologia.cor3, middle: SETOR_PALETA.tecnologia.cor4, end: "#FFA726", glow: "rgba(255, 140, 66, 0.3)" },
+  industria: { start: SETOR_PALETA.industria.cor1, middle: SETOR_PALETA.industria.cor2, end: SETOR_PALETA.industria.cor3, glow: "rgba(77, 77, 77, 0.3)" },
+  comercio: { start: SETOR_PALETA.comercio.cor2, middle: SETOR_PALETA.comercio.cor3, end: SETOR_PALETA.comercio.cor4, glow: "rgba(255, 77, 77, 0.3)" },
+  imobiliario: { start: SETOR_PALETA.imobiliario.cor2, middle: SETOR_PALETA.imobiliario.cor3, end: SETOR_PALETA.imobiliario.cor4, glow: "rgba(102, 102, 255, 0.3)" },
+  energia: { start: SETOR_PALETA.energia.cor2, middle: SETOR_PALETA.energia.cor3, end: SETOR_PALETA.energia.cor4, glow: "rgba(255, 217, 102, 0.3)" },
 };
 
 const CORES_EDIFICIOS_GRADIENTE = {
@@ -197,14 +194,7 @@ const CORES_EDIFICIOS_GRADIENTE = {
   lojasG: { start: "#3A0E8C", middle: "#5020B0", end: "#6833D4", glow: "rgba(58, 14, 140, 0.3)" },
 };
 
-const SETORES_CORES = {
-  agricultura: { cor1: "#003816", cor3: "#0C9123", cor4: "#4CAF50" },
-  tecnologia: { cor1: "#A64B00", cor3: "#FF6F00", cor4: "#FF8C42" },
-  industria: { cor1: "#1A1A1A", cor3: "#808080", cor4: "#B3B3B3" },
-  comercio: { cor1: "#660000", cor3: "#E60000", cor4: "#FF4D4D" },
-  imobiliario: { cor1: "#000066", cor3: "#3333CC", cor4: "#6666FF" },
-  energia: { cor1: "#665200", cor3: "#E6B800", cor4: "#FFD966" },
-};
+const SETORES_CORES = SETOR_PALETA;
 
 const SETORES_NOMES = {
   agricultura: "Agricultura", tecnologia: "Tecnologia", industria: "Indústria",
@@ -224,9 +214,9 @@ const getCategoria = (nome) => {
 };
 
 const tooltipStyleGlobal = {
-  backgroundColor: "#FFFFFF",
-  color: "#350973",
-  border: "1px solid #350973",
+  backgroundColor: "rgb(var(--text-primary))",
+  color: "rgb(var(--surface-panel))",
+  border: "1px solid rgb(var(--surface-panel))",
   borderRadius: "6px",
   padding: "6px 10px",
   fontWeight: "600",
@@ -249,13 +239,13 @@ function TooltipInterno({ text, children }) {
           top: ref.current.getBoundingClientRect().top - 40,
           left: ref.current.getBoundingClientRect().left + ref.current.offsetWidth / 2,
           transform: "translateX(-50%)",
-          backgroundColor: "#FFFFFF",
-          color: "#350973",
+          backgroundColor: "rgb(var(--text-primary))",
+          color: "rgb(var(--surface-panel))",
           padding: "6px 10px",
           borderRadius: "6px",
           fontWeight: "600",
           whiteSpace: "pre-line",
-          zIndex: 2147483647,
+          zIndex: "var(--z-tooltip)",
           pointerEvents: "none",
           maxWidth: "400px",
         }}
@@ -282,7 +272,7 @@ function TooltipInterno({ text, children }) {
 
 export default function Dashboard() {
   // const { dados, atualizarDadosProf2, atualizarDados } = useContext(CentraldeDadosContext);
-  const { economiaSetores, setEconomiaSetores } = useContext(DadosEconomyGlobalContext);
+  const { economiaSetores, setEconomiaSetores, atualizarEco } = useContext(DadosEconomyGlobalContext);
   const [ativo, setAtivo] = useState("agricultura");
   const [graficoView, setGraficoView] = useState('ecossistema');
   const setorAtivoDados = useCentralStore((s) => s.setorAtivo);
@@ -663,7 +653,7 @@ useEffect(() => {
     ) return 0;
     try {
       const fatorEconomico = {
-        recessão: 0.4, declinio: 0.8, estável: 1, progressiva: 1.1, aquecida: 1.25,
+        recessão: 0.4, declinio: 0.8, "declínio": 0.8, estável: 1, progressiva: 1.1, aquecida: 1.25,
       }[economiaSetores] || 1;
 
       const quantidadeAtual = ed.quantidade || 0;
@@ -707,7 +697,7 @@ useEffect(() => {
       let custoRecursos = 0;
       if (Array.isArray(ed?.recursoDeConstrução)) {
         ed.recursoDeConstrução.forEach((nome) => {
-          try { custoRecursos += calcularCustoRecurso(nome); } catch { custoRecursos += 0; }
+          try { custoRecursos += calcularCustoRecursoGlobal(nome); } catch { custoRecursos += 0; }
         });
       }
 
@@ -772,7 +762,8 @@ const todosEdificiosBase = useMemo(() => {
 
   const corEconomia = (cor) => {
     switch (cor) {
-      case "recessão": return "bg-[#FF0000]";
+      case "recessão": return "bg-state-danger";
+      case "declínio":
       case "declinio": return "bg-[#FF8000]";
       case "estável": return "bg-[#EEAD2D]";
       case "progressiva": return "bg-[#9ACD32]";
@@ -851,17 +842,19 @@ console.log(ativo)
 
   if (licencaModal.open === true) {
     return (
-      <div className="fixed inset-0 flex justify-center items-center z-50 bg-black/90">
+      <div className="fixed inset-0 flex justify-center items-center z-modal bg-black/90">
         <motion.div
           style={{ backgroundColor: setorAtivo.cor4 }}
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.8 }}
           transition={{ duration: 0.3, ease: "easeOut" }}
-          className="w-[80vw] h-[80vh] bg-[#F52623] p-[20px] gap-[20px] rounded-[10px] flex flex-col items-center relative"
+          className="w-[80vw] h-[80vh] bg-surface-panel p-[20px] gap-[20px] rounded-[10px] flex flex-col items-center relative"
         >
           <button
-            className="bg-laranja absolute top-[-20px] right-[-20px] w-[40px] h-[40px] flex justify-center items-center rounded-[10px] hover:bg-[#E56100] active:scale-95"
+            type="button"
+            aria-label="Fechar licenças"
+            className="bg-accent absolute top-[-20px] right-[-20px] w-[40px] h-[40px] flex justify-center items-center rounded-[10px] hover:bg-accent-hover active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             onClick={() => { setLicencaModal({ open: false, scrollToIndex: null }); buttonCloseAudio(); }}
           >
             <img src={fechar} alt="Fechar" className="w-[60%]" />
@@ -870,7 +863,7 @@ console.log(ativo)
             style={{ backgroundColor: setorAtivo.cor1 }}
             className="flex shadow-xl justify-center items-center w-[100%] h-[15%] rounded-[20px] self-center"
           >
-            <h1 className="text-center text-white text-[40px] fonteBold">Licenças - {ativo}</h1>
+            <h1 className="text-center text-white text-[40px] font-bold">Licenças - {ativo}</h1>
           </div>
           <div className="overflow-y-auto overflow-x-hidden w-full scrollbar-custom flex-1">
             {
@@ -886,17 +879,19 @@ console.log(ativo)
 
   if (businessLicenceModal === true) {
     return (
-      <div className="fixed inset-0 flex justify-center items-center z-50 bg-black/90 ">
+      <div className="fixed inset-0 flex justify-center items-center z-modal bg-black/90 ">
         <motion.div
           style={{ backgroundColor: setorCarteira.cor4 }}
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.8 }}
           transition={{ duration: 0.3, ease: "easeOut" }}
-          className="w-[80vw] h-[80vh] bg-[#F52623] p-[20px] gap-[20px] rounded-[10px] flex flex-col items-center relative "
+          className="w-[80vw] h-[80vh] bg-surface-panel p-[20px] gap-[20px] rounded-[10px] flex flex-col items-center relative "
         >
           <button
-            className="bg-laranja absolute top-[-20px] right-[-20px] w-[40px] h-[40px] flex justify-center items-center rounded-[10px] hover:bg-[#E56100] active:scale-95"
+            type="button"
+            aria-label="Fechar licenças empresariais"
+            className="bg-accent absolute top-[-20px] right-[-20px] w-[40px] h-[40px] flex justify-center items-center rounded-[10px] hover:bg-accent-hover active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             onClick={() => { setBusinessLicenceModal(false); buttonCloseAudio(); }}
           >
             <img src={fechar} alt="Fechar" className="w-[60%]" />
@@ -905,7 +900,7 @@ console.log(ativo)
             style={{ backgroundColor: setorCarteira.cor1 }}
             className="flex shadow-xl justify-center items-center w-[100%] h-[15%]  rounded-[20px] self-center "
           >
-            <h1 className="text-center text-white text-[40px] fonteBold">Licenças empresariais</h1>
+            <h1 className="text-center text-white text-[40px] font-bold">Licenças empresariais</h1>
           </div>
           <div className="overflow-y-visible overflow-x-hidden w-full scrollbar-custom ">
             {economiaSetores.porteEmpresa.map((e, index) => (
@@ -919,10 +914,10 @@ console.log(ativo)
 
   if (vision === "dashboard") {
     return (
-      <div className={`${corClasse} w-full h-full border-[#350973] rounded-[20px] flex justify-between`}>
+      <div className={`${corClasse} w-full h-full border-surface-panel rounded-[20px] flex justify-between`}>
         {/* Sidebar */}
         {dia >= 270 && (
-          <div className="w-[80px] ml-[10px] h-[calc(100%-20px)] bg-[#350973] rounded-[12px] p-[0px] flex self-center flex-col ">
+          <div className="w-[80px] ml-[10px] h-[calc(100%-20px)] bg-surface-panel rounded-[12px] p-[0px] flex self-center flex-col ">
             <div className={`w-[80px] h-full pb-[20px] pt-[20px] flex flex-col justify-between items-center shadow-md transition-opacity duration-500 ${dia >= 270 ? "opacity-100" : "opacity-0 pointer-events-none"}`}>
               <Tooltip style={tooltipStyleGlobal} id={`tooltip-faturado`} />
 
@@ -934,11 +929,13 @@ console.log(ativo)
                     return (
                       <div key={setor.id}>
                         <button
+                          type="button"
+                          aria-label={`Abrir setor ${setor.id}`}
                           onClick={() => { setAtivo(setor.id); changeAudio(); atualizarDadosProf2(["setorAtivo"], setor.id); }}
                           data-tooltip-id={`tooltip-faturado`}
                           data-tooltip-html={setor.id}
                           className={`w-[60px] h-[60px] rounded-[20px] flex items-center justify-center shadow-md active:scale-95 hover:scale-[1.05] transition ${ativo === setor.id ? "ring-1 ring-white scale-[1.1]" : ""}`}
-                          style={!isEcossistema ? { backgroundColor: setor.cor3 } : { background: "linear-gradient(135deg, #4CAF50 0%, #D45A00 25%, #4D4D4D 45%, #A31919 55%, #1A1A8C 75%, #A37F19 100%)" }}
+                          style={!isEcossistema ? { backgroundColor: setor.cor3 } : { background: `linear-gradient(135deg, ${SETOR_PALETA.agricultura.cor4} 0%, ${SETOR_PALETA.tecnologia.cor2} 25%, ${SETOR_PALETA.industria.cor2} 45%, ${SETOR_PALETA.comercio.cor2} 55%, ${SETOR_PALETA.imobiliario.cor2} 75%, ${SETOR_PALETA.energia.cor2} 100%)` }}
                         >
                           <img src={setor.img} alt={setor.id} className="h-[60%] aspect-square" />
                         </button>
@@ -955,10 +952,12 @@ console.log(ativo)
                     return (
                       <div key={setor.id}>
                         <button
+                          type="button"
+                          aria-label={`Abrir ${setor.id}`}
                           onClick={() => { setAtivo(setor.id); buttonWalletOpenAudio(); atualizarDadosProf2(["setorAtivo"], setor.id); }}
                           data-tooltip-id={`tooltip-faturado`}
                           data-tooltip-html={setor.id}
-                          className={`w-[60px] h-[60px] rounded-[20px] flex items-center justify-center shadow-md active:scale-95 hover:scale-[1.05] transition ${isGrafico ? "bg-gradient-to-br from-[#6A00FF] to-[#FF0000]" : ""} ${ativo === setor.id ? "ring-2 ring-white scale-[1.1]" : "ring-0"}`}
+                          className={`w-[60px] h-[60px] rounded-[20px] flex items-center justify-center shadow-md active:scale-95 hover:scale-[1.05] transition ${isGrafico ? "bg-gradient-to-br from-brand-electric to-state-danger" : ""} ${ativo === setor.id ? "ring-2 ring-white scale-[1.1]" : "ring-0"}`}
                           style={isGrafico ? {} : { backgroundColor: setor.cor3 }}
                         >
                           <img src={setor.img} alt={setor.id} className="h-[60%] aspect-square" />
@@ -972,7 +971,7 @@ console.log(ativo)
         )}
 
         {/* Dashboard principal */}
-        <div className={`h-full rounded-[0px] items-center justify-center transition-all rounded-[40px] duration-300 bg-[${setorAtivo.cor2}] ${dia >= 270 ? "w-[calc(100%-100px)]" : "w-[calc(100%)]"}`}>
+        <div className={`h-full items-center justify-center transition-all rounded-[40px] duration-300 ${dia >= 270 ? "w-[calc(100%-100px)]" : "w-[calc(100%)]"}`}>
           {licençaComprada ? (
             <div className="w-full h-full p-4 flex flex-col" style={{ minHeight: 0, overflow: "hidden" }}>
 
@@ -982,9 +981,9 @@ console.log(ativo)
                     className="w-full h-full rounded-2xl p-6 shadow-2xl relative overflow-hidden"
                     style={{ background: "rgba(255, 255, 255, 0.05)", backdropFilter: "blur(20px)", border: "1px solid rgba(255, 255, 255, 0.1)", boxShadow: "0 8px 32px 0 rgba(31, 38, 135, 0.37)" }}
                   >
-                    <div className="absolute inset-0 opacity-30" style={{ background: "radial-gradient(circle at 50% 50%, rgba(242, 116, 5, 0.2) 0%, transparent 70%)", animation: "pulse 4s ease-in-out infinite" }} />
+                    <div className="absolute inset-0 opacity-30" style={{ background: "radial-gradient(circle at 50% 50%, rgb(var(--accent) / 0.2) 0%, transparent 70%)", animation: "domo-ambient-pulse 4s ease-in-out infinite" }} />
                     <h2 className="text-white text-2xl font-bold mb-4 relative z-10 flex items-center gap-3">
-                      <div className="w-1 h-8 bg-gradient-to-b from-[#FF7F32] to-[#6411D9] rounded-full" />
+                      <div className="w-1 h-8 bg-gradient-to-b from-[#FF7F32] to-accent-strong rounded-full" />
                       FATURAMENTO POR TIPO DE EDIFICAÇÃO
                     </h2>
                     <div className="relative z-10 h-[calc(100%-60px)]">
@@ -1048,10 +1047,14 @@ const setoresComEdificios = new Set(todosEdificiosBase.map(({ setor }) => setor)
 
                 const edMax = dadosCarteiraEdificios.quantidadeEdificiosMax || 1;
                 const percCapacidade = Math.min((edAtual / edMax) * 100, 100);
-                const corBarra = percCapacidade >= 90 ? "#ff4d4d" : percCapacidade >= 70 ? "#FFD700" : "#7aff9a";
+                const corBarra = percCapacidade >= 90
+                  ? { bg: "#ff4d4d", glow: "rgba(255, 77, 77, 0.533)" }
+                  : percCapacidade >= 70
+                    ? { bg: "rgb(var(--signal-warning))", glow: "rgb(var(--signal-warning) / 0.533)" }
+                    : { bg: "rgb(var(--money-positive))", glow: "rgb(var(--money-positive) / 0.533)" };
 
-                const btnBase = { border: "none", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontFamily: "'Rajdhani',sans-serif", fontSize: 11, fontWeight: 700, letterSpacing: ".06em", transition: "all .15s", whiteSpace: "nowrap" };
-                const btnAtivo = { ...btnBase, background: "rgba(255,255,255,.18)", color: "#fff" };
+                const btnBase = { border: "none", borderRadius: 8, padding: "5px 12px", cursor: "pointer", fontSize: 11, fontWeight: 700, letterSpacing: ".06em", transition: "all .15s", whiteSpace: "nowrap" };
+                const btnAtivo = { ...btnBase, background: "rgba(255,255,255,.18)", color: "rgb(var(--text-primary))" };
                 const btnInativo = { ...btnBase, background: "rgba(255,255,255,.06)", color: "rgba(255,255,255,.4)" };
 
                 return (
@@ -1060,17 +1063,17 @@ const setoresComEdificios = new Set(todosEdificiosBase.map(({ setor }) => setor)
 
                     {/* HEADER */}
                     <div className="h-[50px] w-full flex gap-[10px] items-center justify-around">
-                      <div style={{ backgroundColor: setorAtivo.cor3 }} className="rounded-[20px] px-4 h-full fonteBold text-white flex items-center justify-center text-[20px] sombra shrink-0">
+                      <div style={{ backgroundColor: setorAtivo.cor3 }} className="rounded-[20px] px-4 h-full font-bold text-white flex items-center justify-center text-[20px] sombra shrink-0">
                         Carteira
                       </div>
-                      <div style={{ backgroundColor: setorAtivo.cor3 }} className="rounded-[20px] px-4 h-full fonteBold text-white flex items-center text-[15px] sombra shrink-0">
+                      <div style={{ backgroundColor: setorAtivo.cor3 }} className="rounded-[20px] px-4 h-full font-bold text-white flex items-center text-[15px] sombra shrink-0">
                         {dadosCarteiraEdificios.classificacaoPorteEmpresa}
                       </div>
-                      <div style={{ backgroundColor: setorAtivo.cor3 }} className="rounded-[20px] h-full fonteBold text-white flex items-center sombra shrink-0">
+                      <div style={{ backgroundColor: setorAtivo.cor3 }} className="rounded-[20px] h-full font-bold text-white flex items-center sombra shrink-0">
                         <div style={{ backgroundColor: setorAtivo.cor4 }} className="h-full aspect-square rounded-[20px] border-[2px] flex items-center justify-center">
                           <img src={patrimônio} className="h-[60%] aspect-square" />
                         </div>
-                        <h1 className="text-white fonteBold text-[17px] mx-[20px]">{formatarNumero(patrimonioTotal)}</h1>
+                        <h1 className="text-white font-bold text-[17px] mx-[20px]">{formatarNumero(patrimonioTotal)}</h1>
                       </div>
                       {/* <div style={{ flex: 1, background: "rgba(0,0,0,.3)", border: "1px solid rgba(255,255,255,.08)", borderRadius: 12, height: "100%", display: "flex", alignItems: "center", gap: 8, padding: "0 14px" }}>
                         {[
@@ -1081,14 +1084,14 @@ const setoresComEdificios = new Set(todosEdificiosBase.map(({ setor }) => setor)
                           <React.Fragment key={i}>
                             {i > 0 && <div style={{ width: 1, height: "55%", background: "rgba(255,255,255,.1)" }} />}
                             <div style={{ display: "flex", flexDirection: "column", gap: 1, flex: 1 }}>
-                              <span style={{ fontSize: 8, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".1em", color: "rgba(255,255,255,.35)" }}>{label}</span>
-                              <span style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: 15, fontWeight: 800, color, lineHeight: 1 }}>{val}</span>
+                              <span style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".1em", color: "rgba(255,255,255,.35)" }}>{label}</span>
+                              <span className="font-display" style={{ fontSize: 15, fontWeight: 700, color, lineHeight: 1 }}>{val}</span>
                             </div>
                           </React.Fragment>
                         ))}
                       </div> */}
                       <div className="flex gap-[8px] h-full shrink-0">
-                        <button onClick={() => { abrirBanco(); buttonOpenAudio(); }}
+                        <button type="button" aria-label="Abrir bancos" onClick={() => { abrirBanco(); buttonOpenAudio(); }}
                           data-tooltip-id="tooltip-carteira" data-tooltip-html="Abrir Bancos"
                           className="h-full bg-laranja aspect-square rounded-[10px] flex items-center justify-center hover:scale-[1.10] duration-300 cursor-pointer">
                           <img className="w-[70%]" src={bank} alt="Bancos" />
@@ -1107,18 +1110,18 @@ const setoresComEdificios = new Set(todosEdificiosBase.map(({ setor }) => setor)
                       ].map(({ icon, tip, val }, i) => (
                         <div key={i} data-tooltip-id="tooltip-carteira" data-tooltip-html={tip}
                           style={{ backgroundColor: setorAtivo.cor3 }}
-                          className="flex-1 rounded-[12px] h-full fonteBold text-white flex items-center justify-between sombra px-[4px]">
+                          className="flex-1 rounded-[12px] h-full font-bold text-white flex items-center justify-between sombra px-[4px]">
                           <div style={{ backgroundColor: setorAtivo.cor4 }} className="h-[80%] aspect-square rounded-[10px] flex items-center justify-center">
                             <img src={icon} className="h-[55%] aspect-square" />
                           </div>
-                          <span className="text-white fonteBold text-[15px] mr-[8px]">{val}</span>
+                          <span className="text-white font-bold text-[15px] mr-[8px]">{val}</span>
                         </div>
                       ))}
                     </div>
 
                     {/* FILTROS */}
                     <div style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(0,0,0,.25)", border: "1px solid rgba(255,255,255,.07)", borderRadius: 12, padding: "7px 12px", flexShrink: 0, flexWrap: "wrap" }}>
-                      <span style={{ fontSize: 9, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".14em", color: "rgba(255,255,255,.3)", marginRight: 4 }}>Ordenar</span>
+                      <span style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".1em", color: "rgba(255,255,255,.35)", marginRight: 4 }}>Ordenar</span>
                       {[
                         { key: "setor", label: "Por setor" },
                         { key: "roi_desc", label: "ROI ↓" },
@@ -1126,22 +1129,22 @@ const setoresComEdificios = new Set(todosEdificiosBase.map(({ setor }) => setor)
                         { key: "categoria", label: "Categoria" },
                         { key: "nome", label: "A–Z" },
                       ].map(({ key, label }) => (
-                        <button key={key} onClick={() => setCarteiraOrdem(key)} style={carteiraOrdem === key ? btnAtivo : btnInativo}>{label}</button>
+                        <button key={key} className="font-display" onClick={() => setCarteiraOrdem(key)} style={carteiraOrdem === key ? btnAtivo : btnInativo}>{label}</button>
                       ))}
                       <div style={{ width: 1, height: 20, background: "rgba(255,255,255,.1)", margin: "0 4px" }} />
-                      <span style={{ fontSize: 9, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".14em", color: "rgba(255,255,255,.3)", marginRight: 4 }}>Setor</span>
+                      <span style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".1em", color: "rgba(255,255,255,.3)", marginRight: 4 }}>Setor</span>
                       {["todos", ...SETORES_ARR].map(s => {
                         const sc = s !== "todos" ? SETORES_CORES[s] : null;
                         const isAtivo = carteiraFiltroSetor === s;
                         const temCards = s === "todos" || setoresAtivosSet.has(s);
                         return (
-                          <button key={s} onClick={() => setCarteiraFiltroSetor(s)}
-                            style={{ ...btnBase, background: isAtivo ? (sc ? sc.cor3 : "rgba(255,255,255,.2)") : "rgba(255,255,255,.05)", color: isAtivo ? "#fff" : temCards ? "rgba(255,255,255,.45)" : "rgba(255,255,255,.15)", border: isAtivo && sc ? `1px solid ${sc.cor4}` : "1px solid transparent", opacity: temCards ? 1 : 0.5 }}>
+                          <button key={s} className="font-display" onClick={() => setCarteiraFiltroSetor(s)}
+                            style={{ ...btnBase, background: isAtivo ? (sc ? sc.cor3 : "rgba(255,255,255,.2)") : "rgba(255,255,255,.05)", color: isAtivo ? "rgb(var(--text-primary))" : temCards ? "rgba(255,255,255,.45)" : "rgba(255,255,255,.15)", border: isAtivo && sc ? `1px solid ${sc.cor4}` : "1px solid transparent", opacity: temCards ? 1 : 0.5 }}>
                             {SETORES_NOMES[s]}
                           </button>
                         );
                       })}
-                      <span style={{ marginLeft: "auto", fontSize: 10, color: "rgba(255,255,255,.3)", fontFamily: "'Rajdhani',sans-serif" }}>
+                      <span className="font-display" style={{ marginLeft: "auto", fontSize: 10, color: "rgba(255,255,255,.3)" }}>
                         {todosEdificios.length} edifício{todosEdificios.length !== 1 ? "s" : ""}
                       </span>
                     </div>
@@ -1153,8 +1156,8 @@ const setoresComEdificios = new Set(todosEdificiosBase.map(({ setor }) => setor)
                     >
                       {todosEdificios.length === 0 ? (
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 8, opacity: .4 }}>
-                          <span style={{ fontSize: 22 }}>📭</span>
-                          <span style={{ color: "#fff", fontSize: 13, fontFamily: "'Rajdhani',sans-serif" }}>
+                          <Inbox size={22} aria-hidden="true" />
+                          <span className="font-display" style={{ color: "rgb(var(--text-primary))", fontSize: 13 }}>
                             {carteiraFiltroSetor !== "todos" ? `Nenhum edifício em ${SETORES_NOMES[carteiraFiltroSetor]}` : "Nenhum edifício na carteira ainda"}
                           </span>
                         </div>
@@ -1162,8 +1165,8 @@ const setoresComEdificios = new Set(todosEdificiosBase.map(({ setor }) => setor)
                         <div className="w-full gap-y-[20px] grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] h-[400px] pt-[20px] pl-[20px]">
                           {todosEdificios.map(({ ed, idx, setor, roi }) => (
                             <div key={`${setor}-${idx}`} style={{ position: "relative" }}>
-                              <div style={{ position: "absolute", top: -8, right: 10, zIndex: 2, background: roi >= 10 ? "#1a4a1a" : roi >= 0 ? "#2a2a1a" : "#4a1a1a", border: `1px solid ${roi >= 10 ? "#7aff9a" : roi >= 0 ? "#FFD700" : "#ff9090"}`, borderRadius: 6, padding: "1px 8px", display: "flex", alignItems: "center", gap: 4 }}>
-                                <span style={{ fontFamily: "'Rajdhani',sans-serif", fontSize: 11, fontWeight: 800, color: roi >= 10 ? "#7aff9a" : roi >= 0 ? "#FFD700" : "#ff9090" }}>
+                              <div style={{ position: "absolute", top: -8, right: 10, zIndex: 2, background: roi >= 10 ? "#1a4a1a" : roi >= 0 ? "#2a2a1a" : "#4a1a1a", border: `1px solid ${roi >= 10 ? "rgb(var(--money-positive))" : roi >= 0 ? "rgb(var(--signal-warning))" : "rgb(var(--money-negative-soft))"}`, borderRadius: 6, padding: "1px 8px", display: "flex", alignItems: "center", gap: 4 }}>
+                                <span className="font-display" style={{ fontSize: 11, fontWeight: 700, color: roi >= 10 ? "rgb(var(--money-positive))" : roi >= 0 ? "rgb(var(--signal-warning))" : "rgb(var(--money-negative-soft))" }}>
                                   {roi >= 0 ? "+" : ""}{roi.toFixed(1)}%
                                 </span>
                               </div>
@@ -1180,14 +1183,15 @@ const setoresComEdificios = new Set(todosEdificiosBase.map(({ setor }) => setor)
 
                     {/* BARRA DE CAPACIDADE */}
                     <div style={{ background: "rgba(0,0,0,.3)", border: "1px solid rgba(255,255,255,.08)", borderRadius: 10, padding: "8px 14px", flexShrink: 0, display: "flex", alignItems: "center", gap: 12 }}>
-                      <span style={{ fontSize: 9, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".12em", color: "rgba(255,255,255,.35)", whiteSpace: "nowrap" }}>Capacidade</span>
+                      <span style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".1em", color: "rgba(255,255,255,.35)", whiteSpace: "nowrap" }}>Capacidade</span>
                       <div style={{ flex: 1, height: 7, background: "rgba(255,255,255,.08)", borderRadius: 4, overflow: "hidden" }}>
-                        <div style={{ height: "100%", width: `${percCapacidade}%`, background: corBarra, borderRadius: 4, transition: "width .4s ease", boxShadow: `0 0 8px ${corBarra}88` }} />
+                        <div style={{ height: "100%", width: `${percCapacidade}%`, background: corBarra.bg, borderRadius: 4, transition: "width .4s ease", boxShadow: `0 0 8px ${corBarra.glow}` }} />
                       </div>
                       <span style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,.5)", whiteSpace: "nowrap" }}>{edAtual} / {edMax} edifícios</span>
                       {percCapacidade >= 80 && (
                         <button onClick={() => { setBusinessLicenceModal(true); buttonOpenAudio(); }}
-                          style={{ background: "linear-gradient(135deg,#4C14A9,#6411D9)", border: "none", borderRadius: 7, padding: "4px 12px", fontFamily: "'Rajdhani',sans-serif", fontSize: 11, fontWeight: 700, color: "#fff", cursor: "pointer", whiteSpace: "nowrap", letterSpacing: ".06em" }}>
+                          className="font-display"
+                          style={{ background: "linear-gradient(135deg, rgb(var(--brand-shell)), rgb(var(--accent-strong)))", border: "none", borderRadius: 7, padding: "4px 12px", fontSize: 11, fontWeight: 700, color: "rgb(var(--text-primary))", cursor: "pointer", whiteSpace: "nowrap", letterSpacing: ".06em" }}>
                           Evoluir empresa →
                         </button>
                       )}
@@ -1203,7 +1207,7 @@ const setoresComEdificios = new Set(todosEdificiosBase.map(({ setor }) => setor)
                       data-tooltip-id="tooltip-terreno-aumentar"
                       data-tooltip-html="Setor atual selecionado"
                       style={{ backgroundColor: setorAtivo.cor3 }}
-                      className="w-[30%] rounded-[20px] h-full fonteBold text-white flex items-center justify-center text-[30px] sombra"
+                      className="w-[30%] rounded-[20px] h-full font-bold text-white flex items-center justify-center text-[30px] sombra"
                     >
                       {ativoConvertido(ativo)}
                     </div>
@@ -1211,12 +1215,12 @@ const setoresComEdificios = new Set(todosEdificiosBase.map(({ setor }) => setor)
                       data-tooltip-id="tooltip-terreno-aumentar"
                       data-tooltip-html="Valor total do patrimônio do setor"
                       style={{ backgroundColor: setorAtivo.cor3 }}
-                      className="w-[30%] rounded-[20px] h-full fonteBold text-white flex items-center justify-between text-[30px] sombra"
+                      className="w-[30%] rounded-[20px] h-full font-bold text-white flex items-center justify-between text-[30px] sombra"
                     >
                       <div style={{ backgroundColor: setorAtivo.cor4 }} className="h-full aspect-square rounded-[20px] border-[2px] flex items-center justify-center">
                         <img src={patrimônio} className="h-[60%] aspect-square" />
                       </div>
-                      <h1 className="text-white fonteBold text-[20px] mr-[20px]">
+                      <h1 className="text-white font-bold text-[20px] mr-[20px] tabular-nums">
                         {formatarNumero(economiaSetores[ativo].economiaSetor.patrimonio)}
                       </h1>
                     </div>
@@ -1224,12 +1228,12 @@ const setoresComEdificios = new Set(todosEdificiosBase.map(({ setor }) => setor)
                       data-tooltip-id="tooltip-terreno-aumentar"
                       data-tooltip-html="Percentual de imposto anual aplicado ao setor"
                       style={{ backgroundColor: setorAtivo.cor3 }}
-                      className="w-[15%] rounded-[20px] h-full fonteBold text-white flex items-center justify-between text-[30px] sombra"
+                      className="w-[15%] rounded-[20px] h-full font-bold text-white flex items-center justify-between text-[30px] sombra"
                     >
                       <div style={{ backgroundColor: setorAtivo.cor4 }} className="h-full aspect-square rounded-[20px] border-[2px] flex items-center justify-center">
                         <img src={impostoAnual} className="h-[60%] aspect-square" />
                       </div>
-                      <h1 className="text-white fonteBold text-[20px] mr-[20px]">
+                      <h1 className="text-white font-bold text-[20px] mr-[20px]">
                         {(economiaSetores[ativo].economiaSetor.percImpostoAnualAtual / 12).toFixed(2)}%
                       </h1>
                     </div>
@@ -1278,16 +1282,16 @@ const setoresComEdificios = new Set(todosEdificiosBase.map(({ setor }) => setor)
                 style={{ backgroundColor: setorAtivo.cor2 }}
               >
                 <div className="w-[90%] text-center rounded-[10px]" style={{ backgroundColor: setorAtivo.cor3 }}>
-                  <h1 className="text-white text-3xl fonteBold text-[40px]">Licença Global de {ativo}</h1>
+                  <h1 className="text-white text-3xl font-bold text-[40px]">Licença Global de {ativo}</h1>
                 </div>
                 <p className="text-white p-[40px]">{setorAtivo.descLicença}</p>
                 <div className="flex justify-center gap-[20px] w-full ">
                   <div className="text-white flex items-center justify-around w-[20%] rounded-[10px]" style={{ backgroundColor: setorAtivo.cor1 }}>
                     <img className="w-[20px]" src={DolarImg} />
-                    <h1 className="fonteBold">{licenciaValor}</h1>
+                    <h1 className="font-bold">{licenciaValor}</h1>
                   </div>
                   <div className="w-[20%]">
-                    <button onClick={LiberarLicença} className="bg-[#350973] text-white fonteBold w-full rounded-[10px] h-[40px]">
+                    <button onClick={LiberarLicença} className="bg-surface-panel text-white font-bold w-full rounded-[10px] h-[40px]">
                       Comprar
                     </button>
                   </div>
@@ -1306,7 +1310,7 @@ const setoresComEdificios = new Set(todosEdificiosBase.map(({ setor }) => setor)
 
   if (vision === "outro") {
     return (
-      <div className="w-full h-full border-[#350973] rounded-[20px] flex">
+      <div className="w-full h-full border-surface-panel rounded-[20px] flex">
         <div className="w-full flex-1 p-4 flex flex-col">
           <div className="flex-1 w-full rounded-[20px] flex flex-col">
             <motion.div
@@ -1322,14 +1326,14 @@ const setoresComEdificios = new Set(todosEdificiosBase.map(({ setor }) => setor)
               <div className="absolute top-4 left-4 z-[5] flex flex-col gap-2">
                 <button onClick={() => { abrirBanco(); buttonOpenAudio(); }}
                   data-tooltip-id="saldo-tip" data-tooltip-content="Abrir Bancos"
-                  className="w-[100px] h-[100px] bg-laranja rounded-[15px] flex items-center justify-center hover:bg-[#E56100] active:scale-95 hover:scale-[1.05] transition-transform">
+                  className="w-[100px] h-[100px] bg-accent rounded-[15px] flex items-center justify-center hover:bg-accent-hover active:scale-95 hover:scale-[1.05] transition-transform">
                   <img className="w-[70px] h-[70px]" src={bank} alt="Abrir Bancos" />
                 </button>
               </div>
               <div className="absolute top-4 right-4 z-[5] flex flex-col gap-2">
                 <button onClick={() => { setBusinessLicenceModal(true); buttonOpenAudio(); }}
                   data-tooltip-id="saldo-tip" data-tooltip-content="Abrir Licenças Empresariais"
-                  className="w-[100px] h-[100px] bg-laranja rounded-[15px] flex items-center justify-center hover:bg-[#E56100] active:scale-95 hover:scale-[1.05] transition-transform">
+                  className="w-[100px] h-[100px] bg-accent rounded-[15px] flex items-center justify-center hover:bg-accent-hover active:scale-95 hover:scale-[1.05] transition-transform">
                   <img className="w-[70px] h-[70px]" src={licença} alt="Abrir dashboard" />
                 </button>
               </div>
@@ -1342,7 +1346,7 @@ const setoresComEdificios = new Set(todosEdificiosBase.map(({ setor }) => setor)
 
   if (vision === "bank") {
     return (
-      <div className="w-full h-full border-[#350973] rounded-[20px] flex">
+      <div className="w-full h-full border-surface-panel rounded-[20px] flex">
         <BankDetailsInterface />
       </div>
     );
@@ -1350,7 +1354,7 @@ const setoresComEdificios = new Set(todosEdificiosBase.map(({ setor }) => setor)
 
   if (vision === "bankInterface") {
     return (
-      <div className="w-full h-full border-[#350973] rounded-[20px] flex">
+      <div className="w-full h-full border-surface-panel rounded-[20px] flex">
         <BankInterface />
       </div>
     );
@@ -1358,7 +1362,7 @@ const setoresComEdificios = new Set(todosEdificiosBase.map(({ setor }) => setor)
 
   if (vision === "licençaEmpre") {
     return (
-      <div className="w-full h-full border-[#350973] rounded-[20px] flex">
+      <div className="w-full h-full border-surface-panel rounded-[20px] flex">
         <BusinessLicence setor={"carteira"} />
       </div>
     );

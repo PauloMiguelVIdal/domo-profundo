@@ -4,6 +4,7 @@ import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import useSound from "use-sound";
 import openAudio from "../../public/sounds/openAudio.mp3";
 import { useCentralStore, EDIFICIOS_BASE_DINAMICOS, EDIFICIOS_FINAIS_DINAMICOS_INICIAL,LICENCAS_DINAMICAS_GLOBAIS } from "../stores/useCentralStore";
+import { selectIsOfflineMode, useUiStore } from "../stores/uiStore";
 import {
   EDIFICIOS_FINAIS_ESTATICOS,
   LICENCAS_ESTATICAS,
@@ -27,6 +28,7 @@ export default function Sorteio() {
   const edificioBase = useCentralStore((s) => s.edificiosBase);
   const eventoAtual      = useCentralStore((s) => s.eventoAtual);
   const modal              = useCentralStore((s) => s.modal);
+  const isOfflineMode    = useUiStore(selectIsOfflineMode);
 
 
   // const fecharModal = () => {
@@ -67,6 +69,7 @@ export default function Sorteio() {
     switch (`${economiaSetores.economiaGlobal}`) {
       case "recessão":
         return [0.35, 0.65];
+      case "declínio":
       case "declinio":
         return [0.45, 0.55];
       case "estável":
@@ -294,13 +297,15 @@ export default function Sorteio() {
   };
 
   useEffect(() => {
+    if (!isOfflineMode) return;
     sortearNovoEvento();
     // console.log("Sorteio executado para o dia", dados.dia);
     // console.log("useEffect chamado9!");
-  }, [dia]);
+  }, [isOfflineMode, dia]);
 
   // ✅ UseEffect no nível superior para atualizar os valores das lojas quando evento for ativado
   useEffect(() => {
+    if (!isOfflineMode) return;
     if (eventoAtual.eventoAtivo && dia < 269) {
       const lojaChave = conversorTodasLojas(eventoAtual.lojaSelecionada);
       const departamentoChave = conversorDepartmentEvents(
@@ -353,7 +358,7 @@ export default function Sorteio() {
     //     percImpostoAnualAtual: novoValorImposto,
     //   });
     // }
-  }, [eventoAtual]);
+  }, [isOfflineMode, eventoAtual]);
 
   return <div />;
 }

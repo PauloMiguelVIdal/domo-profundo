@@ -4,7 +4,8 @@ import { Localizador } from "./localizador"; // Se o localizador for o que gera 
 import { CardLocalization } from "./cardLocalization"; // Importe direto se for o caso
 import { DadosEconomyGlobalContext } from "../dadosEconomyGlobal";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, DollarSign, TrendingDown, Plus, Minus, Check, AlertCircle } from "lucide-react";
+import { X, DollarSign, TrendingDown, Check, AlertCircle } from "lucide-react";
+import { Money, Stepper } from "./ui";
 import closeAudio from "../../public/sounds/closeAudio.mp3";
 import useSound from "use-sound";
 import payTerrain from "../../public/sounds/payTerrainAudio.mp3";
@@ -12,7 +13,9 @@ import { useCentralStore, EDIFICIOS_BASE_DINAMICOS, EDIFICIOS_FINAIS_DINAMICOS_I
 import { useUiStore } from "../stores/uiStore";
 import { useSellBuildingMutation } from "../hooks/useGameApi";
 import { toCanonicalBuildingId } from "../lib/catalogBridge";
+import { SETOR_PALETA } from "../theme/setores";
 import { applyAuthoritativeSaveToLegacyStores } from "../lib/stateAdapter";
+import { emitVisualEffect } from "../lib/visualEffectsBus";
 import {
   EDIFICIOS_FINAIS_ESTATICOS,
   LICENCAS_ESTATICAS,
@@ -112,6 +115,7 @@ export const SellModal = ({ setor, index, onClose }) => {
           },
           setEconomiaSetores,
         });
+        if (totalVenda > 0) emitVisualEffect("sale:credited", { amount: totalVenda });
         if ((res.save.state.buildings[buildingId] ?? 0) === 0) onClose();
       } catch (err) {
         const message = err instanceof Error ? err.message : "Erro ao vender edifício.";
@@ -124,33 +128,34 @@ export const SellModal = ({ setor, index, onClose }) => {
       return;
     }
 
-    console.log("🟡 [venderEdificio] START", { setorAtivo, index, quantidadeMarcador, qtdEd });
+    console.log("[venderEdificio] START", { setorAtivo, index, quantidadeMarcador, qtdEd });
 
     if (quantidadeMarcador > qtdEd) {
-      console.warn("❌ [venderEdificio] BLOQUEADO: quantidadeMarcador > qtdEd", { quantidadeMarcador, qtdEd });
+      console.warn("[venderEdificio] BLOQUEADO: quantidadeMarcador > qtdEd", { quantidadeMarcador, qtdEd });
       return;
     }
 
     const novoValorQuantidadeEd = qtdEd - quantidadeMarcador;
-    console.log("🔢 [venderEdificio] novoValorQuantidadeEd:", novoValorQuantidadeEd);
+    console.log("[venderEdificio] novoValorQuantidadeEd:", novoValorQuantidadeEd);
 
     const setoresArr = ["agricultura", "tecnologia", "comercio", "industria", "imobiliario", "energia"];
 
     // 1. Snapshot antes
     const { edificiosFinais, atualizarEdificio } = useCentralStore.getState();
-    console.log("📦 [venderEdificio] edificiosFinais ANTES:", JSON.stringify(edificiosFinais[setorAtivo]?.edificios?.[index]));
-    console.log("🔧 [venderEdificio] atualizarEdificio existe?", typeof atualizarEdificio);
+    console.log("[venderEdificio] edificiosFinais ANTES:", JSON.stringify(edificiosFinais[setorAtivo]?.edificios?.[index]));
+    console.log("[venderEdificio] atualizarEdificio existe?", typeof atualizarEdificio);
 
     // 2. Atualiza Zustand
     atualizarEdificio(setorAtivo, index, { quantidade: novoValorQuantidadeEd });
 
     // Verifica se o Zustand atualizou de fato
     const depois = useCentralStore.getState().edificiosFinais[setorAtivo]?.edificios?.[index];
-    console.log("📦 [venderEdificio] edificiosFinais DEPOIS:", JSON.stringify(depois));
+    console.log("[venderEdificio] edificiosFinais DEPOIS:", JSON.stringify(depois));
 
     // 3. Saldo
-    console.log("💰 [venderEdificio] saldo ANTES:", economiaSetores.saldo, "| totalVenda:", totalVenda);
+    console.log("[venderEdificio] saldo ANTES:", economiaSetores.saldo, "| totalVenda:", totalVenda);
     atualizarEco("saldo", economiaSetores.saldo + totalVenda);
+    if (totalVenda > 0) emitVisualEffect("sale:credited", { amount: totalVenda });
 
     // 4. Monta carteira
     const novaCarteira = setoresArr.map((s) => {
@@ -168,24 +173,24 @@ export const SellModal = ({ setor, index, onClose }) => {
         .filter(Boolean);
 
       if (resultado.length > 0) {
-        console.log(`🗂️ [carteira] setor ${s}:`, resultado);
+        console.log(`[carteira] setor ${s}:`, resultado);
       }
 
       return resultado;
     });
 
-    console.log("🗂️ [venderEdificio] novaCarteira completa:", JSON.stringify(novaCarteira));
+    console.log("[venderEdificio] novaCarteira completa:", JSON.stringify(novaCarteira));
 
     // 5. Atualiza contexto
     setEconomiaSetores(prev => {
-      console.log("🔄 [setEconomiaSetores] carteira ANTES:", JSON.stringify(prev.carteira?.carteiraAtual));
+      console.log("[setEconomiaSetores] carteira ANTES:", JSON.stringify(prev.carteira?.carteiraAtual));
       return {
         ...prev,
         carteira: { ...prev.carteira, carteiraAtual: novaCarteira }
       };
     });
 
-    console.log("✅ [venderEdificio] DONE | novoValorQuantidadeEd:", novoValorQuantidadeEd);
+    console.log("[venderEdificio] DONE | novoValorQuantidadeEd:", novoValorQuantidadeEd);
 
     if (novoValorQuantidadeEd === 0) onClose();
   };
@@ -194,15 +199,11 @@ export const SellModal = ({ setor, index, onClose }) => {
   const diminuirQuantidadeMarcador = () => { if (quantidadeMarcador > 1) setQuantidadeMarcador(quantidadeMarcador - 1); };
 
   // Cores do setor para o brilho dinâmico
-  const coresSetores = {
-    agricultura: "#4CAF50", tecnologia: "#FF8C42", industria: "#B3B3B3",
-    comercio: "#FF4D4D", imobiliario: "#6666FF", energia: "#FFD966"
-  };
-  const corSetor = coresSetores[setorAtivo] || "#6A00FF";
+  const corSetor = SETOR_PALETA[setorAtivo]?.cor4 || "rgb(var(--brand-electric))";
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 flex justify-center items-center z-[120] bg-black/90 backdrop-blur-sm select-none">
+      <div className="fixed inset-0 flex justify-center items-center z-modal bg-black/90 backdrop-blur-sm select-none">
 
         {/* Brilho de fundo dinâmico */}
         <div className="absolute inset-0 blur-[120px] opacity-10 pointer-events-none" style={{ backgroundColor: corSetor }} />
@@ -211,7 +212,7 @@ export const SellModal = ({ setor, index, onClose }) => {
           initial={{ opacity: 0, scale: 0.9, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.9, y: 10 }}
-          className="relative w-[85vw] max-w-[1100px] h-[80vh] bg-gradient-to-br from-[#350973] to-[#1a053d] rounded-[32px] border border-laranja/30 shadow-[0_40px_100px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col"
+          className="relative w-[85vw] max-w-[1100px] h-[80vh] bg-gradient-to-br from-surface-panel to-[#1a053d] rounded-[32px] border border-accent/30 shadow-[0_40px_100px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col"
         >
           {/* Linha de brilho superior */}
           <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-laranja/40 to-transparent" />
@@ -225,12 +226,14 @@ export const SellModal = ({ setor, index, onClose }) => {
               </h1>
             </div>
             <motion.button
+              type="button"
+              aria-label="Fechar modal de venda"
               whileHover={{ scale: 1.1, rotate: 90 }}
               whileTap={{ scale: 0.9 }}
               onClick={() => { onClose(); buttonCloseAudio(); }}
-              className="text-white/20 hover:text-laranja transition-colors"
+              className="text-white/20 hover:text-laranja transition-colors rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <X className="w-8 h-8" />
+              <X className="w-8 h-8" aria-hidden="true" />
             </motion.button>
           </div>
 
@@ -255,21 +258,20 @@ export const SellModal = ({ setor, index, onClose }) => {
                   <p className="text-white/40 text-[10px] uppercase tracking-widest font-bold mb-2">Avaliação de Unidade</p>
                   <div className="flex items-center gap-2">
                     <TrendingDown className="text-white/20 w-5 h-5" />
-                    <span className="text-white text-xl font-light">R$ {patrimônioAtual.toLocaleString()}</span>
+                    <Money value={Number(patrimônioAtual) || 0} className="text-white text-xl font-light" />
                   </div>
                 </div>
                 <div className="bg-laranja/5 border border-laranja/20 p-5 rounded-2xl">
                   <p className="text-laranja/60 text-[10px] uppercase tracking-widest font-bold mb-2">Oferta por Unidade</p>
                   <div className="flex items-center gap-2">
                     <DollarSign className="text-laranja w-5 h-5" />
-                    <span className="text-laranja text-xl font-bold">R$ {Number(patrimônioDepreciado).toLocaleString()}</span>
+                    <Money value={Number(patrimônioDepreciado) || 0} className="text-laranja text-xl font-bold" />
                   </div>
                 </div>
               </div>
 
               {/* CardLocalization Renderizado aqui com destaque */}
               <div className="flex-1 bg-black/20 rounded-2xl border border-white/5 p-4 flex items-center justify-center relative overflow-hidden">
-                <div className="absolute inset-0 opacity-10 pointer-events-none bg-grid-white/[0.02]" />
                 {/* Renderizando o seu componente CardLocalization aqui. 
                   Como ele costuma vir via função localizador ou import, use conforme seu projeto:
                 */}
@@ -283,50 +285,38 @@ export const SellModal = ({ setor, index, onClose }) => {
               <div className="space-y-6">
                 <p className="text-center text-white/30 text-[10px] uppercase tracking-[0.2em] font-bold">Quantidade para Venda</p>
 
-                <div className="flex items-center justify-between bg-[#1a053d] border border-white/10 rounded-2xl p-2">
-                  <motion.button
-                    whileTap={{ scale: 0.9 }}
-                    onClick={diminuirQuantidadeMarcador}
-                    className="w-12 h-12 flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 text-white transition-colors"
-                  >
-                    <Minus className="w-5 h-5" />
-                  </motion.button>
-
-                  <div className="text-center">
-                    <span className="text-white text-4xl font-black">{quantidadeMarcador}</span>
-                    <p className="text-white/20 text-[10px] mt-1">Disponível: {qtdEd}</p>
-                  </div>
-
-                  <motion.button
-                    whileTap={{ scale: 0.9 }}
-                    onClick={aumentarQuantidadeMarcador}
-                    className="w-12 h-12 flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 text-white transition-colors"
-                  >
-                    <Plus className="w-5 h-5" />
-                  </motion.button>
-                </div>
+                <Stepper
+                  size="lg"
+                  value={quantidadeMarcador}
+                  min={1}
+                  max={qtdEd}
+                  onDecrement={diminuirQuantidadeMarcador}
+                  onIncrement={aumentarQuantidadeMarcador}
+                  subLabel={`Disponível: ${qtdEd}`}
+                />
               </div>
 
               <div className="space-y-6">
                 <div className="text-center">
                   <p className="text-white/30 text-[10px] uppercase tracking-[0.2em] font-bold mb-2">Total Estimado</p>
-                  <span className="text-white text-3xl font-light">R$ </span>
-                  <span className="text-laranja text-4xl font-black tracking-tighter">
-                    {totalVenda.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                  </span>
+                  <Money
+                    value={Number(totalVenda) || 0}
+                    decimals={2}
+                    className="text-laranja text-4xl font-black tracking-tighter"
+                  />
                 </div>
 
                 <motion.button
                   whileHover={{ scale: 1.02, y: -2 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => { venderEdificio(); buttonPayTerrain(); }}
-                  className="w-full py-5 bg-gradient-to-r from-laranja to-[#E56100] rounded-2xl text-white font-black uppercase tracking-widest text-sm shadow-[0_20px_40px_rgba(229,97,0,0.2)] flex items-center justify-center gap-3 transition-all"
+                  className="w-full py-5 bg-gradient-to-r from-accent to-accent-hover rounded-2xl text-white font-black uppercase tracking-widest text-sm shadow-[0_20px_40px_rgba(229,97,0,0.2)] flex items-center justify-center gap-3 transition-all"
                 >
                   <Check className="w-5 h-5" />
                   Confirmar Venda
                 </motion.button>
 
-                <p className="text-center text-white/20 text-[9px] uppercase tracking-widest font-medium">
+                <p className="text-center text-white/20 text-[10px] uppercase tracking-widest font-medium">
                   Ação processada via economia global
                 </p>
               </div>

@@ -1,5 +1,6 @@
 import { productsCatalog } from "./TablePrice";
-import { CircleDollarSign, PauseCircle, ShoppingBag } from "lucide-react";
+import { CircleDollarSign, PauseCircle, RefreshCw, ShoppingBag } from "lucide-react";
+import { getSetorPaleta } from "../theme/setores";
 
 export default function BuildingSellCard({ edificio, onSelect, isSelling, setor,diasParaRenovar  }) {
   // Nas vendas, só nos interessa o "output" (o que está sendo vendido)
@@ -10,16 +11,7 @@ export default function BuildingSellCard({ edificio, onSelect, isSelling, setor,
 
   const getImageUrl = (nomeArquivo) => `/imagens/${nomeArquivo}.png`;
 
-  const setores = [
-    { id: "agricultura", cor1: "#003816", cor4: "#4CAF50" },
-    { id: "tecnologia", cor1: "#A64B00", cor4: "#FF8C42" },
-    { id: "industria", cor1: "#1A1A1A", cor4: "#B3B3B3" },
-    { id: "comercio", cor1: "#660000", cor4: "#FF4D4D" },
-    { id: "imobiliario", cor1: "#000066", cor4: "#6666FF" },
-    { id: "energia", cor1: "#665200", cor4: "#FFD966" },
-  ];
-
-  const setorInfo = setores.find((s) => s.id === setor) || setores[3];
+  const setorInfo = getSetorPaleta(setor, "comercio");
 
   return (
     <div
@@ -53,8 +45,8 @@ export default function BuildingSellCard({ edificio, onSelect, isSelling, setor,
 
       <div className="flex flex-col items-center gap-1 px-2">
         {diasParaRenovar !== null && (
-          <span className="text-[9px] text-white/50 font-bold">
-            🔄 {diasParaRenovar}d
+          <span className="text-[10px] text-white/50 font-bold">
+            <span className="inline-flex items-center gap-1"><RefreshCw size={10} aria-hidden="true" />{diasParaRenovar}d</span>
           </span>
         )}
         {isSelling ? (

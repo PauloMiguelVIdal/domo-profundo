@@ -10,7 +10,7 @@ export default function MisteryCard({ quantidade = 0 }) {
       whileHover={{ y: -5, transition: { duration: 0.2 } }}
       className="relative w-[220px] h-[320px] rounded-[25px] overflow-hidden border border-white/10 shadow-2xl flex flex-col items-center justify-between p-6 group"
       style={{
-        background: `linear-gradient(135deg, #1a0b35 0%, #290064 50%, #6A00FF 100%)`,
+        background: `linear-gradient(135deg, #1a0b35 0%, #290064 50%, rgb(var(--brand-electric)) 100%)`,
       }}
     >
       {/* Efeito de brilho interno (Glow) */}
@@ -26,7 +26,7 @@ export default function MisteryCard({ quantidade = 0 }) {
           transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
           className="bg-white/5 p-6 rounded-full backdrop-blur-md border border-white/20 shadow-[0_0_30px_rgba(106,0,255,0.4)]"
         >
-          <CircleHelp color="#FFFFFF" size={56} strokeWidth={1.5} />
+          <CircleHelp color="rgb(var(--text-primary))" size={56} strokeWidth={1.5} />
         </motion.div>
       </div>
 

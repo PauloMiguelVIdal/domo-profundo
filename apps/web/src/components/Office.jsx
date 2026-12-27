@@ -8,9 +8,9 @@ import imgCadeira from "../../public/outrasImagens/cadeira.png";
 
 export const Office = () => {
   return (
-    <div className="w-full h-full bg-purple-700 flex flex-col items-center justify-start p-6 text-white">
+    <div className="w-full h-full bg-surface-deep flex flex-col items-center justify-start p-6 text-fg-primary">
       {/* Caixa de diálogo */}
-      <div className="bg-purple-200 text-black p-4 rounded-md max-w-2xl w-full flex items-center justify-between gap-4 shadow-lg ">
+      <div className="bg-surface-panel border border-border-subtle/20 text-fg-primary p-4 rounded-md max-w-2xl w-full flex items-center justify-between gap-4 shadow-lg ">
         {/* Ícone funcionário */}
         <img
           src={imgFuncionarioIcon}
@@ -35,10 +35,10 @@ export const Office = () => {
 
       {/* Botões aceitar/recusar */}
       <div className="flex gap-10 mt-6">
-        <button className="bg-gray-200 text-black px-8 py-2 rounded-md hover:scale-105 transition">
+        <button type="button" className="bg-accent hover:bg-accent-hover text-fg-primary font-bold px-8 py-2 rounded-md hover:scale-105 transition">
           aceitar
         </button>
-        <button className="bg-gray-200 text-black px-8 py-2 rounded-md hover:scale-105 transition">
+        <button type="button" className="bg-white/10 hover:bg-white/20 border border-white/15 text-fg-primary font-bold px-8 py-2 rounded-md hover:scale-105 transition">
           recusar
         </button>
       </div>
